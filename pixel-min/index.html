@@ -23,6 +23,9 @@ html,body{margin:0;height:100%;background:#3a3538;overflow:hidden;font:12px/1.35
 .frame[data-rendering=pixelated] .room,.frame[data-rendering=pixelated] .actor img{image-rendering:pixelated}
 /* 每个角色有两个位置：工位（work）和休息区（rest）。有任务显示工位那张，空闲显示休息区那张，
    不在线两张都不显示。换状态时一张淡出、另一张淡入，各 0.3s。 */
+/* 层次从下到上：底图 → 角色 → 椅子层（从底图里抠出来的椅子，盖住角色被切掉的下半身）→ front 角色（整只都画全了的，坐在椅子前面）→ 座位点。 */
+.chairs{z-index:3}
+.actor.front{z-index:4}
 .actor{position:absolute;z-index:2;margin:0;padding:0;border:0;background:none;cursor:pointer;opacity:0;pointer-events:none;transition:opacity .3s ease}
 .actor.on{opacity:1;pointer-events:auto}
 .actor img{display:block;width:100%;height:auto}
@@ -31,7 +34,7 @@ html,body{margin:0;height:100%;background:#3a3538;overflow:hidden;font:12px/1.35
 .tip small{display:block;font-weight:400;color:#b7c2d0}
 .actor.on:hover .tip,.actor.on:focus-visible .tip{opacity:1}
 @media (prefers-reduced-motion:reduce){.actor,.tip{transition:none}}
-.mark{position:absolute;z-index:3;width:8px;height:8px;margin:0;padding:0;border:2px solid #fff;border-radius:50%;background:#c45c26;transform:translate(-50%,-50%);pointer-events:none;box-shadow:0 0 0 1px #0008}
+.mark{position:absolute;z-index:5;width:8px;height:8px;margin:0;padding:0;border:2px solid #fff;border-radius:50%;background:#c45c26;transform:translate(-50%,-50%);pointer-events:none;box-shadow:0 0 0 1px #0008}
 .mark[data-kind=rest]{background:#2f6f6a}
 .mark[data-occluded]{border-radius:0;background:#8a5a20}
 .mark span{position:absolute;left:10px;top:-7px;padding:0 4px;border-radius:3px;background:#c45c26e6;color:#fff;font:700 9px/14px system-ui;white-space:nowrap}
@@ -90,7 +93,7 @@ function mark(s,kind){
 function actorAt(agent,spot,where){
   const W=ROOM.width,H=ROOM.height,sc=agent.scale||1,[ax,ay]=agent.anchor;
   const b=document.createElement('button');
-  b.type='button';b.className='actor';b.dataset.agent=agent.id;b.dataset.where=where;
+  b.type='button';b.className='actor'+(agent.front?' front':'');b.dataset.agent=agent.id;b.dataset.where=where;
   b.style.left=pct(spot.x-ax*sc,W);
   b.style.top=pct(spot.y-ay*sc,H);
   b.style.width=pct(agent.w*sc,W);
@@ -143,8 +146,13 @@ function build(room){
     b.onclick=()=>setScene(sc.id);
     bar.insertBefore(b,first);
   });
+  if(room.chairs){
+    const c=new Image(W,H);c.className='room chairs';c.alt='';c.src=room.chairs;frame.appendChild(c);
+  }
   const seats=room.seats||[],rest=room.rest||[];
-  (room.agents||[]).forEach(a=>{
+  // 靠后的（y 小的）先画，靠前的盖在上面
+  const seatY=a=>(seats.find(s=>s.id===a.seat)||{y:0}).y;
+  [...(room.agents||[])].sort((a,b)=>seatY(a)-seatY(b)).forEach(a=>{
     const seat=seats.find(s=>s.id===a.seat),spot=rest.find(s=>s.id===a.rest);
     if(seat)actorAt(a,seat,'work');
     if(spot)actorAt(a,spot,'rest');
@@ -165,6 +173,7 @@ function render(){
   const show=state==='working'?'work':state==='idle'?'rest':'';
   (ROOM.agents||[]).forEach(a=>{
     const task=state==='working'?a.task:state==='idle'?'没有派给它的任务，在休息':'';
+    // 没有休息姿势的角色（只有一张工位图）空闲时不显示，等休息的图画出来再放进休息区
     document.querySelectorAll('.actor[data-agent="'+a.id+'"]').forEach(el=>{
       const on=el.dataset.where===show;
       el.classList.toggle('on',on);
