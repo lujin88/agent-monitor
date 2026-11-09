@@ -7,12 +7,19 @@
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:#3a3538;overflow:hidden;font:12px/1.35 -apple-system,BlinkMacSystemFont,sans-serif;color:#f4efe8}
-/* cover：整幅画面按 3:2 放大到盖住视口，居中裁切。座位和角色都在 .frame 里按百分比定位，
-   所以和底图用的是同一套缩放和偏移。 */
+/* cover：整幅画面按底图比例（--ar，来自房间配置）放大到盖住视口，居中裁切。
+   座位和角色都在 .frame 里按百分比定位，所以和底图用的是同一套缩放和偏移。
+   竖屏：高度铺满，左右用手指拖着看，打开时停在中间（见 centre()）。 */
 .stage{position:fixed;inset:0;overflow:hidden}
-.frame{position:absolute;left:50%;top:50%;width:max(100vw,calc(100vh*1.5));height:max(100vh,calc(100vw/1.5));transform:translate(-50%,-50%)}
-@supports (height:100dvh){.frame{width:max(100vw,calc(100dvh*1.5));height:max(100dvh,calc(100vw/1.5))}}
-.room{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;image-rendering:auto;pointer-events:none}
+.frame{--ar:1.5;position:absolute;left:50%;top:50%;width:max(100vw,calc(100vh*var(--ar)));height:max(100vh,calc(100vw/var(--ar)));transform:translate(-50%,-50%)}
+@supports (height:100dvh){.frame{width:max(100vw,calc(100dvh*var(--ar)));height:max(100dvh,calc(100vw/var(--ar)))}}
+@media (orientation:portrait){
+  .stage{overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior:none}
+  .stage::-webkit-scrollbar{display:none}
+  .frame{left:0;transform:translateY(-50%)}
+}
+.room{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
+.frame[data-rendering=pixelated] .room{image-rendering:pixelated}
 .actor{position:absolute;transform:translate(-50%,-72%);z-index:2;cursor:pointer;filter:drop-shadow(0 1px 0 #2a2018aa)}
 .actor:focus{outline:2px solid #fff;outline-offset:2px}
 .mark{position:absolute;z-index:3;width:8px;height:8px;margin:0;padding:0;border:2px solid #fff;border-radius:50%;background:#c45c26;transform:translate(-50%,-50%);pointer-events:none;box-shadow:0 0 0 1px #0008}
@@ -32,17 +39,11 @@ html,body{margin:0;height:100%;background:#3a3538;overflow:hidden;font:12px/1.35
 </style>
 </head>
 <body>
-<p class="sim">模拟数据 · pixel-min 20261109-g</p>
-<div class="stage"><div class="frame" id="frame">
-  <img class="room" data-scene="lights" src="room-lights.png" width="1536" height="1024" alt="">
-  <img class="room" data-scene="dark" src="room-dark.png" width="1536" height="1024" alt="" hidden>
-  <img class="room" data-scene="xmas" src="room-xmas.png" width="1536" height="1024" alt="" hidden>
-  <img class="actor" id="actor" src="bear.png" width="31" height="45" alt="Dev，坐在椅面上" tabindex="0">
+<p class="sim" id="sim">模拟数据</p>
+<div class="stage" id="stage"><div class="frame" id="frame">
+  <img class="actor" id="actor" src="bear.png" width="31" height="45" alt="Dev，坐在椅面上" tabindex="0" hidden>
 </div></div>
-<div class="bar">
-  <button type="button" data-scene="lights" aria-pressed="true">亮灯</button>
-  <button type="button" data-scene="dark" aria-pressed="false">关灯</button>
-  <button type="button" data-scene="xmas" aria-pressed="false">圣诞</button>
+<div class="bar" id="bar">
   <button type="button" data-state="working" aria-pressed="true">工作</button>
   <button type="button" data-state="idle" aria-pressed="false">空闲</button>
   <button type="button" data-state="unknown" aria-pressed="false">未知</button>
@@ -56,46 +57,58 @@ html,body{margin:0;height:100%;background:#3a3538;overflow:hidden;font:12px/1.35
   <p>模拟数据 · 无进度</p>
 </aside>
 <script>
-const ROOM_W=1536,ROOM_H=1024;
-const SEATS=[
-  {id:'L1',kind:'chair',x:350,y:490},
-  {id:'L2',kind:'chair',x:305,y:538},
-  {id:'L3',kind:'chair',x:182,y:598},
-  {id:'C1',kind:'chair',x:700,y:498,occluded:true},
-  {id:'C2',kind:'chair',x:958,y:498,occluded:true},
-  {id:'C3',kind:'chair',x:735,y:695},
-  {id:'C4',kind:'chair',x:950,y:698},
-  {id:'R1',kind:'chair',x:1298,y:545},
-  {id:'R2',kind:'chair',x:1418,y:645},
-  {id:'B1',kind:'chair',x:910,y:968},
-  {id:'B2',kind:'chair',x:1188,y:968},
-  {id:'Q1',kind:'banquette',x:1205,y:278},
-  {id:'Q2',kind:'banquette',x:1335,y:298}
-];
-const HOME=SEATS.find(s=>s.id==='C3');
+// 房间配置在 JSON 里：底图、尺寸、座位都从那里读，换底图只换 JSON 和图片，不改这页。
+// 默认 seats.json；?room=lu-day 读 room-lu-day.json。
+const q=new URLSearchParams(location.search);
+const roomName=/^[a-z0-9-]+$/.test(q.get('room')||'')?q.get('room'):'';
 const labels={working:'工作',idle:'空闲',unknown:'未知'};
-const frame=$('frame'),actor=$('actor'),card=$('card');
-let state='working',showMarks=true,showBear=false;
-function $(id){return document.getElementById(id)}
-function pct(n,d){return (n/d*100).toFixed(1)+'%'}
-SEATS.forEach(s=>{
-  const m=document.createElement('span');
-  m.className='mark';
-  m.dataset.kind=s.kind;
-  if(s.occluded)m.dataset.occluded='1';
-  m.appendChild(Object.assign(document.createElement('span'),{textContent:s.id}));
-  m.title=s.id+(s.occluded?' 推定椅面（被桌遮挡） ':' 椅面中心 ')+s.x+','+s.y+' · 距左'+s.x+' 右'+(ROOM_W-s.x)+' 上'+s.y+' 下'+(ROOM_H-s.y)+'px';
-  m.style.left=pct(s.x,ROOM_W);
-  m.style.top=pct(s.y,ROOM_H);
-  frame.appendChild(m);
-});
+const $=id=>document.getElementById(id);
+const stage=$('stage'),frame=$('frame'),actor=$('actor'),card=$('card'),bar=$('bar');
+let ROOM,HOME,state='working',showMarks=true,showBear=false;
+const pct=(n,d)=>(n/d*100).toFixed(2)+'%';
+function build(room){
+  ROOM=room;
+  const W=room.width,H=room.height;
+  frame.style.setProperty('--ar',String(W/H));
+  if(room.rendering)frame.dataset.rendering=room.rendering;
+  $('sim').textContent='模拟数据 · pixel-min '+room.version+(room.note?' · '+room.note:'');
+  const first=bar.firstElementChild;
+  room.scenes.forEach((sc,i)=>{
+    const img=new Image(W,H);
+    img.className='room';img.alt='';img.dataset.scene=sc.id;img.src=sc.src;img.hidden=i>0;
+    frame.insertBefore(img,actor);
+    const b=document.createElement('button');
+    b.type='button';b.dataset.scene=sc.id;b.textContent=sc.label;b.setAttribute('aria-pressed',String(i===0));
+    b.onclick=()=>setScene(sc.id);
+    bar.insertBefore(b,first);
+  });
+  room.seats.forEach(s=>{
+    const m=document.createElement('span');
+    m.className='mark';
+    m.dataset.kind=s.kind;
+    if(s.occluded)m.dataset.occluded='1';
+    m.appendChild(Object.assign(document.createElement('span'),{textContent:s.id}));
+    m.title=s.id+(s.occluded?' 推定椅面（被桌遮挡） ':' 椅面中心 ')+s.x+','+s.y+' · 距左'+s.x+' 右'+(W-s.x)+' 上'+s.y+' 下'+(H-s.y)+'px';
+    m.style.left=pct(s.x,W);
+    m.style.top=pct(s.y,H);
+    frame.appendChild(m);
+  });
+  HOME=room.seats.find(s=>s.id===room.home);
+  if(!HOME){$('toggle-bear').hidden=true}
+  if(!room.seats.length){$('toggle-marks').hidden=true}
+  placeActor();syncBear();centre();
+  if(q.get('marks')==='0')$('toggle-marks').click();
+  if(room.scenes.some(sc=>sc.id===q.get('scene')))setScene(q.get('scene'));
+}
 function placeActor(){
-  actor.style.left=pct(HOME.x,ROOM_W);
-  actor.style.top=pct(HOME.y,ROOM_H);
-  const w=frame.clientWidth;
-  actor.style.width=Math.round(w*0.07)+'px';
+  if(!HOME)return;
+  actor.style.left=pct(HOME.x,ROOM.width);
+  actor.style.top=pct(HOME.y,ROOM.height);
+  actor.style.width=Math.round(frame.clientWidth*0.07)+'px';
   actor.style.height='auto';
 }
+// 竖屏时画面比屏幕宽：停在正中间。横屏时 scrollWidth==clientWidth，这里什么也不做。
+function centre(){stage.scrollLeft=(stage.scrollWidth-stage.clientWidth)/2}
 function setScene(name){
   document.querySelectorAll('[data-scene]').forEach(el=>{
     if(el.tagName==='IMG') el.hidden=el.dataset.scene!==name;
@@ -113,9 +126,8 @@ function toggleCard(show){
   card.toggleAttribute('open',on);
   card.hidden=!on;
 }
-document.querySelectorAll('button[data-scene]').forEach(b=>b.onclick=()=>setScene(b.dataset.scene));
 document.querySelectorAll('button[data-state]').forEach(b=>b.onclick=()=>setState(b.dataset.state));
-function syncBear(){actor.hidden=!showBear;$('toggle-bear').setAttribute('aria-pressed',String(showBear))}
+function syncBear(){actor.hidden=!showBear||!HOME;$('toggle-bear').setAttribute('aria-pressed',String(showBear))}
 $('toggle-marks').onclick=()=>{
   showMarks=!showMarks;
   $('toggle-marks').setAttribute('aria-pressed',String(showMarks));
@@ -124,13 +136,9 @@ $('toggle-marks').onclick=()=>{
 $('toggle-bear').onclick=()=>{showBear=!showBear;syncBear()};
 actor.onclick=()=>toggleCard();
 actor.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();toggleCard()}};
-addEventListener('resize',placeActor);
-placeActor();
-syncBear();
-// ?marks=0 藏座位点，?scene=dark|xmas 直接开某张底图（截图用）
-const q=new URLSearchParams(location.search);
-if(q.get('marks')==='0')$('toggle-marks').click();
-if(['dark','xmas'].includes(q.get('scene')))setScene(q.get('scene'));
+addEventListener('resize',()=>{placeActor();centre()});
+fetch(roomName?'room-'+roomName+'.json':'seats.json').then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(build)
+  .catch(e=>{$('sim').textContent='房间配置读不到：'+e.message});
 </script>
 </body>
 </html>
