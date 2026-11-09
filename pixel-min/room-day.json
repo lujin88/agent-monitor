@@ -1,198 +1,198 @@
 {
-  "width": 1536,
-  "height": 1024,
+  "width": 2048,
+  "height": 1152,
   "fit": "cover",
-  "version": "20261109-k",
-  "note": "空房间 v3 合成图，15 座初稿",
+  "version": "20261109-l",
+  "note": "空房间 v4（16:9 扩画布），15 座初稿",
   "rendering": "auto",
   "scenes": [
     {
       "id": "day",
-      "label": "白天（空房间 v3）",
-      "src": "room-empty-day-v3.png"
+      "label": "白天（空房间 v4）",
+      "src": "room-empty-day-v4-16x9.png"
     }
   ],
   "seats": [
     {
       "id": "L1",
       "kind": "chair",
-      "x": 384,
+      "x": 640,
       "y": 504,
       "edge": {
-        "left": 384,
-        "right": 1152,
+        "left": 640,
+        "right": 1408,
         "top": 504,
-        "bottom": 520
+        "bottom": 648
       }
     },
     {
       "id": "L2",
       "kind": "chair",
-      "x": 327,
+      "x": 583,
       "y": 540,
       "edge": {
-        "left": 327,
-        "right": 1209,
+        "left": 583,
+        "right": 1465,
         "top": 540,
-        "bottom": 484
+        "bottom": 612
       }
     },
     {
       "id": "L3",
       "kind": "chair",
-      "x": 266,
+      "x": 522,
       "y": 578,
       "edge": {
-        "left": 266,
-        "right": 1270,
+        "left": 522,
+        "right": 1526,
         "top": 578,
-        "bottom": 446
+        "bottom": 574
       }
     },
     {
       "id": "L4",
       "kind": "chair",
-      "x": 195,
+      "x": 451,
       "y": 620,
       "edge": {
-        "left": 195,
-        "right": 1341,
+        "left": 451,
+        "right": 1597,
         "top": 620,
-        "bottom": 404
+        "bottom": 532
       }
     },
     {
       "id": "C1",
       "kind": "chair",
-      "x": 725,
+      "x": 981,
       "y": 490,
       "occluded": true,
       "edge": {
-        "left": 725,
-        "right": 811,
+        "left": 981,
+        "right": 1067,
         "top": 490,
-        "bottom": 534
+        "bottom": 662
       }
     },
     {
       "id": "C2",
       "kind": "chair",
-      "x": 1013,
+      "x": 1269,
       "y": 490,
       "occluded": true,
       "edge": {
-        "left": 1013,
-        "right": 523,
+        "left": 1269,
+        "right": 779,
         "top": 490,
-        "bottom": 534
+        "bottom": 662
       }
     },
     {
       "id": "C3",
       "kind": "chair",
-      "x": 732,
+      "x": 988,
       "y": 690,
       "edge": {
-        "left": 732,
-        "right": 804,
+        "left": 988,
+        "right": 1060,
         "top": 690,
-        "bottom": 334
+        "bottom": 462
       }
     },
     {
       "id": "C4",
       "kind": "chair",
-      "x": 1012,
+      "x": 1268,
       "y": 695,
       "edge": {
-        "left": 1012,
-        "right": 524,
+        "left": 1268,
+        "right": 780,
         "top": 695,
-        "bottom": 329
+        "bottom": 457
       }
     },
     {
       "id": "R1",
       "kind": "chair",
-      "x": 1283,
+      "x": 1539,
       "y": 511,
       "edge": {
-        "left": 1283,
-        "right": 253,
+        "left": 1539,
+        "right": 509,
         "top": 511,
-        "bottom": 513
+        "bottom": 641
       }
     },
     {
       "id": "R2",
       "kind": "chair",
-      "x": 1353,
+      "x": 1609,
       "y": 604,
       "edge": {
-        "left": 1353,
-        "right": 183,
+        "left": 1609,
+        "right": 439,
         "top": 604,
-        "bottom": 420
+        "bottom": 548
       }
     },
     {
       "id": "R3",
       "kind": "chair",
-      "x": 1428,
+      "x": 1684,
       "y": 711,
       "edge": {
-        "left": 1428,
-        "right": 108,
+        "left": 1684,
+        "right": 364,
         "top": 711,
-        "bottom": 313
+        "bottom": 441
       }
     },
     {
       "id": "B1",
       "kind": "chair",
-      "x": 918,
+      "x": 1174,
       "y": 945,
       "edge": {
-        "left": 918,
-        "right": 618,
+        "left": 1174,
+        "right": 874,
         "top": 945,
-        "bottom": 79
+        "bottom": 207
       }
     },
     {
       "id": "B2",
       "kind": "chair",
-      "x": 1197,
+      "x": 1453,
       "y": 945,
       "edge": {
-        "left": 1197,
-        "right": 339,
+        "left": 1453,
+        "right": 595,
         "top": 945,
-        "bottom": 79
+        "bottom": 207
       }
     },
     {
       "id": "Q1",
       "kind": "banquette",
-      "x": 1158,
+      "x": 1414,
       "y": 280,
       "edge": {
-        "left": 1158,
-        "right": 378,
+        "left": 1414,
+        "right": 634,
         "top": 280,
-        "bottom": 744
+        "bottom": 872
       }
     },
     {
       "id": "Q2",
       "kind": "banquette",
-      "x": 1323,
+      "x": 1579,
       "y": 278,
       "edge": {
-        "left": 1323,
-        "right": 213,
+        "left": 1579,
+        "right": 469,
         "top": 278,
-        "bottom": 746
+        "bottom": 874
       }
     }
   ],
