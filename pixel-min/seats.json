@@ -2,7 +2,7 @@
   "width": 1536,
   "height": 1024,
   "fit": "cover",
-  "version": "20261109-h",
+  "version": "20261109-i",
   "home": "C3",
   "scenes": [
     {"id": "lights", "label": "亮灯", "src": "room-lights.png"},
