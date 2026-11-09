@@ -63,12 +63,13 @@ html,body{margin:0;height:100%;background:#3a3538;overflow:hidden;font:12px/1.35
 </aside>
 <script>
 // 房间配置在 JSON 里：底图、尺寸、座位、休息位、角色都从那里读，换底图只换 JSON 和图片，不改这页。
-// 默认 seats.json；?room=day 读 room-day.json。
+// 默认 seats.json（现在是白天的房间）；?room=<名字> 读 room-<名字>.json，方便以后加别的房间。
+// ?room=day 是之前发出去的地址，仍然打开默认房间。
 // 状态是模拟的（底部三个按钮一起切所有角色）。接真数据时规则是：
 //   有 Scranton 派的任务 → working（坐工位）；在线但没任务 → idle（去休息区）；不在线 → offline（不出现）。
 //   只是在线不算有任务。
 const q=new URLSearchParams(location.search);
-const roomName=/^[a-z0-9-]+$/.test(q.get('room')||'')?q.get('room'):'';
+const roomName=/^[a-z0-9-]+$/.test(q.get('room')||'')&&q.get('room')!=='day'?q.get('room'):'';
 const labels={working:'有任务',idle:'空闲',offline:'不在线'};
 const $=id=>document.getElementById(id);
 const stage=$('stage'),frame=$('frame'),card=$('card'),bar=$('bar');
