@@ -1,0 +1,12 @@
+{
+  "width": 1536,
+  "height": 1024,
+  "fit": "cover",
+  "version": "20261109-j",
+  "note": "空房间 v3 合成图，座位未量",
+  "rendering": "auto",
+  "scenes": [
+    {"id": "day", "label": "白天（空房间 v3）", "src": "room-empty-day-v3.png"}
+  ],
+  "seats": []
+}
