@@ -1,8 +1,8 @@
 {
   "width": 1536,
   "height": 1024,
-  "fit": "contain",
-  "version": "20261109-f",
+  "fit": "cover",
+  "version": "20261109-g",
   "anchor": "Visible seats: green cushion center. C1/C2 occluded by the table: estimated sit-point under the back edge, not the visible backrest.",
   "seats": [
     {"id": "L1", "kind": "chair", "label": "Left back (wall)", "x": 350, "y": 490, "edge": {"left": 350, "right": 1186, "top": 490, "bottom": 534}},
