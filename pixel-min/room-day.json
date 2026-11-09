@@ -2,8 +2,8 @@
   "width": 2048,
   "height": 1152,
   "fit": "cover",
-  "version": "20261109-n",
-  "note": "空房间 v4（16:9），13 工位初稿，熊用 motion v2 帧",
+  "version": "20261109-o",
+  "note": "空房间 v4（16:9），13 工位初稿，熊坐右排空桌位 R3（自带平板，不坐已有设备的工位）",
   "rendering": "auto",
   "scenes": [
     {
@@ -15,7 +15,7 @@
   "seats": [
     {
       "id": "L1",
-      "kind": "chair",
+      "kind": "chair", "desk": "empty",
       "x": 640,
       "y": 504,
       "edge": {
@@ -39,7 +39,7 @@
     },
     {
       "id": "L3",
-      "kind": "chair",
+      "kind": "chair", "desk": "empty",
       "x": 522,
       "y": 578,
       "edge": {
@@ -137,7 +137,7 @@
     },
     {
       "id": "R3",
-      "kind": "chair",
+      "kind": "chair", "desk": "empty",
       "x": 1684,
       "y": 711,
       "edge": {
@@ -234,9 +234,8 @@
         310
       ],
       "scale": 0.54,
-      "seat": "C1",
+      "seat": "R3",
       "rest": "S1",
-      "workClipY": 492,
       "task": "排今晚的任务，回 Lu 的问题",
       "frames": {
         "dir": "actors/bear-pm/",
