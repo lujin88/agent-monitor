@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<title>pixel-min 20261109-f · 13× 120px@4x</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:12px;background:#1a1d22;color:#e8eef6;font:13px/1.3 -apple-system,sans-serif}
+h1{margin:0 0 10px;font-size:16px}
+.grid{display:grid;grid-template-columns:repeat(4,480px);gap:16px 12px;justify-content:center}
+.cell{width:480px}
+.cell b{display:block;margin:0 0 4px;font-size:12px}
+.tile{position:relative;width:480px;height:480px;overflow:hidden;background:#000;box-shadow:0 0 0 1px #445}
+.tile img{position:absolute;width:6144px;height:4096px;max-width:none;image-rendering:pixelated;image-rendering:crisp-edges;pointer-events:none}
+.dot{position:absolute;width:20px;height:20px;border:3px solid #fff;border-radius:50%;background:#c45c26;transform:translate(-50%,-50%);box-shadow:0 0 0 2px #000a}
+.dot[data-occluded]{border-radius:0;background:#8a5a20}
+</style>
+</head>
+<body>
+<h1>pixel-min 20261109-f · 每席 120×120 @4x，白点=锚点</h1>
+<div class="grid" id="grid"></div>
+<script>
+const ROOM_W=1536,ROOM_H=1024,HALF=60,SCALE=4;
+const SEATS=[
+  {id:'L1',x:350,y:490},
+  {id:'L2',x:305,y:538},
+  {id:'L3',x:182,y:598},
+  {id:'C1',x:700,y:498,occluded:true},
+  {id:'C2',x:958,y:498,occluded:true},
+  {id:'C3',x:735,y:695},
+  {id:'C4',x:950,y:698},
+  {id:'R1',x:1298,y:545},
+  {id:'R2',x:1418,y:645},
+  {id:'B1',x:910,y:968},
+  {id:'B2',x:1188,y:968},
+  {id:'Q1',x:1205,y:278},
+  {id:'Q2',x:1335,y:298}
+];
+const grid=document.getElementById('grid');
+SEATS.forEach(s=>{
+  const ox=Math.max(0,Math.min(ROOM_W-HALF*2,s.x-HALF));
+  const oy=Math.max(0,Math.min(ROOM_H-HALF*2,s.y-HALF));
+  const cell=document.createElement('div');
+  cell.className='cell';
+  const note=s.occluded?' 推定（被桌挡）':'';
+  cell.innerHTML='<b>'+s.id+' · '+s.x+','+s.y+note+'</b>';
+  const tile=document.createElement('div');
+  tile.className='tile';
+  const img=document.createElement('img');
+  img.src='room-lights.png';
+  img.alt=s.id;
+  img.style.left=(-ox*SCALE)+'px';
+  img.style.top=(-oy*SCALE)+'px';
+  const dot=document.createElement('i');
+  dot.className='dot';
+  if(s.occluded)dot.dataset.occluded='1';
+  dot.style.left=((s.x-ox)*SCALE)+'px';
+  dot.style.top=((s.y-oy)*SCALE)+'px';
+  tile.append(img,dot);
+  cell.appendChild(tile);
+  grid.appendChild(cell);
+});
+</script>
+</body>
+</html>
