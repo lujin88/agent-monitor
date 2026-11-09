@@ -2,27 +2,227 @@
   "width": 1536,
   "height": 1024,
   "fit": "cover",
-  "version": "20261109-i",
-  "home": "C3",
+  "version": "20261109-m",
   "scenes": [
-    {"id": "lights", "label": "亮灯", "src": "room-lights.png"},
-    {"id": "dark", "label": "关灯", "src": "room-dark.png"},
-    {"id": "xmas", "label": "圣诞", "src": "room-xmas.png"}
+    {
+      "id": "lights",
+      "label": "亮灯",
+      "src": "room-lights.png"
+    },
+    {
+      "id": "dark",
+      "label": "关灯",
+      "src": "room-dark.png"
+    },
+    {
+      "id": "xmas",
+      "label": "圣诞",
+      "src": "room-xmas.png"
+    }
   ],
   "anchor": "Visible seats: green cushion center. C1/C2 occluded by the table: estimated sit-point under the back edge, not the visible backrest.",
   "seats": [
-    {"id": "L1", "kind": "chair", "label": "Left back (wall)", "x": 350, "y": 490, "edge": {"left": 350, "right": 1186, "top": 490, "bottom": 534}},
-    {"id": "L2", "kind": "chair", "label": "Left middle", "x": 305, "y": 538, "edge": {"left": 305, "right": 1231, "top": 538, "bottom": 486}},
-    {"id": "L3", "kind": "chair", "label": "Left front", "x": 182, "y": 598, "edge": {"left": 182, "right": 1354, "top": 598, "bottom": 426}},
-    {"id": "C1", "kind": "chair", "label": "Center back-left", "occluded": true, "x": 700, "y": 498, "edge": {"left": 700, "right": 836, "top": 498, "bottom": 526}},
-    {"id": "C2", "kind": "chair", "label": "Center back-right", "occluded": true, "x": 958, "y": 498, "edge": {"left": 958, "right": 578, "top": 498, "bottom": 526}},
-    {"id": "C3", "kind": "chair", "label": "Center front-left", "x": 735, "y": 695, "edge": {"left": 735, "right": 801, "top": 695, "bottom": 329}},
-    {"id": "C4", "kind": "chair", "label": "Center front-right", "x": 950, "y": 698, "edge": {"left": 950, "right": 586, "top": 698, "bottom": 326}},
-    {"id": "R1", "kind": "chair", "label": "Right upper", "x": 1298, "y": 545, "edge": {"left": 1298, "right": 238, "top": 545, "bottom": 479}},
-    {"id": "R2", "kind": "chair", "label": "Right lower", "x": 1418, "y": 645, "edge": {"left": 1418, "right": 118, "top": 645, "bottom": 379}},
-    {"id": "B1", "kind": "chair", "label": "Bottom left", "x": 910, "y": 968, "edge": {"left": 910, "right": 626, "top": 968, "bottom": 56}},
-    {"id": "B2", "kind": "chair", "label": "Bottom right", "x": 1188, "y": 968, "edge": {"left": 1188, "right": 348, "top": 968, "bottom": 56}},
-    {"id": "Q1", "kind": "banquette", "label": "Booth left", "x": 1205, "y": 278, "edge": {"left": 1205, "right": 331, "top": 278, "bottom": 746}},
-    {"id": "Q2", "kind": "banquette", "label": "Booth right", "x": 1335, "y": 298, "edge": {"left": 1335, "right": 201, "top": 298, "bottom": 726}}
+    {
+      "id": "L1",
+      "kind": "chair",
+      "label": "Left back (wall)",
+      "x": 350,
+      "y": 490,
+      "edge": {
+        "left": 350,
+        "right": 1186,
+        "top": 490,
+        "bottom": 534
+      }
+    },
+    {
+      "id": "L2",
+      "kind": "chair",
+      "label": "Left middle",
+      "x": 305,
+      "y": 538,
+      "edge": {
+        "left": 305,
+        "right": 1231,
+        "top": 538,
+        "bottom": 486
+      }
+    },
+    {
+      "id": "L3",
+      "kind": "chair",
+      "label": "Left front",
+      "x": 182,
+      "y": 598,
+      "edge": {
+        "left": 182,
+        "right": 1354,
+        "top": 598,
+        "bottom": 426
+      }
+    },
+    {
+      "id": "C1",
+      "kind": "chair",
+      "label": "Center back-left",
+      "occluded": true,
+      "x": 700,
+      "y": 498,
+      "edge": {
+        "left": 700,
+        "right": 836,
+        "top": 498,
+        "bottom": 526
+      }
+    },
+    {
+      "id": "C2",
+      "kind": "chair",
+      "label": "Center back-right",
+      "occluded": true,
+      "x": 958,
+      "y": 498,
+      "edge": {
+        "left": 958,
+        "right": 578,
+        "top": 498,
+        "bottom": 526
+      }
+    },
+    {
+      "id": "C3",
+      "kind": "chair",
+      "label": "Center front-left",
+      "x": 735,
+      "y": 695,
+      "edge": {
+        "left": 735,
+        "right": 801,
+        "top": 695,
+        "bottom": 329
+      }
+    },
+    {
+      "id": "C4",
+      "kind": "chair",
+      "label": "Center front-right",
+      "x": 950,
+      "y": 698,
+      "edge": {
+        "left": 950,
+        "right": 586,
+        "top": 698,
+        "bottom": 326
+      }
+    },
+    {
+      "id": "R1",
+      "kind": "chair",
+      "label": "Right upper",
+      "x": 1298,
+      "y": 545,
+      "edge": {
+        "left": 1298,
+        "right": 238,
+        "top": 545,
+        "bottom": 479
+      }
+    },
+    {
+      "id": "R2",
+      "kind": "chair",
+      "label": "Right lower",
+      "x": 1418,
+      "y": 645,
+      "edge": {
+        "left": 1418,
+        "right": 118,
+        "top": 645,
+        "bottom": 379
+      }
+    },
+    {
+      "id": "B1",
+      "kind": "chair",
+      "label": "Bottom left",
+      "x": 910,
+      "y": 968,
+      "edge": {
+        "left": 910,
+        "right": 626,
+        "top": 968,
+        "bottom": 56
+      }
+    },
+    {
+      "id": "B2",
+      "kind": "chair",
+      "label": "Bottom right",
+      "x": 1188,
+      "y": 968,
+      "edge": {
+        "left": 1188,
+        "right": 348,
+        "top": 968,
+        "bottom": 56
+      }
+    }
+  ],
+  "rest": [
+    {
+      "id": "Q1",
+      "kind": "rest",
+      "label": "Booth left",
+      "x": 1205,
+      "y": 278,
+      "edge": {
+        "left": 1205,
+        "right": 331,
+        "top": 278,
+        "bottom": 746
+      }
+    },
+    {
+      "id": "Q2",
+      "kind": "rest",
+      "label": "Booth right",
+      "x": 1335,
+      "y": 298,
+      "edge": {
+        "left": 1335,
+        "right": 201,
+        "top": 298,
+        "bottom": 726
+      }
+    },
+    {
+      "id": "S1",
+      "kind": "rest",
+      "x": 150,
+      "y": 800,
+      "edge": {
+        "left": 150,
+        "right": 1386,
+        "top": 800,
+        "bottom": 224
+      }
+    }
+  ],
+  "agents": [
+    {
+      "id": "dev",
+      "name": "Dev",
+      "sprite": "bear.png",
+      "w": 31,
+      "h": 45,
+      "anchor": [
+        15.5,
+        32.4
+      ],
+      "scale": 3.47,
+      "seat": "C3",
+      "rest": "S1",
+      "task": "全屏铺满的最小验证"
+    }
   ]
 }

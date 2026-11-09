@@ -2,8 +2,8 @@
   "width": 2048,
   "height": 1152,
   "fit": "cover",
-  "version": "20261109-l",
-  "note": "空房间 v4（16:9 扩画布），15 座初稿",
+  "version": "20261109-m",
+  "note": "空房间 v4（16:9），13 工位初稿，熊是抠图初稿",
   "rendering": "auto",
   "scenes": [
     {
@@ -170,10 +170,13 @@
         "top": 945,
         "bottom": 207
       }
-    },
+    }
+  ],
+  "anchor": "侧面椅子：坐垫中心。C1/C2 被桌子挡住：推定坐点。C3/C4/B1/B2 从背后看，坐垫被椅背挡住：椅背中下部。",
+  "rest": [
     {
       "id": "Q1",
-      "kind": "banquette",
+      "kind": "rest",
       "x": 1414,
       "y": 280,
       "edge": {
@@ -185,7 +188,7 @@
     },
     {
       "id": "Q2",
-      "kind": "banquette",
+      "kind": "rest",
       "x": 1579,
       "y": 278,
       "edge": {
@@ -194,8 +197,47 @@
         "top": 278,
         "bottom": 874
       }
+    },
+    {
+      "id": "S1",
+      "kind": "rest",
+      "x": 406,
+      "y": 868,
+      "edge": {
+        "left": 406,
+        "right": 1642,
+        "top": 868,
+        "bottom": 284
+      }
+    },
+    {
+      "id": "S2",
+      "kind": "rest",
+      "x": 492,
+      "y": 880,
+      "edge": {
+        "left": 492,
+        "right": 1556,
+        "top": 880,
+        "bottom": 272
+      }
     }
   ],
-  "home": "C3",
-  "anchor": "侧面椅子：坐垫中心。C1/C2 被桌子挡住：推定坐点。C3/C4/B1/B2 从背后看，坐垫被椅背挡住：椅背中下部。"
+  "agents": [
+    {
+      "id": "pm",
+      "name": "项目经理",
+      "sprite": "actors/bear-pm-draft.png",
+      "w": 170,
+      "h": 160,
+      "anchor": [
+        85,
+        152
+      ],
+      "scale": 1,
+      "seat": "C1",
+      "rest": "S1",
+      "task": "排今晚的任务，回 Lu 的问题"
+    }
+  ]
 }
