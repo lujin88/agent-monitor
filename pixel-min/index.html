@@ -93,11 +93,38 @@ function actorAt(agent,spot,where){
   b.style.left=pct(spot.x-ax*sc,W);
   b.style.top=pct(spot.y-ay*sc,H);
   b.style.width=pct(agent.w*sc,W);
-  const img=new Image(agent.w,agent.h);img.src=agent.sprite;img.alt='';
+  // 工位在桌子后面时，clipY 以下的部分被桌子挡住：按底图坐标裁掉。
+  if(where==='work'&&agent.workClipY!=null){
+    const bottom=spot.y+(agent.h-ay)*sc,cut=Math.max(0,bottom-agent.workClipY)/(agent.h*sc);
+    b.dataset.cut=(cut*100).toFixed(2);
+  }
+  const img=new Image(agent.w,agent.h);img.alt='';
+  // 裁在图上，不裁在按钮上，不然上面的任务提示也会被裁掉
+  if(b.dataset.cut)img.style.clipPath='inset(0 0 '+b.dataset.cut+'% 0)';
+  img.src=agent.frames?frameSrc(agent,agent.frames[where].static):agent.sprite;
   const tip=document.createElement('span');tip.className='tip';
   b.append(img,tip);
   b.onclick=()=>{picked=picked===agent.id?null:agent.id;render()};
   frame.appendChild(b);
+}
+const frameSrc=(a,n)=>a.frames.dir+'frame-'+String(n).padStart(2,'0')+'.png';
+// 循环动作：一个角色同一时间只播当前状态那一处的一条循环（work 或 rest），一帧一帧换图。
+// 「减少动态效果」打开、或标签页不可见时不播，只显示静态帧。
+const reduce=matchMedia('(prefers-reduced-motion: reduce)');
+const timers={};
+function play(a,where){
+  clearTimeout(timers[a.id]);
+  if(!a.frames)return;
+  ['work','rest'].forEach(w=>{
+    const img=document.querySelector('.actor[data-agent="'+a.id+'"][data-where='+w+'] img');
+    if(img)img.src=frameSrc(a,a.frames[w].static);
+  });
+  if(!where||reduce.matches||document.hidden||q.get('still')==='1')return;
+  const img=document.querySelector('.actor[data-agent="'+a.id+'"][data-where='+where+'] img'),loop=a.frames[where].loop;
+  if(!img||!loop)return;
+  let i=0;
+  const step=()=>{img.src=frameSrc(a,loop[i][0]);timers[a.id]=setTimeout(step,loop[i][1]);i=(i+1)%loop.length};
+  step();
 }
 function build(room){
   ROOM=room;
@@ -121,6 +148,7 @@ function build(room){
     if(seat)actorAt(a,seat,'work');
     if(spot)actorAt(a,spot,'rest');
   });
+  (room.agents||[]).forEach(a=>{if(a.frames)new Set([...a.frames.work.loop,...a.frames.rest.loop].map(f=>f[0])).forEach(n=>{new Image().src=frameSrc(a,n)})});
   seats.forEach(s=>mark(s,'seat'));
   rest.forEach(s=>mark(s,'rest'));
   if(!seats.length&&!rest.length)$('toggle-marks').hidden=true;
@@ -146,6 +174,7 @@ function render(){
       el.querySelector('.tip').append(a.name+' · '+labels[state],Object.assign(document.createElement('small'),{textContent:task}));
     });
   });
+  (ROOM.agents||[]).forEach(a=>play(a,show));
   const a=(ROOM.agents||[]).find(x=>x.id===picked);
   card.hidden=!a||state==='offline';
   if(a){
@@ -169,6 +198,8 @@ $('toggle-marks').onclick=()=>{
   document.querySelectorAll('.mark').forEach(m=>m.hidden=!showMarks);
 };
 addEventListener('resize',centre);
+document.addEventListener('visibilitychange',()=>ROOM&&render());
+reduce.addEventListener('change',()=>ROOM&&render());
 fetch(roomName?'room-'+roomName+'.json':'seats.json').then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(build)
   .catch(e=>{$('sim').textContent='房间配置读不到：'+e.message});
 </script>
