@@ -1,0 +1,995 @@
+{
+  "canvas_size": [
+    768,
+    656
+  ],
+  "total_official_seats": 12,
+  "seat_manifest": [
+    {
+      "seat_id": 1,
+      "group": "LEFT_WALL_DESK_1",
+      "station": 1,
+      "chair_pos": [
+        252,
+        98
+      ],
+      "monitor_pos": [
+        237,
+        113
+      ],
+      "badge_center": [
+        273,
+        126
+      ]
+    },
+    {
+      "seat_id": 2,
+      "group": "LEFT_WALL_DESK_1",
+      "station": 2,
+      "chair_pos": [
+        286,
+        115
+      ],
+      "monitor_pos": [
+        271,
+        130
+      ],
+      "badge_center": [
+        307,
+        143
+      ]
+    },
+    {
+      "seat_id": 3,
+      "group": "LEFT_WALL_DESK_2",
+      "station": 1,
+      "chair_pos": [
+        112,
+        168
+      ],
+      "monitor_pos": [
+        97,
+        183
+      ],
+      "badge_center": [
+        133,
+        196
+      ]
+    },
+    {
+      "seat_id": 4,
+      "group": "LEFT_WALL_DESK_2",
+      "station": 2,
+      "chair_pos": [
+        146,
+        185
+      ],
+      "monitor_pos": [
+        131,
+        200
+      ],
+      "badge_center": [
+        167,
+        213
+      ]
+    },
+    {
+      "seat_id": 5,
+      "group": "RIGHT_WALL_DESK_1",
+      "station": 1,
+      "chair_pos": [
+        512,
+        98
+      ],
+      "monitor_pos": [
+        497,
+        113
+      ],
+      "badge_center": [
+        533,
+        126
+      ]
+    },
+    {
+      "seat_id": 6,
+      "group": "RIGHT_WALL_DESK_1",
+      "station": 2,
+      "chair_pos": [
+        546,
+        115
+      ],
+      "monitor_pos": [
+        531,
+        130
+      ],
+      "badge_center": [
+        567,
+        143
+      ]
+    },
+    {
+      "seat_id": 7,
+      "group": "RIGHT_WALL_DESK_2",
+      "station": 1,
+      "chair_pos": [
+        652,
+        168
+      ],
+      "monitor_pos": [
+        637,
+        183
+      ],
+      "badge_center": [
+        673,
+        196
+      ]
+    },
+    {
+      "seat_id": 8,
+      "group": "RIGHT_WALL_DESK_2",
+      "station": 2,
+      "chair_pos": [
+        686,
+        185
+      ],
+      "monitor_pos": [
+        671,
+        200
+      ],
+      "badge_center": [
+        707,
+        213
+      ]
+    },
+    {
+      "seat_id": 9,
+      "group": "CENTER_CONFERENCE_TABLE",
+      "station": 1,
+      "chair_pos": [
+        344,
+        335
+      ],
+      "monitor_pos": [
+        344,
+        315
+      ],
+      "badge_center": [
+        365,
+        363
+      ]
+    },
+    {
+      "seat_id": 10,
+      "group": "CENTER_CONFERENCE_TABLE",
+      "station": 2,
+      "chair_pos": [
+        394,
+        305
+      ],
+      "monitor_pos": [
+        389,
+        325
+      ],
+      "badge_center": [
+        415,
+        333
+      ]
+    },
+    {
+      "seat_id": 11,
+      "group": "CENTER_CONFERENCE_TABLE",
+      "station": 3,
+      "chair_pos": [
+        389,
+        355
+      ],
+      "monitor_pos": [
+        389,
+        335
+      ],
+      "badge_center": [
+        410,
+        383
+      ]
+    },
+    {
+      "seat_id": 12,
+      "group": "CENTER_CONFERENCE_TABLE",
+      "station": 4,
+      "chair_pos": [
+        349,
+        285
+      ],
+      "monitor_pos": [
+        354,
+        305
+      ],
+      "badge_center": [
+        370,
+        313
+      ]
+    }
+  ],
+  "full_component_manifest": [
+    {
+      "asset": "EXTRA_DECOR/RUG_AB",
+      "position": [
+        178,
+        260
+      ],
+      "size": [
+        264,
+        131
+      ],
+      "transform": "none"
+    },
+    {
+      "asset": "EXTRA_DECOR/RUG_AB",
+      "position": [
+        442,
+        272
+      ],
+      "size": [
+        264,
+        131
+      ],
+      "transform": "none"
+    },
+    {
+      "asset": "EXTRA_DECOR/RUG_CD",
+      "position": [
+        140,
+        440
+      ],
+      "size": [
+        228,
+        115
+      ],
+      "transform": "none"
+    },
+    {
+      "asset": "EXTRA_DECOR/RUG_CD",
+      "position": [
+        560,
+        370
+      ],
+      "size": [
+        228,
+        115
+      ],
+      "transform": "none"
+    },
+    {
+      "asset": "EXTRA_DECOR/RUG_F",
+      "position": [
+        308,
+        413
+      ],
+      "size": [
+        152,
+        78
+      ],
+      "transform": "none"
+    },
+    {
+      "asset": "LAKE_WINDOW_ARCH_1_2",
+      "position": [
+        32,
+        189
+      ],
+      "size": [
+        148,
+        155
+      ],
+      "transform": "none"
+    },
+    {
+      "asset": "LAKE_WINDOW_ARCH_3_4",
+      "position": [
+        189,
+        110
+      ],
+      "size": [
+        148,
+        155
+      ],
+      "transform": "none"
+    },
+    {
+      "asset": "CHALKBOARD",
+      "position": [
+        397,
+        86
+      ],
+      "size": [
+        104,
+        107
+      ],
+      "transform": "none"
+    },
+    {
+      "asset": "DECOR_SPRITES/GARLAND_LEFT",
+      "position": [
+        304,
+        40
+      ],
+      "size": [
+        90,
+        63
+      ],
+      "transform": "none"
+    },
+    {
+      "asset": "DECOR_SPRITES/GARLAND_RIGHT",
+      "position": [
+        384,
+        40
+      ],
+      "size": [
+        90,
+        66
+      ],
+      "transform": "none"
+    },
+    {
+      "asset": "DECOR_SPRITES/GARLAND_LEFT",
+      "position": [
+        224,
+        80
+      ],
+      "size": [
+        90,
+        63
+      ],
+      "transform": "none"
+    },
+    {
+      "asset": "DECOR_SPRITES/GARLAND_RIGHT",
+      "position": [
+        464,
+        80
+      ],
+      "size": [
+        90,
+        66
+      ],
+      "transform": "none"
+    },
+    {
+      "asset": "DECOR_SPRITES/GARLAND_LEFT",
+      "position": [
+        144,
+        120
+      ],
+      "size": [
+        90,
+        63
+      ],
+      "transform": "none"
+    },
+    {
+      "asset": "DECOR_SPRITES/GARLAND_RIGHT",
+      "position": [
+        544,
+        120
+      ],
+      "size": [
+        90,
+        66
+      ],
+      "transform": "none"
+    },
+    {
+      "asset": "DECOR_SPRITES/GARLAND_LEFT",
+      "position": [
+        64,
+        160
+      ],
+      "size": [
+        90,
+        63
+      ],
+      "transform": "none"
+    },
+    {
+      "asset": "DECOR_SPRITES/GARLAND_RIGHT",
+      "position": [
+        624,
+        160
+      ],
+      "size": [
+        90,
+        66
+      ],
+      "transform": "none"
+    },
+    {
+      "asset": "DECOR_SPRITES/GARLAND_LEFT",
+      "position": [
+        -16,
+        200
+      ],
+      "size": [
+        90,
+        63
+      ],
+      "transform": "none"
+    },
+    {
+      "asset": "DECOR_SPRITES/GARLAND_RIGHT",
+      "position": [
+        704,
+        200
+      ],
+      "size": [
+        90,
+        66
+      ],
+      "transform": "none"
+    },
+    {
+      "asset": "DECOR_SPRITES/WREATH",
+      "position": [
+        360,
+        122
+      ],
+      "size": [
+        32,
+        35
+      ],
+      "transform": "none"
+    },
+    {
+      "asset": "BOOKSHELF",
+      "position": [
+        400,
+        115
+      ],
+      "size": [
+        100,
+        130
+      ],
+      "transform": "none"
+    },
+    {
+      "asset": "COFFEE_BARE",
+      "position": [
+        364,
+        143
+      ],
+      "size": [
+        88,
+        85
+      ],
+      "transform": "none"
+    },
+    {
+      "asset": "DECOR_SPRITES/ESPRESSO",
+      "position": [
+        347,
+        127
+      ],
+      "size": [
+        28,
+        34
+      ],
+      "transform": "none"
+    },
+    {
+      "asset": "DECOR_SPRITES/MUGS",
+      "position": [
+        374,
+        155
+      ],
+      "size": [
+        22,
+        17
+      ],
+      "transform": "none"
+    },
+    {
+      "asset": "DECOR_SPRITES/CAKE_DOME",
+      "position": [
+        394,
+        161
+      ],
+      "size": [
+        26,
+        33
+      ],
+      "transform": "none"
+    },
+    {
+      "asset": "CHAIR_FRONT",
+      "position": [
+        252,
+        210
+      ],
+      "size": [
+        34,
+        53
+      ],
+      "transform": "none"
+    },
+    {
+      "asset": "CHAIR_FRONT",
+      "position": [
+        286,
+        227
+      ],
+      "size": [
+        34,
+        53
+      ],
+      "transform": "none"
+    },
+    {
+      "asset": "CHAIR_FRONT",
+      "position": [
+        512,
+        210
+      ],
+      "size": [
+        34,
+        53
+      ],
+      "transform": "none"
+    },
+    {
+      "asset": "CHAIR_FRONT",
+      "position": [
+        546,
+        227
+      ],
+      "size": [
+        34,
+        53
+      ],
+      "transform": "none"
+    },
+    {
+      "asset": "BENCH_3",
+      "position": [
+        206,
+        229
+      ],
+      "size": [
+        156,
+        111
+      ],
+      "transform": "none"
+    },
+    {
+      "asset": "BENCH_3",
+      "position": [
+        466,
+        229
+      ],
+      "size": [
+        156,
+        111
+      ],
+      "transform": "none"
+    },
+    {
+      "asset": "MONITOR_BACK",
+      "position": [
+        237,
+        225
+      ],
+      "size": [
+        22,
+        30
+      ],
+      "transform": "none"
+    },
+    {
+      "asset": "MONITOR_BACK",
+      "position": [
+        271,
+        242
+      ],
+      "size": [
+        22,
+        30
+      ],
+      "transform": "none"
+    },
+    {
+      "asset": "MONITOR_BACK",
+      "position": [
+        497,
+        225
+      ],
+      "size": [
+        22,
+        30
+      ],
+      "transform": "none"
+    },
+    {
+      "asset": "MONITOR_BACK",
+      "position": [
+        531,
+        242
+      ],
+      "size": [
+        22,
+        30
+      ],
+      "transform": "none"
+    },
+    {
+      "asset": "DECOR_SPRITES/PLANT",
+      "position": [
+        208,
+        240
+      ],
+      "size": [
+        28,
+        27
+      ],
+      "transform": "none"
+    },
+    {
+      "asset": "DECOR_SPRITES/PLANT",
+      "position": [
+        468,
+        240
+      ],
+      "size": [
+        28,
+        27
+      ],
+      "transform": "none"
+    },
+    {
+      "asset": "CHAIR_FRONT",
+      "position": [
+        112,
+        280
+      ],
+      "size": [
+        34,
+        53
+      ],
+      "transform": "none"
+    },
+    {
+      "asset": "CHAIR_FRONT",
+      "position": [
+        146,
+        297
+      ],
+      "size": [
+        34,
+        53
+      ],
+      "transform": "none"
+    },
+    {
+      "asset": "CHAIR_FRONT",
+      "position": [
+        652,
+        280
+      ],
+      "size": [
+        34,
+        53
+      ],
+      "transform": "none"
+    },
+    {
+      "asset": "CHAIR_FRONT",
+      "position": [
+        686,
+        297
+      ],
+      "size": [
+        34,
+        53
+      ],
+      "transform": "none"
+    },
+    {
+      "asset": "BENCH_3",
+      "position": [
+        66,
+        299
+      ],
+      "size": [
+        156,
+        111
+      ],
+      "transform": "none"
+    },
+    {
+      "asset": "BENCH_3",
+      "position": [
+        606,
+        299
+      ],
+      "size": [
+        156,
+        111
+      ],
+      "transform": "none"
+    },
+    {
+      "asset": "MONITOR_BACK",
+      "position": [
+        97,
+        295
+      ],
+      "size": [
+        22,
+        30
+      ],
+      "transform": "none"
+    },
+    {
+      "asset": "MONITOR_BACK",
+      "position": [
+        131,
+        312
+      ],
+      "size": [
+        22,
+        30
+      ],
+      "transform": "none"
+    },
+    {
+      "asset": "MONITOR_BACK",
+      "position": [
+        637,
+        295
+      ],
+      "size": [
+        22,
+        30
+      ],
+      "transform": "none"
+    },
+    {
+      "asset": "MONITOR_BACK",
+      "position": [
+        671,
+        312
+      ],
+      "size": [
+        22,
+        30
+      ],
+      "transform": "none"
+    },
+    {
+      "asset": "DECOR_SPRITES/PLANT",
+      "position": [
+        68,
+        310
+      ],
+      "size": [
+        28,
+        27
+      ],
+      "transform": "none"
+    },
+    {
+      "asset": "DECOR_SPRITES/PLANT",
+      "position": [
+        608,
+        310
+      ],
+      "size": [
+        28,
+        27
+      ],
+      "transform": "none"
+    },
+    {
+      "asset": "BANQUETTE_V2",
+      "position": [
+        590,
+        242
+      ],
+      "size": [
+        92,
+        100
+      ],
+      "transform": "none"
+    },
+    {
+      "asset": "TABLE_M",
+      "position": [
+        615,
+        272
+      ],
+      "size": [
+        72,
+        69
+      ],
+      "transform": "none"
+    },
+    {
+      "asset": "CHAIR_REAR_LEFT",
+      "position": [
+        349,
+        397
+      ],
+      "size": [
+        34,
+        50
+      ],
+      "transform": "none"
+    },
+    {
+      "asset": "CHAIR_FRONT",
+      "position": [
+        344,
+        447
+      ],
+      "size": [
+        34,
+        53
+      ],
+      "transform": "none"
+    },
+    {
+      "asset": "MONITOR_BACK",
+      "position": [
+        354,
+        417
+      ],
+      "size": [
+        22,
+        30
+      ],
+      "transform": "none"
+    },
+    {
+      "asset": "CONFERENCE_TABLE",
+      "position": [
+        312,
+        403
+      ],
+      "size": [
+        88,
+        67
+      ],
+      "transform": "none"
+    },
+    {
+      "asset": "MONITOR_BACK",
+      "position": [
+        344,
+        427
+      ],
+      "size": [
+        22,
+        30
+      ],
+      "transform": "none"
+    },
+    {
+      "asset": "CHAIR_REAR_RIGHT",
+      "position": [
+        394,
+        417
+      ],
+      "size": [
+        34,
+        50
+      ],
+      "transform": "none"
+    },
+    {
+      "asset": "DECOR_SPRITES/CENTERPIECE",
+      "position": [
+        369,
+        429
+      ],
+      "size": [
+        30,
+        26
+      ],
+      "transform": "none"
+    },
+    {
+      "asset": "MONITOR_BACK",
+      "position": [
+        389,
+        437
+      ],
+      "size": [
+        22,
+        30
+      ],
+      "transform": "none"
+    },
+    {
+      "asset": "CHAIR_FRONT",
+      "position": [
+        389,
+        467
+      ],
+      "size": [
+        34,
+        53
+      ],
+      "transform": "none"
+    },
+    {
+      "asset": "MONITOR_BACK",
+      "position": [
+        389,
+        447
+      ],
+      "size": [
+        22,
+        30
+      ],
+      "transform": "none"
+    },
+    {
+      "asset": "FOOSBALL_V2",
+      "position": [
+        362,
+        508
+      ],
+      "size": [
+        106,
+        100
+      ],
+      "transform": "none"
+    },
+    {
+      "asset": "SOFA",
+      "position": [
+        -50,
+        405
+      ],
+      "size": [
+        168,
+        145
+      ],
+      "transform": "none"
+    },
+    {
+      "asset": "EXTRA_DECOR/FLOOR_LAMP",
+      "position": [
+        18,
+        405
+      ],
+      "size": [
+        28,
+        70
+      ],
+      "transform": "none"
+    },
+    {
+      "asset": "TABLE_M",
+      "position": [
+        14,
+        502
+      ],
+      "size": [
+        72,
+        69
+      ],
+      "transform": "none"
+    },
+    {
+      "asset": "EXTRA_DECOR/PLANT_LARGE",
+      "position": [
+        715,
+        510
+      ],
+      "size": [
+        48,
+        72
+      ],
+      "transform": "none"
+    }
+  ]
+}
