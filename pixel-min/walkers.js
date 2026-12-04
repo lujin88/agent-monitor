@@ -31,7 +31,7 @@
         el.append(im);return im;
       });
       layer.append(el);
-      const w={s,el,frames,cur:0,n:-1,flip:false,fy:s.fy};
+      const w={s,el,frames,cur:0,n:-1,flip:false,fy:s.fy,from:s.from,L:s.steps};
       // c = 身体中心（帧图正中）在底图里的 x。脚底 y 固定。
       w.place=(c,flip)=>{
         el.style.left=pct(c-fw/2*sc,W);
@@ -40,9 +40,9 @@
       };
       w.at=n=>{
         if(s.mode!=='patrol')return {c:s.fx,flip:false};
-        const L=s.steps,m=n%(4*L*2),leg=m>=4*L?1:0,k=m%(4*L),step=Math.floor(k/4),ph=k%4;
+        const L=w.L,m=n%(4*L*2),leg=m>=4*L?1:0,k=m%(4*L),step=Math.floor(k/4),ph=k%4;
         const d=(step*s.stride+s.offs[ph])*sc,total=L*s.stride*sc;
-        return leg?{c:s.from+total-d,flip:true}:{c:s.from+d,flip:false};
+        return leg?{c:w.from+total-d,flip:true}:{c:w.from+d,flip:false};
       };
       w.set=n=>{
         if(n===w.n)return;w.n=n;w.last=n;
@@ -63,7 +63,19 @@
           const b=avoid.getBoundingClientRect();
           if(b.height>0){y=Math.min(y,H-(fr.bottom-b.top+14)/k)}
         }
-        w.fy=y;const n=w.last||0;w.n=-1;w.set(n);
+        w.fy=y;
+        // 巡线的左右端：首屏（居中的可见窗口）里，两端各留 edge 个底图像素，整数步，走不出画面。
+        // 窗口按 centre() 后的位置算，不跟用户横向滚动变，所以刷新后的第一屏一定看得全。
+        if(w.s.mode==='patrol'&&k>0){
+          // 首屏窗口 = 页面 centre() 之后看到的那一段：画面左缘（未滚动时）到居中滚动位置的距离。
+          const st=frame.parentElement,cs=Math.max(0,(st.scrollWidth-st.clientWidth)/2);
+          const left0=fr.left+st.scrollLeft-st.getBoundingClientRect().left;
+          const edge=w.s.edge||60;
+          const lo=Math.max(0,(cs-left0)/k)+edge,hi=Math.min(W,(cs-left0+st.clientWidth)/k)-edge,sp=w.s.stride*w.s.sc;
+          const L=Math.max(2,Math.min(w.s.steps,Math.floor((hi-lo)/sp)));
+          w.L=L;w.from=(lo+hi)/2-L*sp/2;
+        }
+        const n=w.last||0;w.n=-1;w.set(n);
       });
     };
     if(window.ResizeObserver){new ResizeObserver(layout).observe(frame);if(avoid)new ResizeObserver(layout).observe(avoid)}else addEventListener('resize',layout);
