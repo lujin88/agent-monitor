@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pixel Office · 走路预览</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#3a3538;overflow:hidden;font:12px/1.35 -apple-system,BlinkMacSystemFont,sans-serif;color:#f4efe8}
+/* 和 index.html 同一套 cover：底图 2048×1152，角色按底图像素定位 */
+.stage{position:fixed;inset:0;overflow:hidden}
+.frame{--ar:1.7777778;position:absolute;left:50%;bottom:0;width:max(100vw,calc(100vh*var(--ar)));height:max(100vh,calc(100vw/var(--ar)));transform:translateX(-50%)}
+@supports (height:100dvh){.frame{width:max(100vw,calc(100dvh*var(--ar)));height:max(100dvh,calc(100vw/var(--ar)))}}
+@media (orientation:portrait){
+  .stage{overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .stage::-webkit-scrollbar{display:none}
+  .frame{left:0;transform:none}
+}
+.room{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.walker{position:absolute;margin:0;padding:0;transform-origin:50% 100%}
+.walker img{display:block;width:100%;height:auto;image-rendering:pixelated}
+.walker .shadow{position:absolute;left:18%;right:18%;bottom:-2%;height:5%;border-radius:50%;background:#3a1f0f33}
+.hint{position:fixed;left:10px;top:10px;z-index:5;margin:0;padding:3px 8px;border-radius:4px;background:#c45c26;color:#fff;font-weight:700}
+</style>
+</head>
+<body>
+<p class="hint">走路预览：现有帧，非最终</p>
+<div class="stage"><div class="frame" id="frame"><img class="room" src="room-empty-day-v4-16x9.png" alt=""></div></div>
+<script>
+const W=2048,H=1152;
+const pct=(v,t)=>(v/t*100).toFixed(4)+'%';
+// 脚底中点 (fx,fy) 在底图坐标；w×h 是帧图尺寸，scale 是缩放；ms 是每帧时长（Lu 已看过的速度）。
+// 原地走的正面角色只换帧；侧面兔在地板上来回走。
+const SPRITES=[
+  {id:'raccoon',dir:'actors/walk/raccoon-front/',ms:120,fx:1010,fy:900,sc:0.9},
+  {id:'rabbit-front',dir:'actors/walk/rabbit-front/',ms:120,fx:880,fy:1015,sc:0.9},
+  {id:'rabbit-side',dir:'actors/walk/rabbit-side/',ms:90,fx:0,fy:1135,sc:0.95,path:[200,1150],speed:150}
+];
+const FW=160,FH=255,FOOT=[80,245]; // 帧图里脚底中点（近似）
+const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const frame=document.getElementById('frame');
+const imgs=s=>Array.from({length:8},(_,i)=>{const im=new Image();im.src=s.dir+'frame-'+(i+1)+'.png';im.alt='';return im});
+
+SPRITES.forEach(s=>{
+  const el=document.createElement('div');el.className='walker';
+  el.style.width=pct(FW*s.sc,W);el.style.height=pct(FH*s.sc,H);
+  const shadow=document.createElement('span');shadow.className='shadow';
+  const frames=imgs(s);
+  frames.forEach((im,i)=>{im.style.cssText='position:absolute;inset:0;width:100%;height:100%;visibility:'+(i?'hidden':'visible');el.append(im)});
+  el.prepend(shadow);
+  frame.append(el);
+  const place=x=>{el.style.left=pct(x-FOOT[0]*s.sc,W);el.style.top=pct(s.fy-FOOT[1]*s.sc,H);el.style.zIndex=Math.round(s.fy)};
+  place(s.path?s.path[0]:s.fx);
+  if(reduce)return;
+  let cur=0;
+  setInterval(()=>{frames[cur].style.visibility='hidden';cur=(cur+1)%8;frames[cur].style.visibility='visible'},s.ms);
+  if(s.path){
+    const [a,b]=s.path,len=b-a,t0=performance.now();
+    const tick=now=>{
+      const d=((now-t0)/1000*s.speed)%(2*len),fwd=d<len,x=fwd?a+d:b-(d-len);
+      place(x);
+      el.style.transform=fwd?'':'scaleX(-1)';
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  }
+});
+</script>
+</body>
+</html>
