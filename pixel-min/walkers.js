@@ -9,7 +9,8 @@
 //   那一帧左右脚大致对称，翻面时脚不跳。
 (function(){
   const pct=(v,t)=>(v/t*100).toFixed(4)+'%';
-  window.initWalkers=function(frame,room){
+  window.initWalkers=function(frame,room,opts){
+    const avoid=opts&&opts.avoid; // 固定在底部的工具条：巡线的脚底不能落到它下面
     const list=room.walkers||[];
     const W=room.width,H=room.height;
     const reduce=matchMedia('(prefers-reduced-motion:reduce)');
@@ -30,11 +31,11 @@
         el.append(im);return im;
       });
       layer.append(el);
-      const w={s,el,frames,cur:0,n:-1,flip:false};
+      const w={s,el,frames,cur:0,n:-1,flip:false,fy:s.fy};
       // c = 身体中心（帧图正中）在底图里的 x。脚底 y 固定。
       w.place=(c,flip)=>{
         el.style.left=pct(c-fw/2*sc,W);
-        el.style.top=pct(s.fy-footY*sc,H);
+        el.style.top=pct(w.fy-footY*sc,H);
         el.style.transform=flip?'scaleX(-1)':'';
       };
       w.at=n=>{
@@ -44,7 +45,7 @@
         return leg?{c:s.from+total-d,flip:true}:{c:s.from+d,flip:false};
       };
       w.set=n=>{
-        if(n===w.n)return;w.n=n;
+        if(n===w.n)return;w.n=n;w.last=n;
         const i=n%8;
         if(i!==w.cur){frames[w.cur].style.visibility='hidden';frames[i].style.visibility='visible';w.cur=i}
         const p=w.at(n);w.place(p.c,p.flip);
@@ -52,6 +53,20 @@
       w.set(0);
       return w;
     });
+    // 巡线的脚底 y：取配置值和「工具条上沿再往上留 14 屏幕像素」里更高的那个。
+    // 画面按底边对齐，所以屏幕底边往上 d 像素 = 底图里往上 d/缩放 个像素。
+    const layout=()=>{
+      const fr=frame.getBoundingClientRect(),k=fr.width/W;
+      ws.forEach(w=>{
+        let y=w.s.fy;
+        if(avoid&&w.s.mode==='patrol'&&k>0){
+          const b=avoid.getBoundingClientRect();
+          if(b.height>0){y=Math.min(y,H-(fr.bottom-b.top+14)/k)}
+        }
+        w.fy=y;const n=w.last||0;w.n=-1;w.set(n);
+      });
+    };
+    if(window.ResizeObserver){new ResizeObserver(layout).observe(frame);if(avoid)new ResizeObserver(layout).observe(avoid)}else addEventListener('resize',layout);
     let t0=null,raf=0;
     const tick=now=>{
       if(t0===null)t0=now;
@@ -66,6 +81,7 @@
     };
     document.addEventListener('visibilitychange',sync);
     reduce.addEventListener('change',sync);
+    layout();
     layer.dataset.on='1';sync();
     return {
       setOn(on){layer.dataset.on=on?'1':'';if(!on)delete layer.dataset.on;sync()},

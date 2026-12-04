@@ -190,7 +190,7 @@ function build(room){
   (room.agents||[]).forEach(a=>{if(a.frames)new Set([...a.frames.work.loop,...a.frames.rest.loop].map(f=>f[0])).forEach(n=>{new Image().src=frameSrc(a,n)})});
   // 走路角色（现有帧，r9 出来只换 actors/walk/ 下的 PNG）：不跟 working/idle 状态走，一直在房间里走。
   if((room.walkers||[]).length&&window.initWalkers){
-    walkers=initWalkers(frame,room);
+    walkers=initWalkers(frame,room,{avoid:bar});
     const tw=$('toggle-walk');tw.hidden=false;
     tw.onclick=()=>{const on=tw.getAttribute('aria-pressed')!=='true';tw.setAttribute('aria-pressed',String(on));walkers.setOn(on)};
     if(q.get('walk')==='0')tw.click();
