@@ -11,7 +11,7 @@ html,body{margin:0;height:100%;background:#3a3538;overflow:hidden;font:12px/1.35
    横屏：左右居中，贴着底边，多出来的从顶上切（下排工位贴着画布底边，藤蔓少一截没关系）。
    竖屏：高度铺满，左右用手指拖着看，打开时停在中间（见 centre()）。
    座位和角色都在 .frame 里按百分比定位，所以和底图用的是同一套缩放和偏移。 */
-.stage{position:fixed;inset:0;overflow:hidden}
+.stage{position:fixed;inset:0;overflow:hidden;overflow:clip}/* clip：横屏不能被 centre() 滚动，画面靠 translateX(-50%) 居中 */
 .frame{--ar:1.5;position:absolute;left:50%;bottom:0;width:max(100vw,calc(100vh*var(--ar)));height:max(100vh,calc(100vw/var(--ar)));transform:translateX(-50%)}
 @supports (height:100dvh){.frame{width:max(100vw,calc(100dvh*var(--ar)));height:max(100dvh,calc(100vw/var(--ar)))}}
 @media (orientation:portrait){
