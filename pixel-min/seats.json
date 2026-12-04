@@ -2,7 +2,7 @@
  "width": 2048,
  "height": 1152,
  "fit": "cover",
- "version": "20261204-w2",
+ "version": "20261204-w3",
  "note": "空房间 v4（16:9），6 只角色；椅子单独一层盖在角色上面",
  "rendering": "auto",
  "scenes": [
@@ -392,8 +392,8 @@
    "sc": 0.9,
    "ms": 120,
    "mode": "stay",
-   "fx": 760,
-   "fy": 770
+   "fx": 835,
+   "fy": 800
   },
   {
    "id": "rabbit-front",
@@ -407,8 +407,8 @@
    "sc": 0.9,
    "ms": 120,
    "mode": "stay",
-   "fx": 1440,
-   "fy": 775
+   "fx": 1160,
+   "fy": 800
   },
   {
    "id": "rabbit-side",
