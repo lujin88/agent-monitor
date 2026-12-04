@@ -68,7 +68,7 @@
         // 窗口按 centre() 后的位置算，不跟用户横向滚动变，所以刷新后的第一屏一定看得全。
         if(w.s.mode==='patrol'&&k>0){
           // 首屏窗口 = 页面 centre() 之后看到的那一段：画面左缘（未滚动时）到居中滚动位置的距离。
-          const st=frame.parentElement,cs=Math.max(0,(st.scrollWidth-st.clientWidth)/2);
+          const st=frame.parentElement,cs=getComputedStyle(st).overflowX==='auto'?Math.max(0,(st.scrollWidth-st.clientWidth)/2):0;// 横屏 stage 是 clip、滚不动，窗口从 0 起；竖屏才按 centre() 的位置
           const left0=fr.left+st.scrollLeft-st.getBoundingClientRect().left;
           const edge=w.s.edge||60;
           const lo=Math.max(0,(cs-left0)/k)+edge,hi=Math.min(W,(cs-left0+st.clientWidth)/k)-edge,sp=w.s.stride*w.s.sc;
