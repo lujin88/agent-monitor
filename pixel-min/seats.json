@@ -2,7 +2,7 @@
  "width": 2048,
  "height": 1152,
  "fit": "cover",
- "version": "20261110-s",
+ "version": "20261204-w",
  "note": "空房间 v4（16:9），6 只角色；椅子单独一层盖在角色上面",
  "rendering": "auto",
  "scenes": [
@@ -378,5 +378,60 @@
    "task": "查一台设备的参数"
   }
  ],
- "chairs": "chairs-day-v4.png"
+ "chairs": "chairs-day-v4.png",
+ "walkers": [
+  {
+   "id": "raccoon",
+   "dir": "actors/walk/raccoon-front/",
+   "w": 160,
+   "h": 255,
+   "foot": [
+    80,
+    253
+   ],
+   "sc": 0.9,
+   "ms": 120,
+   "mode": "stay",
+   "fx": 760,
+   "fy": 810
+  },
+  {
+   "id": "rabbit-front",
+   "dir": "actors/walk/rabbit-front/",
+   "w": 160,
+   "h": 255,
+   "foot": [
+    80,
+    252
+   ],
+   "sc": 0.9,
+   "ms": 120,
+   "mode": "stay",
+   "fx": 960,
+   "fy": 880
+  },
+  {
+   "id": "rabbit-side",
+   "dir": "actors/walk/rabbit-side/",
+   "w": 160,
+   "h": 255,
+   "foot": [
+    80,
+    252
+   ],
+   "sc": 0.95,
+   "ms": 90,
+   "mode": "patrol",
+   "fy": 1135,
+   "from": 250,
+   "steps": 25,
+   "stride": 67,
+   "offs": [
+    0,
+    22,
+    22,
+    50
+   ]
+  }
+ ]
 }
