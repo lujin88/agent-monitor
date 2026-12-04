@@ -61,6 +61,7 @@ html,body{margin:0;height:100%;background:#3a3538;overflow:hidden;font:12px/1.35
   <button type="button" data-state="idle" aria-pressed="false">空闲</button>
   <button type="button" data-state="offline" aria-pressed="false">不在线</button>
   <button type="button" id="toggle-marks" aria-pressed="true">座位</button>
+  <button type="button" id="toggle-walk" aria-pressed="true" hidden>走路角色</button>
 </div>
 <aside class="card" id="card" hidden>
   <h2 id="card-name"></h2>
@@ -68,6 +69,7 @@ html,body{margin:0;height:100%;background:#3a3538;overflow:hidden;font:12px/1.35
   <p id="card-task"></p>
   <p>模拟数据 · 无进度</p>
 </aside>
+<script src="walkers.js"></script>
 <script>
 // 房间配置在 JSON 里：底图、尺寸、座位、休息位、角色都从那里读，换底图只换 JSON 和图片，不改这页。
 // 默认 seats.json（现在是白天的房间）；?room=<名字> 读 room-<名字>.json，方便以后加别的房间。
@@ -80,7 +82,7 @@ const roomName=/^[a-z0-9-]+$/.test(q.get('room')||'')&&q.get('room')!=='day'?q.g
 const labels={working:'有任务',idle:'空闲',offline:'不在线'};
 const $=id=>document.getElementById(id);
 const stage=$('stage'),frame=$('frame'),card=$('card'),bar=$('bar');
-let ROOM,state='working',showMarks=true,picked=null;
+let walkers=null,ROOM,state='working',showMarks=true,picked=null;
 const pct=(n,d)=>(n/d*100).toFixed(3)+'%';
 function mark(s,kind){
   const W=ROOM.width,H=ROOM.height,m=document.createElement('span');
@@ -186,6 +188,13 @@ function build(room){
     if(spot)actorAt(a,spot,'rest');
   });
   (room.agents||[]).forEach(a=>{if(a.frames)new Set([...a.frames.work.loop,...a.frames.rest.loop].map(f=>f[0])).forEach(n=>{new Image().src=frameSrc(a,n)})});
+  // 走路角色（现有帧，r9 出来只换 actors/walk/ 下的 PNG）：不跟 working/idle 状态走，一直在房间里走。
+  if((room.walkers||[]).length&&window.initWalkers){
+    walkers=initWalkers(frame,room,{avoid:bar});
+    const tw=$('toggle-walk');tw.hidden=false;
+    tw.onclick=()=>{const on=tw.getAttribute('aria-pressed')!=='true';tw.setAttribute('aria-pressed',String(on));walkers.setOn(on)};
+    if(q.get('walk')==='0')tw.click();
+  }
   frame.appendChild(hudEl);
   seats.forEach(s=>mark(s,'seat'));
   rest.forEach(s=>mark(s,'rest'));
