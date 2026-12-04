@@ -72,8 +72,11 @@
           const left0=fr.left+st.scrollLeft-st.getBoundingClientRect().left;
           const edge=w.s.edge||60;
           const lo=Math.max(0,(cs-left0)/k)+edge,hi=Math.min(W,(cs-left0+st.clientWidth)/k)-edge,sp=w.s.stride*w.s.sc;
-          const L=Math.max(2,Math.min(w.s.steps,Math.floor((hi-lo)/sp)));
-          w.L=L;w.from=(lo+hi)/2-L*sp/2;
+          if(w.s.from>=lo&&w.s.from+w.s.steps*sp<=hi){w.L=w.s.steps;w.from=w.s.from}// 配置路线放得下（桌面）：原样，不动
+          else{
+            const L=Math.max(2,Math.min(w.s.steps,Math.floor((hi-lo)/sp)));
+            w.L=L;w.from=(lo+hi)/2-L*sp/2;
+          }
         }
         const n=w.last||0;w.n=-1;w.set(n);
       });
