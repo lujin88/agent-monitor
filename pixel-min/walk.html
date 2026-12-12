@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pixel Office · 走路预览</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#3a3538;overflow:hidden;font:12px/1.35 -apple-system,BlinkMacSystemFont,sans-serif;color:#f4efe8}
+/* 和 index.html 同一套 cover；只有空房间和走路角色，没有座位和其他角色。主页面入口是 index.html（走路角色已接进去）。 */
+.stage{position:fixed;inset:0;overflow:hidden}
+.frame{--ar:1.7777778;position:absolute;left:50%;bottom:0;width:max(100vw,calc(100vh*var(--ar)));height:max(100vh,calc(100vw/var(--ar)));transform:translateX(-50%)}
+@supports (height:100dvh){.frame{width:max(100vw,calc(100dvh*var(--ar)));height:max(100dvh,calc(100vw/var(--ar)))}}
+@media (orientation:portrait){
+  .stage{overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .stage::-webkit-scrollbar{display:none}
+  .frame{left:0;transform:none}
+}
+.room{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.hint{position:fixed;left:10px;top:10px;z-index:5;margin:0;padding:3px 8px;border-radius:4px;background:#c45c26;color:#fff;font-weight:700}
+</style>
+</head>
+<body>
+<p class="hint">走路预览：现有帧，非最终</p>
+<div class="stage"><div class="frame" id="frame"></div></div>
+<script src="walkers.js"></script>
+<script>
+fetch('seats.json').then(r=>r.json()).then(room=>{
+  const frame=document.getElementById('frame');
+  const bg=new Image(room.width,room.height);bg.className='room';bg.alt='';bg.src=room.scenes[0].src;frame.append(bg);
+  window.walk=initWalkers(frame,room);
+});
+</script>
+</body>
+</html>
