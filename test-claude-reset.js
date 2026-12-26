@@ -24,6 +24,8 @@ function checkText() {
   assert.deepEqual(claude('2026-12-26T12:03:00Z').slice(0, 8), ['5 hours', 'dim', '23%', 'Reset 13:00 · updating', 'Weekly', 'bar', '86%', 'Resets Sun 13:00 · 23h 57m'], 'only the passed window is out of date');
   assert.equal(claude('2026-12-26T12:03:00Z', 'auth_required')[3], 'Reset 13:00', 'not "updating" while the reading fails');
   assert.deepEqual(claude('2026-12-26T10:17:00Z', 'ok', 3600000).filter(x => x === 'bar' || x === 'dim'), ['bar', 'bar', 'dim'], 'a row nobody refreshed is dimmed on its own');
+  c.renderUsage({ now, usage: {}, usageStatus: {} });
+  for (const item of box.kids) assert.equal(text(item).match(/unavailable/gi).length, 1, 'said once, under the bar; a second label runs into the bar');
   const failed = claude('2026-12-26T10:17:00Z', 'auth_required');
   assert.equal(failed.at(-1), 'Sign in to Claude Code'); assert.equal(failed.filter(x => x === 'dim').length, 3);
 }
