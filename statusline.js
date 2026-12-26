@@ -40,7 +40,7 @@ function run() {
   const rl = p.rate_limits || {};
   const wins = [];
   const parts = [(p.model && (p.model.display_name || p.model.id)) || 'Claude'];
-  for (const [key, label, short] of [['five_hour', '5 小时', '5h'], ['seven_day', '每周', '7d']]) {
+  for (const [key, label, short] of [['five_hour', '5 hours', '5h'], ['seven_day', 'Weekly', '7d']]) {
     const w = rl[key];
     if (w && typeof w.used_percentage === 'number') {
       wins.push({ label, usedPercent: w.used_percentage, resetsAt: toEpochSeconds(w.resets_at) });

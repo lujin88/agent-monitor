@@ -179,12 +179,13 @@ function notificationReaderStatus() {
     return out;
   } catch (_) { return { present: false }; }
 }
-const notificationStatus = {status:process.env.MONITOR_NOTIFICATIONS === 'off' ? 'disabled' : 'not_attempted', delivery:'unverified'};
+// macOS notifications (with sound) are opt-in, so a reinstalled LaunchAgent stays quiet.
+const notificationStatus = {status:process.env.MONITOR_NOTIFICATIONS !== 'on' ? 'disabled' : 'not_attempted', delivery:'unverified'};
 const grokActivity = { status: 'starting' };
 const usageStatus = {}; // per source: 'ok' | 'missing' | 'nodata' | 'error' | 'timeout'
 
-function setUsage(source, windows) {
-  const list = (Array.isArray(windows) ? windows : [])
+function usageWindows(windows) {
+  return (Array.isArray(windows) ? windows : [])
     .filter(isRecord)
     .map((w) => {
       let r = Number(w.resetsAt);
@@ -197,10 +198,38 @@ function setUsage(source, windows) {
     .filter((w) => isFinite(w.usedPercent))
     .map((w) => ({ ...w, usedPercent: Math.max(0, Math.min(100, w.usedPercent)) }))
     .slice(0, 8);
+}
+
+function setUsage(source, windows) {
+  const list = usageWindows(windows);
   if (!list.length || closing) return false;
   usage[source] = { windows: list, updatedAt: Date.now() };
   writeJson(USAGE_FILE, JSON.stringify(usage));
   return true;
+}
+
+// Claude Code's status line repeats the numbers from that session's last reply, even when the
+// session has been idle since before a reset. So it is only a fallback: a current account
+// reading (claude-usage.js) wins, and otherwise a window may only move forward.
+const CLAUDE_FRESH_MS = 15 * 60 * 1000;
+const RESET_JITTER_SEC = 60;
+function addClaudeStatusline(windows) {
+  const incoming = usageWindows(windows);
+  if (!incoming.length || closing) return false;
+  const rec = usage.claude;
+  if (usageStatus.claude === 'ok' && rec && Date.now() - rec.updatedAt < CLAUDE_FRESH_MS) return true;
+  const merged = Array.isArray(rec?.windows) ? rec.windows.slice() : [];
+  let changed = false;
+  for (const w of incoming) {
+    const i = merged.findIndex((x) => x.label === w.label);
+    const old = merged[i];
+    const ahead = old?.resetsAt == null ? Infinity : w.resetsAt == null ? -Infinity : w.resetsAt - old.resetsAt;
+    if (ahead < -RESET_JITTER_SEC || (ahead <= RESET_JITTER_SEC && w.usedPercent <= old.usedPercent)) continue;
+    if (old) merged[i] = w; else merged.push(w);
+    changed = true;
+  }
+  // Nothing new: keep the old timestamp, so a repeated reading is not shown as fresh.
+  return changed ? setUsage('claude', merged) : true;
 }
 
 // Codex: ask the local app-server for the account's rate-limit windows.
@@ -431,7 +460,7 @@ function publicSessions() {
   });
 }
 function notifyAttention(source, approval = false) {
-  if (process.platform !== 'darwin' || process.env.MONITOR_NOTIFICATIONS === 'off') return;
+  if (process.platform !== 'darwin' || process.env.MONITOR_NOTIFICATIONS !== 'on') return;
   const name = {codex:'Codex',claude:'Claude',cursor:'Cursor',grok:'Grok',doctor:'Notification test'}[source] || 'Agent';
   notificationStatus.status = 'sending';
   notificationStatus.lastAttemptAt = Date.now();
@@ -678,7 +707,7 @@ async function handleRequest(req, res) {
     if (url === '/usage') {
       const source = e.source == null || e.source === '' ? 'claude' : e.source;
       if (typeof source !== 'string' || !/^[a-z0-9_-]{1,30}$/i.test(source)) return send(res, 400, { ok: false, error: 'bad source' });
-      return setUsage(source, e.windows) ? send(res, 200, { ok: true }) : send(res, 400, { ok: false });
+      return (source === 'claude' ? addClaudeStatusline(e.windows) : setUsage(source, e.windows)) ? send(res, 200, { ok: true }) : send(res, 400, { ok: false });
     }
 
     if (url === '/event') {
