@@ -529,16 +529,16 @@ function connectionRows(d,permission,soundOn){
  rows.push(['Claude Chat','Untracked · no reliable background task feed'],['Claude Cowork','Untracked · no reliable background task feed'],['Claude notifications','Estimated only · '+readerLabel(d)+' · '+sourceReport(d,'claude','notification')+'. Chat and Cowork are not distinguished.'],['Browser alerts',permission==='granted'?(soundOn?'Enabled while Dashboard is open':'Paused · enable sound'):permission==='unsupported'?'Not supported in this browser':'Permission '+permission],['Grok Bot usage',usageProblem(d,'grok')||(usageFreshness(d,'grok',d.usage?.grok)==='missing'?'Not connected':(usageFreshness(d,'grok',d.usage?.grok)==='cached'?'Cached · ':'Updated ')+ago(d.now-d.usage.grok.updatedAt))]);return rows;
 }
 // Claude states its reset as a clock time, so show the same: 24h, in this device's time zone.
-function claudeReset(resetsAt,now){const at=new Date(resetsAt*1000),time=at.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}),clock=at.toDateString()===new Date(now).toDateString()?time:at.toLocaleDateString('en-GB',{weekday:'short'})+' '+time;return resetsAt*1000<=now?'Reset '+clock+' · updating':'Resets '+clock+' · '+until(resetsAt)}
+function claudeReset(resetsAt,now,stale){const at=new Date(resetsAt*1000),time=at.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}),clock=at.toDateString()===new Date(now).toDateString()?time:at.toLocaleDateString('en-GB',{weekday:'short'})+' '+time;return resetsAt*1000<=now?'Reset '+clock+(stale?'':' · updating'):'Resets '+clock+' · '+until(resetsAt)}
 // Every limit Claude reports, one row each. Class names on the cells are for layout only.
 function claudeUsage(d,rec,name){
  const item=el('div','usage-item multi'),lab=el('div','usage-label'),list=el('div','usage-windows'),stale=usageProblem(d,'claude')||(usageFreshness(d,'claude',rec)==='cached'?'Cached · '+ago(d.now-rec.updatedAt):'');
  lab.append(mark('claude',true),el('span','usage-name',name));item.title='Updated '+ago(d.now-rec.updatedAt);
  for(const w of rec.windows){
   const label=windowLabel(w.label,true),pct=Math.round(w.usedPercent),bar=el('div','bar'),fill=el('i');
-  fill.style.width=pct+'%';bar.classList.toggle('old',!!stale||!!w.resetsAt&&w.resetsAt*1000<=d.now);
+  fill.style.width=pct+'%';bar.classList.toggle('old',!!stale||d.now-(w.updatedAt??rec.updatedAt)>900000||!!w.resetsAt&&w.resetsAt*1000<=d.now);
   for(const [k,v] of [['role','progressbar'],['aria-label',name+' '+label+' usage'],['aria-valuemin','0'],['aria-valuemax','100'],['aria-valuenow',String(pct)]])bar.setAttribute(k,v);
-  bar.appendChild(fill);list.append(el('span','window-name',label),bar,el('strong',null,pct+'%'),el('span','window-reset',w.resetsAt?claudeReset(w.resetsAt,d.now):'No reset time'));
+  bar.appendChild(fill);list.append(el('span','window-name',label),bar,el('strong',null,pct+'%'),el('span','window-reset',w.resetsAt?claudeReset(w.resetsAt,d.now,stale):'No reset time'));
  }
  if(stale)list.append(el('span','window-status',stale));
  item.append(lab,list);return item;

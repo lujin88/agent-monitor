@@ -209,27 +209,58 @@ function setUsage(source, windows) {
 }
 
 // Claude Code's status line repeats the numbers from that session's last reply, even when the
-// session has been idle since before a reset. So it is only a fallback: a current account
-// reading (claude-usage.js) wins, and otherwise a window may only move forward.
+// session has been idle since before a reset. So it is only a fallback: a window may only move
+// forward, and while the account reading (claude-usage.js) is current it may only replace a
+// window whose reset has passed since. Each row keeps its own age: a report about one limit
+// says nothing about the others.
 const CLAUDE_FRESH_MS = 15 * 60 * 1000;
 const RESET_JITTER_SEC = 60;
+const OLD_CLAUDE_LABELS = { '5 小时': '5 hours', '每周': 'Weekly' }; // older status line and saved data
+let claudeAccountAt = 0; // last account reading by this process
+
+function claudeWindowIsNewer(old, w, now) {
+  if (!old) return true;
+  if (w.resetsAt == null) return old.resetsAt == null && w.usedPercent > old.usedPercent;
+  if (old.resetsAt == null) return w.resetsAt * 1000 > now;
+  const ahead = w.resetsAt - old.resetsAt;
+  return ahead > RESET_JITTER_SEC || (ahead >= -RESET_JITTER_SEC && w.usedPercent > old.usedPercent);
+}
+// Folds windows into rows, one per limit. Returns whether any row moved forward.
+function addClaudeWindows(rows, windows, now, mayReplace = () => true) {
+  let changed = false;
+  const repeated = [];
+  for (const raw of windows) {
+    const w = { ...raw, label: OLD_CLAUDE_LABELS[raw.label] || raw.label };
+    const i = rows.findIndex((x) => x.label === w.label), old = rows[i];
+    if (!mayReplace(old, w)) continue;
+    if (claudeWindowIsNewer(old, w, now)) {
+      if (old) rows[i] = w; else rows.push(w);
+      changed = true;
+    } else if (old.usedPercent === w.usedPercent && old.resetsAt === w.resetsAt) repeated.push([old, w]);
+  }
+  // A report that moved one row forward is live, so the rows it repeats are confirmed too.
+  if (changed) for (const [old, w] of repeated) old.updatedAt = w.updatedAt;
+  return changed;
+}
 function addClaudeStatusline(windows) {
-  const incoming = usageWindows(windows);
+  const now = Date.now();
+  const incoming = usageWindows(windows).map((w) => ({ ...w, updatedAt: now }));
   if (!incoming.length || closing) return false;
   const rec = usage.claude;
-  if (usageStatus.claude === 'ok' && rec && Date.now() - rec.updatedAt < CLAUDE_FRESH_MS) return true;
-  const merged = Array.isArray(rec?.windows) ? rec.windows.slice() : [];
-  let changed = false;
-  for (const w of incoming) {
-    const i = merged.findIndex((x) => x.label === w.label);
-    const old = merged[i];
-    const ahead = old?.resetsAt == null ? Infinity : w.resetsAt == null ? -Infinity : w.resetsAt - old.resetsAt;
-    if (ahead < -RESET_JITTER_SEC || (ahead <= RESET_JITTER_SEC && w.usedPercent <= old.usedPercent)) continue;
-    if (old) merged[i] = w; else merged.push(w);
-    changed = true;
-  }
-  // Nothing new: keep the old timestamp, so a repeated reading is not shown as fresh.
-  return changed ? setUsage('claude', merged) : true;
+  const rows = (rec?.windows || []).map((w) => ({ ...w, updatedAt: w.updatedAt ?? rec.updatedAt }));
+  const accountCurrent = usageStatus.claude === 'ok' && now - claudeAccountAt < CLAUDE_FRESH_MS;
+  const rolledOver = (old, w) => !!old?.resetsAt && old.resetsAt * 1000 <= now && w.resetsAt * 1000 > now;
+  // Nothing new: keep the record as it is, so a repeated reading is not shown as fresh.
+  if (!addClaudeWindows(rows, incoming, now, accountCurrent ? rolledOver : undefined)) return true;
+  usage.claude = { windows: rows.slice(0, 8), updatedAt: now };
+  writeJson(USAGE_FILE, JSON.stringify(usage));
+  return true;
+}
+// Saved data can hold the old labels, or the same limit under both.
+if (usage.claude) {
+  const rows = [], saved = usage.claude.windows;
+  addClaudeWindows(rows, (Array.isArray(saved) ? saved : []).filter(isRecord), Date.now());
+  usage.claude = { ...usage.claude, windows: rows };
 }
 
 // Codex: ask the local app-server for the account's rate-limit windows.
@@ -875,7 +906,7 @@ function createRefreshGate(run, minIntervalMs, now = Date.now) {
 const { createClaudePoller } = require('./claude-usage');
 let claudeAttemptStatus = null; // status reported by the current attempt only
 const pollClaude = createClaudePoller({
-  onUsage: windows => setUsage('claude', windows),
+  onUsage: windows => { if (setUsage('claude', windows)) claudeAccountAt = Date.now(); },
   onStatus: status => { usageStatus.claude = status; claudeAttemptStatus = status; },
 });
 const refreshClaude = createRefreshGate(async () => {
