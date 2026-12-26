@@ -34,10 +34,18 @@ function requestUsage(url,options){
   // Redirects are deliberately not followed: credentials stay on the fixed origin.
  });
 }
+// Per-model weekly limits come as `limits` entries, or as their own key; a limit the account
+// does not have is null or absent and is left out.
 function claudeWindows(data){
- return [['five_hour','5 hours'],['seven_day','Weekly']].flatMap(([key,label])=>{
-  const w=data?.[key];if(typeof w?.utilization!=='number'||!Number.isFinite(w.utilization)||w.utilization<0||w.utilization>100)return [];
+ const scoped=(Array.isArray(data?.limits)?data.limits:[]).filter(l=>l?.kind==='weekly_scoped'&&typeof l.scope?.model?.display_name==='string'&&l.scope.model.display_name.trim())
+  .map(l=>['Weekly '+l.scope.model.display_name.trim(),{utilization:l.percent,resets_at:l.resets_at}]);
+ const all=[['5 hours',data?.five_hour],['Weekly',data?.seven_day],['Weekly Opus',data?.seven_day_opus],['Weekly Sonnet',data?.seven_day_sonnet],...scoped];
+ const seen=new Set();
+ return all.flatMap(([label,w])=>{
+  if(seen.has(label))return [];
+  if(typeof w?.utilization!=='number'||!Number.isFinite(w.utilization)||w.utilization<0||w.utilization>100)return [];
   const parsed=typeof w.resets_at==='string'?Date.parse(w.resets_at)/1000:typeof w.resets_at==='number'?w.resets_at:null;
+  seen.add(label);
   return [{label,usedPercent:w.utilization,resetsAt:Number.isFinite(parsed)&&parsed>0?Math.round(parsed):null}];
  });
 }

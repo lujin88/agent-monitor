@@ -219,7 +219,23 @@ button:disabled{opacity:.4;cursor:default}
 .bar i{display:block;height:100%;border-radius:inherit;background:var(--run)}
 .usage-foot{grid-column:2;grid-row:3;margin-top:4px;color:var(--muted);font-size:var(--fs-12);line-height:var(--lh-12)}
 .usage-foot .nw{white-space:nowrap}
-.usage-item.cached .bar i{opacity:.45}
+.usage-item.cached .bar i,.bar.old i{opacity:.45}
+/* Claude: one row per limit. The reset sits under its row, or beside it when there is room. */
+.usage-item.multi{display:flex;flex-direction:column;align-items:stretch;justify-content:center;gap:4px}
+.multi .usage-label{align-self:stretch}
+.usage-name:last-child{grid-row:1/3}
+.usage-windows{flex:1;min-width:0;display:grid;grid-template-columns:max-content minmax(0,1fr) max-content;column-gap:8px;align-items:center;align-content:center;font-size:var(--fs-12);line-height:var(--lh-12);white-space:nowrap}
+.usage-windows .bar{grid-row:auto}
+.usage-windows strong{font-weight:500;text-align:right}
+.window-reset,.window-status{grid-column:1/-1;color:var(--muted)}
+.window-reset:not(:last-child){margin-bottom:4px}
+@media(min-width:1280px) and (min-height:651px){
+ .usage:has(.multi){grid-template-columns:minmax(0,1fr) minmax(0,1.8fr) minmax(0,1fr) minmax(0,1fr)}
+ .usage-item.multi{flex-direction:row;align-items:center;gap:12px}
+ .multi .usage-label{flex:none;align-self:center;width:104px}
+ .usage-windows{grid-template-columns:max-content minmax(0,1fr) max-content max-content;row-gap:4px}
+ .window-reset,.window-reset:not(:last-child){grid-column:auto;margin-bottom:0}
+}
 .usage-item.unavailable .usage-main strong{color:var(--muted)}
 
 /* Dialogs */
@@ -287,7 +303,9 @@ button:disabled{opacity:.4;cursor:default}
  .usage-name{font-size:var(--fs-12);line-height:var(--lh-12)}
  .usage-main{margin-bottom:4px}
  .usage-main strong{font-size:var(--fs-17);line-height:var(--lh-17)}
- .usage-foot{font-size:var(--fs-11);line-height:var(--lh-11)}
+ .usage-foot,.usage-windows{font-size:var(--fs-11);line-height:var(--lh-11)}
+ .usage-windows{flex:none}
+ .multi .usage-label{margin-bottom:0}
  .panel-tabs{order:1;flex:none;height:40px;display:flex;gap:4px;padding:4px;border-radius:var(--r-card);background:var(--surface-2)}
  .panel-tabs button{flex:1;min-width:0;border:0;border-radius:var(--r-ctl);background:transparent;color:var(--muted);font-size:var(--fs-13);line-height:var(--lh-13)}
  .panel-tabs button[aria-selected=true]{background:var(--paper);color:var(--ink);font-weight:500}
@@ -510,7 +528,22 @@ function connectionRows(d,permission,soundOn){
  rows.push(['Grok Bot tasks',({connected:'Connected · background status',connecting:'Connecting',disconnected:'Disconnected · retrying',auth_required:'Login unavailable',account_mismatch:'Accounts do not match',disabled:'Not tracked',unavailable:'Status unavailable'})[d.grokActivity?.status]||'Not tracked']);
  rows.push(['Claude Chat','Untracked · no reliable background task feed'],['Claude Cowork','Untracked · no reliable background task feed'],['Claude notifications','Estimated only · '+readerLabel(d)+' · '+sourceReport(d,'claude','notification')+'. Chat and Cowork are not distinguished.'],['Browser alerts',permission==='granted'?(soundOn?'Enabled while Dashboard is open':'Paused · enable sound'):permission==='unsupported'?'Not supported in this browser':'Permission '+permission],['Grok Bot usage',usageProblem(d,'grok')||(usageFreshness(d,'grok',d.usage?.grok)==='missing'?'Not connected':(usageFreshness(d,'grok',d.usage?.grok)==='cached'?'Cached · ':'Updated ')+ago(d.now-d.usage.grok.updatedAt))]);return rows;
 }
-function renderUsage(d){const box=$('usage');box.replaceChildren();[['codex','Codex'],['claude','Claude'],['cursor','Cursor'],['grok','Grok Bot']].forEach(([src,name])=>{const item=el('div','usage-item'),rec=(d.usage||{})[src],selection=rec?.windows?.length?usageSelection(src,rec.windows):null,lab=el('div','usage-label');lab.append(mark(src,true),el('span','usage-name',name),el('span','usage-window',selection?.label||'Unavailable'));item.appendChild(lab);if(selection?.window){const p=selection.window,pct=Math.round(p.usedPercent),main=el('div','usage-main');main.append(el('strong',null,pct+'% used'));const bar=el('div','bar'),fill=el('i');fill.style.width=Math.min(100,Math.max(0,pct))+'%';bar.setAttribute('role','progressbar');bar.setAttribute('aria-label',name+' '+selection.label+' usage');bar.setAttribute('aria-valuemin','0');bar.setAttribute('aria-valuemax','100');bar.setAttribute('aria-valuenow',String(pct));bar.appendChild(fill);const cached=usageFreshness(d,src,rec)==='cached';item.classList.toggle('cached',cached);const pool=src==='cursor'&&/other/i.test(p.label)?'Other models · ':'';const foot=usageProblem(d,src)||(cached?'Cached · '+ago(d.now-rec.updatedAt):pool+(p.resetsAt?'Resets in '+until(p.resetsAt):'Updated '+ago(d.now-rec.updatedAt)));item.title=cached?'Last known usage. This source has not refreshed recently.':pool+'Updated '+ago(d.now-rec.updatedAt);const footEl=el('div','usage-foot'),split=String(foot).match(/^(.*?\s)(\d+[dhm](?: \d+[dhm])*)$/);if(split)footEl.append(split[1],el('span','nw',split[2]));else footEl.textContent=foot;item.append(main,bar,footEl)}else{item.classList.add('unavailable');const main=el('div','usage-main');main.append(el('strong',null,'—'));const bar=el('div','bar');bar.setAttribute('aria-hidden','true');item.append(main,bar,el('div','usage-foot',usageProblem(d,src)||'Usage unavailable'))}box.appendChild(item)})}
+// Claude states its reset as a clock time, so show the same: 24h, in this device's time zone.
+function claudeReset(resetsAt,now,stale){const at=new Date(resetsAt*1000),time=at.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}),clock=at.toDateString()===new Date(now).toDateString()?time:at.toLocaleDateString('en-GB',{weekday:'short'})+' '+time;return resetsAt*1000<=now?'Reset '+clock+(stale?'':' · updating'):'Resets '+clock+' · '+until(resetsAt)}
+// Every limit Claude reports, one row each. Class names on the cells are for layout only.
+function claudeUsage(d,rec,name){
+ const item=el('div','usage-item multi'),lab=el('div','usage-label'),list=el('div','usage-windows'),stale=usageProblem(d,'claude')||(usageFreshness(d,'claude',rec)==='cached'?'Cached · '+ago(d.now-rec.updatedAt):'');
+ lab.append(mark('claude',true),el('span','usage-name',name));item.title='Updated '+ago(d.now-rec.updatedAt);
+ for(const w of rec.windows){
+  const label=windowLabel(w.label,true),pct=Math.round(w.usedPercent),bar=el('div','bar'),fill=el('i');
+  fill.style.width=pct+'%';bar.classList.toggle('old',!!stale||d.now-(w.updatedAt??rec.updatedAt)>900000||!!w.resetsAt&&w.resetsAt*1000<=d.now);
+  for(const [k,v] of [['role','progressbar'],['aria-label',name+' '+label+' usage'],['aria-valuemin','0'],['aria-valuemax','100'],['aria-valuenow',String(pct)]])bar.setAttribute(k,v);
+  bar.appendChild(fill);list.append(el('span','window-name',label),bar,el('strong',null,pct+'%'),el('span','window-reset',w.resetsAt?claudeReset(w.resetsAt,d.now,stale):'No reset time'));
+ }
+ if(stale)list.append(el('span','window-status',stale));
+ item.append(lab,list);return item;
+}
+function renderUsage(d){const box=$('usage');box.replaceChildren();[['codex','Codex'],['claude','Claude'],['cursor','Cursor'],['grok','Grok Bot']].forEach(([src,name])=>{const rec=(d.usage||{})[src];if(src==='claude'&&rec?.windows?.length){box.appendChild(claudeUsage(d,rec,name));return}const item=el('div','usage-item'),selection=rec?.windows?.length?usageSelection(src,rec.windows):null,lab=el('div','usage-label');lab.append(mark(src,true),el('span','usage-name',name));if(selection)lab.append(el('span','usage-window',selection.label));item.appendChild(lab);if(selection?.window){const p=selection.window,pct=Math.round(p.usedPercent),main=el('div','usage-main');main.append(el('strong',null,pct+'% used'));const bar=el('div','bar'),fill=el('i');fill.style.width=Math.min(100,Math.max(0,pct))+'%';bar.setAttribute('role','progressbar');bar.setAttribute('aria-label',name+' '+selection.label+' usage');bar.setAttribute('aria-valuemin','0');bar.setAttribute('aria-valuemax','100');bar.setAttribute('aria-valuenow',String(pct));bar.appendChild(fill);const cached=usageFreshness(d,src,rec)==='cached';item.classList.toggle('cached',cached);const pool=src==='cursor'&&/other/i.test(p.label)?'Other models · ':'';const foot=usageProblem(d,src)||(cached?'Cached · '+ago(d.now-rec.updatedAt):pool+(p.resetsAt?'Resets in '+until(p.resetsAt):'Updated '+ago(d.now-rec.updatedAt)));item.title=cached?'Last known usage. This source has not refreshed recently.':pool+'Updated '+ago(d.now-rec.updatedAt);const footEl=el('div','usage-foot'),split=String(foot).match(/^(.*?\s)(\d+[dhm](?: \d+[dhm])*)$/);if(split)footEl.append(split[1],el('span','nw',split[2]));else footEl.textContent=foot;item.append(main,bar,footEl)}else{item.classList.add('unavailable');const main=el('div','usage-main');main.append(el('strong',null,'—'));const bar=el('div','bar');bar.setAttribute('aria-hidden','true');item.append(main,bar,el('div','usage-foot',usageProblem(d,src)||'Usage unavailable'))}box.appendChild(item)})}
 let latest=null,pendingReadySource=null;
 const pageIndex={need:0,ready:0,run:0},panelCache={};
 const compactView=()=>matchMedia('(max-width:900px),(max-height:650px)').matches;
