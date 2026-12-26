@@ -231,7 +231,7 @@ Claude Code 和 Codex 在要弹批准窗口时，会先问 `approve.js`。Needs 
 
 ## 7. 套餐用量百分比（看板底部 Usage & limits）
 
-看板底部显示 Codex、Claude、Cursor 的「已用」百分比（不是剩余）。Codex/Claude 优先显示每周窗口；Cursor 显示月度额度池，**Cursor models 达到 98% 后改为显示 Other models**（脚注会写 “Other models ·”）。超过 15 分钟未刷新或刷新失败时显示 **Cached · X 前**，不冒充实时数据。
+看板底部显示 Codex、Claude、Cursor 的「已用」百分比（不是剩余）。Codex 优先显示每周窗口；Claude 每个窗口一行（5 小时、每周、每周 Fable，账号有 Opus/Sonnet 限额时也会列出）；Cursor 显示月度额度池，**Cursor models 达到 98% 后改为显示 Other models**（脚注会写 “Other models ·”）。超过 15 分钟未刷新或刷新失败时显示 **Cached · X 前**，不冒充实时数据。
 
 **Claude（当前实现）**：服务每 5 分钟用本机 Claude Code 的登录读取账号用量（`claude-usage.js`，只发往固定的 api.anthropic.com，不打印、不保存凭据）。这是账号级用量，普通 Chat/Cowork 的消耗也计入，但不代表能看到 Chat/Cowork 的任务状态。下面的状态栏方式仍可作为补充：
 

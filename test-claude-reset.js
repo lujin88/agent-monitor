@@ -10,19 +10,20 @@ function checkText() {
   const box = node(), at = Date.parse('2026-12-26T12:00:00Z') / 1000;
   let now = 0;
   class Clock extends Date { constructor(...a) { super(...(a.length ? a : [now])); } static now() { return now; } }
-  const c = { Date: Clock, offset: 0, $: () => box, el: (tag, cls, text) => Object.assign(node(), { cls, text: text ?? '' }), mark: node };
+  const c = { Date: Clock, offset: 0, $: () => box, el: (tag, cls, text) => Object.assign(node(), { cls, text: text ?? '' }), mark: node, english: s => s };
   vm.createContext(c);
   vm.runInContext('const ' + take('ago=ms=>', ',groups=') + ';' + take('function windowLabel(', '\nfunction renderUsage(') + take('\nfunction renderUsage(', '\nlet latest'), c);
   const text = n => typeof n === 'string' ? n : n.text + n.kids.map(text).join('');
-  const claude = iso => {
+  const claude = (iso, status = 'ok') => {
     now = Date.parse(iso);
-    c.renderUsage({ now, usageStatus: { claude: 'ok' }, usage: { claude: { updatedAt: now - 60000, windows: [{ label: '5 hours', usedPercent: 23, resetsAt: at }, { label: 'Weekly', usedPercent: 86, resetsAt: at }] } } });
-    const item = box.kids[1];
-    return { foot: text(item.kids.find(k => k.cls === 'usage-foot')), dim: item.classList.set.has('cached') };
+    c.renderUsage({ now, usageStatus: { claude: status }, usage: { claude: { updatedAt: now - 60000, windows: [['5 hours', 23, at], ['Weekly', 86, at + 86400], ['Weekly Fable', 0, null]].map(([label, usedPercent, resetsAt]) => ({ label, usedPercent, resetsAt })) } } });
+    const cells = box.kids[1].kids[1].kids;
+    return cells.map(k => k.cls === 'bar' ? (k.classList.set.has('old') ? 'dim' : 'bar') : text(k));
   };
-  assert.deepEqual(claude('2026-12-26T10:17:00Z'), { foot: 'Resets 13:00 · 1h 43m', dim: false }, 'same clock time as Claude, local zone, 24h');
-  assert.deepEqual(claude('2026-12-22T10:00:00Z'), { foot: 'Resets Sat 13:00 · 4d 2h', dim: false }, 'another day names the day');
-  assert.deepEqual(claude('2026-12-26T12:03:00Z'), { foot: 'Reset 13:00 · updating', dim: true }, 'a passed reset is not a current countdown');
+  assert.deepEqual(claude('2026-12-26T10:17:00Z'), ['5 hours', 'bar', '23%', 'Resets 13:00 · 1h 43m', 'Weekly', 'bar', '86%', 'Resets Sun 13:00 · 1d 1h', 'Weekly Fable', 'bar', '0%', 'No reset time'], 'every window, with the clock time Claude gives, local zone, 24h');
+  assert.deepEqual(claude('2026-12-26T12:03:00Z').slice(0, 8), ['5 hours', 'dim', '23%', 'Reset 13:00 · updating', 'Weekly', 'bar', '86%', 'Resets Sun 13:00 · 23h 57m'], 'only the passed window is out of date');
+  const failed = claude('2026-12-26T10:17:00Z', 'auth_required');
+  assert.equal(failed.at(-1), 'Sign in to Claude Code'); assert.equal(failed.filter(x => x === 'dim').length, 3);
 }
 
 const STUB = `module.exports={createClaudePoller:({onUsage,onStatus})=>async()=>{
@@ -63,5 +64,5 @@ async function withServer(mode, run) {
       assert.deepEqual((await claude()).windows, [{ label: '5 hours', usedPercent: 1, resetsAt: next + 18000 }, week], 'a new window replaces only itself');
     }),
   ]);
-  console.log('Claude reset tests passed: clock time, other day, passed reset, idle sessions refused, fallback moves forward only.');
+  console.log('Claude reset tests passed: every window, clock time, other day, passed reset, failed reading, idle sessions refused, fallback moves forward only.');
 })().catch(e => { console.error(e); process.exitCode = 1; });
