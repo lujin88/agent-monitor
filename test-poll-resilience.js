@@ -22,6 +22,8 @@ function makeHarness(apiImpl) {
   w.rendered = [];
   w.render = (data) => { w.rendered.push(data); };
   w.api = apiImpl;
+  w.offline = [];
+  w.setOffline = (reason) => { w.offline.push(reason); };
   w.setTimeout = (fn, ms) => {
     const t = { id: nextTimerId++, fn, ms, cleared: false };
     timers.push(t);
@@ -149,6 +151,14 @@ function makeHarness(apiImpl) {
   assert(html.includes('async function dismiss(id){') && html.includes("notice('Could not update the request. Please try again.',true)}poll(true)"), 'dismiss uses poll(true)');
   assert(html.includes('await poll(true);const message=result.ok?'), 'refresh uses await poll(true)');
   assert(html.includes('if(latest)render(latest);poll(true)}'), 'approveBatch uses poll(true)');
+
+  // A rejected key is reported as a key problem; a failed answer as offline; a good one clears both.
+  for (const [answer, reason] of [[{ ok: false, status: 401 }, 'key'], [{ ok: false, status: 500 }, 'offline'], [{ ok: true, status: 200, json: async () => ({ now: 800, sessions: [] }) }, '']]) {
+    const p = w.__poll();
+    resolveFetch(answer);
+    await p;
+    assert.equal(w.offline.at(-1), reason);
+  }
 
   w.close();
 

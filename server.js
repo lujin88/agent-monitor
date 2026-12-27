@@ -96,6 +96,11 @@ function writeJson(file, data) {
     fs.rename(tmp, file, (e) => { if (e) return failed(e); w.ok = true; next(); });
   });
 }
+// Names of the files whose latest write failed, for the dashboard's "Not saving" warning.
+function saveError() {
+  const failed = Object.keys(writers).filter((f) => writers[f].ok === false).map((f) => path.basename(f));
+  return failed.length ? `Could not save ${failed.join(', ')}` : undefined;
+}
 // Resolves once every queued write has finished, with the names of files whose
 // latest write failed. Uses the same queues, so the newest snapshot is the one on disk.
 function drainWrites() {
@@ -463,6 +468,7 @@ function prune() {
       s.status = 'unobserved';
       s.message = 'Not answered here before the 6:00 AM reset · status unknown';
       delete s.approval;
+      delete s.errorType;
       changed = true;
     } else if (s.status === 'running' && s.stateSource !== 'chat-observer' && age > RUNNING_STALE_MS) {
       s.status = 'unobserved';
@@ -625,8 +631,14 @@ function applyEvent(e) {
   if (status === 'needs_action' && prev && prev.status === 'done' &&
       /waiting for your input/i.test(e.message || '')) return id;
 
+  // Stopped by an error: neither the idle reminder about a minute later nor closing the
+  // session means it recovered. Only new activity (running, resume, Stop) clears it.
+  const stopped = prev && prev.status === 'needs_action' && prev.errorType;
+  if (stopped && status === 'needs_action' && !e.errorType && /waiting for your input/i.test(e.message || '')) return id;
+  if (stopped && status === 'done' && e.event === 'SessionEnd') return id;
+
   // The agent moved on (answered on the Mac, finished, ...): release any held approval.
-  if (status === 'done') for (const p of requestsFor(id)) resolvePending(p.approval.aid, 'none');
+  if (status === 'done' || e.errorType) for (const p of requestsFor(id)) resolvePending(p.approval.aid, 'none');
 
   const startsNewTask = status === 'running' && (!prev || prev.status === 'done');
   const rec = {
@@ -642,8 +654,9 @@ function applyEvent(e) {
   if(e.progress) rec.progress=e.progress;
   else if(prev?.progress && !startsNewTask) rec.progress=prev.progress;
   for (const field of ['stateSource','taskKind','observationKey']) if(e[field] || prev?.[field]) rec[field] = clip(e[field] || prev[field], 80);
+  if (status === 'needs_action' && e.errorType) rec.errorType = /^[a-z_]{1,40}$/.test(e.errorType) ? e.errorType : 'unknown';
   if (status === 'done') rec.completionReason = clip(e.reason || 'hook', 40);
-  if (status === 'needs_action' && prev && prev.approval) rec.approval = prev.approval;
+  if (status === 'needs_action' && !rec.errorType && prev && prev.approval) rec.approval = prev.approval;
   sessions[id] = rec;
   if (status === 'needs_action' && prev?.status !== 'needs_action') notifyAttention(source, false);
   save();
@@ -703,7 +716,7 @@ async function handleRequest(req, res) {
     const now = Date.now();
     const window = reviewWindow(now);
     return send(res, 200, { now, waitSec: WAIT_SEC, local: isLoopback(req), sessions: publicSessions(window), usage, usageStatus, chatTracking, notificationStatus,
-      reports, hookConfig, notificationReader: notificationReaderStatus(), grokActivity, reviewWindow: window });
+      reports, hookConfig, notificationReader: notificationReaderStatus(), grokActivity, reviewWindow: window, saveError: saveError() });
   }
 
   // For the "Open on iPad" QR code, built on this Mac's own page. The key is never sent:
@@ -940,6 +953,9 @@ every(scheduledClaude, 5 * 60 * 1000);
 
 after(pollCodex, 1500);
 every(pollCodex, CODEX_POLL_MS);
+
+// A failed save is retried even when no new event arrives, so "Not saving" clears by itself.
+every(() => { if (writers[DATA_FILE]?.ok === false) save(); }, 60 * 1000);
 
 // Graceful stop on SIGTERM/SIGINT: refuse new mutations, release held approvals to the
 // agent app (never approve them), stop background work, then write the latest state

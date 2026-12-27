@@ -44,6 +44,7 @@ const wanted = {
   PostToolUse: [{ matcher: '*', hooks: [{ type: 'command', command: node('notify.js', 'claude resume') }] }],
   PostToolUseFailure: [{ matcher: '*', hooks: [{ type: 'command', command: node('notify.js', 'claude resume') }] }],
   Stop: [{ hooks: [{ type: 'command', command: node('notify.js', 'claude done') }] }],
+  StopFailure: [{ hooks: [{ type: 'command', command: node('notify.js', 'claude needs_action') }] }],
   Interrupt: [{ hooks: [{ type: 'command', command: node('notify.js', 'claude done') }] }],
   SessionEnd: [{ hooks: [{ type: 'command', command: node('notify.js', 'claude done'), timeout: 3 }] }],
 };
