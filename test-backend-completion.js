@@ -7,7 +7,7 @@ const EventEmitter = require('events');
 const { spawn } = require('child_process');
 
 const KEY = 'isolated-completion';
-const MODULES = ['server.js', 'approve.js', 'auto-approve.js', 'codex-watch.js', 'chat-watch.js', 'cursor-usage.js', 'claude-usage.js', 'grok-usage.js', 'grok-watch.js'];
+const MODULES = ['server.js', 'approve.js', 'auto-approve.js', 'monitor-url.js', 'codex-watch.js', 'chat-watch.js', 'cursor-usage.js', 'claude-usage.js', 'grok-usage.js', 'grok-watch.js'];
 const OFF = { CHAT_WATCH: 'off', CODEX_WATCH: 'off', CODEX_USAGE: 'off', CURSOR_USAGE: 'off', GROK_WATCH: 'off', GROK_USAGE: 'off', CLAUDE_USAGE: 'off', MONITOR_NOTIFICATIONS: 'off' };
 const pause = ms => new Promise(r => setTimeout(r, ms));
 const roots = [], servers = [];
@@ -115,7 +115,7 @@ function checkHook() {
 
 // ---------- 2. Receipt protocol against an isolated server ----------
 async function checkReceipts() {
-  const s = await startServer('receipt', { APPROVAL_WAIT_SEC: '30', APPROVAL_ACK_MS: '1500' });
+  const s = await startServer('receipt', { APPROVAL_WAIT_SEC: '30', APPROVAL_ACK_MS: '1500', STATE_SAVE_MS: '150' });
 
   // The real hook end to end, synthetic payload: confirmed only by its receipt.
   const hook = spawn(process.execPath, [path.join(s.dir, 'approve.js'), 'codex'], { env: { ...process.env, ...OFF, HOME: s.home, MONITOR_URL: s.base }, stdio: ['pipe', 'pipe', 'ignore'] });

@@ -21,7 +21,7 @@ fs.writeFileSync(path.join(dir, 'usage.json'), 'null');
 fs.writeFileSync(path.join(dir, 'reports.json'), '{"since":1,"sources":');
 
 const port = 20300 + Math.floor(Math.random() * 600);
-const env = { ...process.env, HOME: home, PORT: String(port), APPROVAL_WAIT_SEC: '30', CHAT_WATCH: 'off', CODEX_WATCH: 'off', CODEX_USAGE: 'off', CURSOR_USAGE: 'off', GROK_WATCH: 'off', GROK_USAGE: 'off', CLAUDE_USAGE: 'off', MONITOR_NOTIFICATIONS: 'off' };
+const env = { ...process.env, HOME: home, PORT: String(port), APPROVAL_WAIT_SEC: '30', STATE_SAVE_MS: '150', CHAT_WATCH: 'off', CODEX_WATCH: 'off', CODEX_USAGE: 'off', CURSOR_USAGE: 'off', GROK_WATCH: 'off', GROK_USAGE: 'off', CLAUDE_USAGE: 'off', MONITOR_NOTIFICATIONS: 'off' };
 const pause = ms => new Promise(r => setTimeout(r, ms));
 
 function raw(method, route, chunks) {

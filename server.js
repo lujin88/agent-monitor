@@ -30,6 +30,7 @@ const STATUSES = ['running', 'needs_action', 'done', 'unobserved'];
 // How long a sent decision waits for the hook's receipt (kept below the Dashboard's 8 s request limit).
 const ACK_WAIT_MS = Math.max(1, Math.min(7000, Number(process.env.APPROVAL_ACK_MS) || 4000));
 const SHUTDOWN_MS = Math.max(1, Math.min(10000, Number(process.env.SHUTDOWN_TIMEOUT_MS) || 3000)); // hard limit for a graceful stop
+const STATE_SAVE_MS = Math.max(10, Math.min(60000, Number(process.env.STATE_SAVE_MS) || 5000)); // coalesce disk writes, always flushed on shutdown
 const CLAUDE_REFRESH_MIN_MS = 60 * 1000; // one Claude usage attempt per minute, scheduled or manual
 let closing = false; // set once on SIGTERM/SIGINT
 
@@ -60,6 +61,17 @@ function recordMap(x) {
   if (isRecord(x)) for (const [k, v] of Object.entries(x)) if (isRecord(v)) out[k] = v;
   return out;
 }
+// Remove temp files left behind by an earlier interrupted save (SIGKILL / power loss).
+function cleanTempFiles(dir) {
+  let names;
+  try { names = fs.readdirSync(dir); } catch (_) { return; }
+  for (const name of names) {
+    if (!/^(state|usage|reports)\.json\.\d+\.tmp$/.test(name)) continue;
+    try { fs.unlinkSync(path.join(dir, name)); } catch (_) {}
+  }
+}
+cleanTempFiles(__dirname);
+
 const writers = Object.create(null);
 function writeJson(file, data) {
   // ok: result of the last completed write; idle: callbacks waiting for the queue to empty.
@@ -343,9 +355,9 @@ function writeState() {
 }
 function save() {
   stateDirty = true;
-  clearTimeout(saveTimer);
-  // While shutting down, the final flush writes the latest state once.
-  saveTimer = closing ? null : setTimeout(writeState, 200);
+  // Coalesce bursts: write at most once per STATE_SAVE_MS, and always flush on shutdown.
+  if (closing || saveTimer) return;
+  saveTimer = setTimeout(writeState, STATE_SAVE_MS);
 }
 
 function clip(s, n = 160) {
@@ -483,11 +495,16 @@ function resolvePending(aid, decision) {
 }
 
 function requestsFor(id) { return Object.values(pending).filter(p => p.id === id); }
-function publicSessions() {
+function publicSessions(window = reviewWindow()) {
+  const start = window?.start;
   return Object.values(sessions).flatMap(s => {
     const queue = requestsFor(s.id);
-    return queue.length ? queue.map(p => ({ ...s, id: s.id + ':approval:' + p.approval.aid,
-      parentSessionId: s.id, approval: p.approval, message: p.description, updatedAt: p.createdAt })) : [s];
+    if (queue.length) {
+      return queue.map(p => ({ ...s, id: s.id + ':approval:' + p.approval.aid,
+        parentSessionId: s.id, approval: p.approval, message: p.description, updatedAt: p.createdAt }));
+    }
+    if (s.status === 'done' && Number.isFinite(start) && !(Number(s.updatedAt) >= start)) return [];
+    return [s];
   });
 }
 function notifyAttention(source, approval = false) {
@@ -683,8 +700,10 @@ async function handleRequest(req, res) {
 
   if (req.method === 'GET' && url === '/state') {
     if (!closing) prune();
-    return send(res, 200, { now: Date.now(), waitSec: WAIT_SEC, local: isLoopback(req), sessions: publicSessions(), usage, usageStatus, chatTracking, notificationStatus,
-      reports, hookConfig, notificationReader: notificationReaderStatus(), grokActivity, reviewWindow: reviewWindow() });
+    const now = Date.now();
+    const window = reviewWindow(now);
+    return send(res, 200, { now, waitSec: WAIT_SEC, local: isLoopback(req), sessions: publicSessions(window), usage, usageStatus, chatTracking, notificationStatus,
+      reports, hookConfig, notificationReader: notificationReaderStatus(), grokActivity, reviewWindow: window });
   }
 
   // For the "Open on iPad" QR code, built on this Mac's own page. The key is never sent:

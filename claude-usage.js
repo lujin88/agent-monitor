@@ -43,10 +43,10 @@ function claudeWindows(data){
  const seen=new Set();
  return all.flatMap(([label,w])=>{
   if(seen.has(label))return [];
-  if(typeof w?.utilization!=='number'||!Number.isFinite(w.utilization)||w.utilization<0||w.utilization>100)return [];
+  if(typeof w?.utilization!=='number'||!Number.isFinite(w.utilization)||w.utilization<0)return [];
   const parsed=typeof w.resets_at==='string'?Date.parse(w.resets_at)/1000:typeof w.resets_at==='number'?w.resets_at:null;
   seen.add(label);
-  return [{label,usedPercent:w.utilization,resetsAt:Number.isFinite(parsed)&&parsed>0?Math.round(parsed):null}];
+  return [{label,usedPercent:Math.min(100,w.utilization),resetsAt:Number.isFinite(parsed)&&parsed>0?Math.round(parsed):null}];
  });
 }
 async function readClaudeUsage({readCredentials:read=readCredentials,request=requestUsage}={}){
