@@ -6,7 +6,9 @@ const ENDPOINT='https://api.anthropic.com/api/oauth/usage';
 const failure=status=>Object.assign(new Error('Claude usage unavailable'),{status});
 function credentialToken(data,now=Date.now()) {
  const c=data?.claudeAiOauth;
- if(!c||typeof c.accessToken!=='string'||!c.accessToken|| (Number.isFinite(c.expiresAt)&&c.expiresAt<=now))throw failure('auth_required');
+ if(!c||typeof c.accessToken!=='string'||!c.accessToken)throw failure('auth_required');
+ // The login exists but its token ran out; Claude Code renews it the next time it runs.
+ if(Number.isFinite(c.expiresAt)&&c.expiresAt<=now)throw failure('token_expired');
  return c.accessToken;
 }
 async function readCredentials(){
@@ -59,7 +61,7 @@ function createClaudePoller({onUsage,onStatus,readUsage=readClaudeUsage}){
  return async function pollClaude(){
   if(busy||process.env.CLAUDE_USAGE==='off')return;busy=true;
   try{const windows=await readUsage();if(windows.length){onUsage(windows);onStatus('ok')}else onStatus('nodata')}
-  catch(e){onStatus(['auth_required','access_denied','timeout','rate_limited'].includes(e.status)?e.status:'error')}
+  catch(e){onStatus(['auth_required','token_expired','access_denied','timeout','rate_limited'].includes(e.status)?e.status:'error')}
   finally{busy=false}
  };
 }

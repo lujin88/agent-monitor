@@ -32,6 +32,7 @@ function openPage(getState, { compact = false } = {}) {
           stateCalls++;
           const res = getState(stateCalls);
           if (res instanceof Error) throw res;
+          if (res.__status) return { ok: false, status: res.__status, json: async () => ({}) };
           return { ok: true, status: 200, json: async () => res };
         }
         return { ok: false, status: 404, json: async () => ({}) };
@@ -80,7 +81,7 @@ function openPage(getState, { compact = false } = {}) {
       sessions: [
         { id: 'codex:active', source: 'codex', title: 'Build settings screen', status: 'running', startedAt: now - 12 * 60000, updatedAt: now - 60000 },
         { id: 'codex:quiet', source: 'codex', title: 'Migrate database schema', status: 'running', startedAt: now - 640 * 60000, updatedAt: now - 26 * 60000, progress: { source: 'local-events', completedActions: 12, lastActivity: 'Command finished' } },
-        { id: 'claude:sf', source: 'claude', title: 'Refactor auth middleware', status: 'needs_action', stopReason: 'StopFailure', errorType: 'rate_limit', message: 'Stopped on a rate limit.', updatedAt: now - 4 * 60000, startedAt: now - 34 * 60000 },
+        { id: 'claude:sf', source: 'claude', title: 'Refactor auth middleware', status: 'needs_action', errorType: 'rate_limit', message: 'Stopped on a rate limit.', updatedAt: now - 4 * 60000, startedAt: now - 34 * 60000 },
       ],
       usage: {
         codex: { updatedAt: now - 60000, windows: [{ label: 'Weekly', usedPercent: 85, resetsAt: Math.round((now + 3600000) / 1000) }] },
@@ -97,7 +98,7 @@ function openPage(getState, { compact = false } = {}) {
     const shell = w.document.querySelector('.shell');
     assert.equal(strip.hidden, false, 'Strip visible when hooks are missing');
     assert(strip.textContent.includes('Cursor: no hooks'), 'Shows Cursor missing hooks');
-    assert(strip.textContent.includes('Codex: log only'), 'Shows Codex local-log-only warning');
+    assert(strip.textContent.includes('Codex: approvals not tracked'), 'Shows Codex local-log-only warning');
     assert(strip.textContent.includes('Not saving'), 'Shows saveError chip');
     assert(strip.textContent.includes('1 stopped'), 'Summary includes StopFailure count');
     assert(strip.textContent.includes('1 quiet'), 'Summary includes quiet count');
@@ -114,6 +115,8 @@ function openPage(getState, { compact = false } = {}) {
     assert(liveRows[0].classList.contains('is-quiet'));
     assert(liveRows[0].textContent.includes('Quiet 26m'));
     assert(liveRows[0].textContent.includes('10h 40m elapsed'));
+    assert.equal(liveRows[0].textContent.match(/26m/g).length, 1, 'the quiet time is said once');
+    assert(!/No update|Updated/.test(liveRows[0].textContent));
     assert.equal(liveRows[0].querySelector('[role="progressbar"]'), null, 'Quiet task omits animated progressbar');
     assert.equal(liveRows[1].dataset.taskId, 'codex:active');
     assert(liveRows[1].querySelector('[role="progressbar"]'), 'Active task keeps progressbar');
@@ -123,7 +126,7 @@ function openPage(getState, { compact = false } = {}) {
     assert(sfRow.classList.contains('stop-failure'));
     assert.equal(sfRow.querySelector('.status-chip-inline').textContent, 'Rate limit');
     assert.equal(sfRow.querySelector('.live-status').textContent, 'Stopped');
-    assert(sfRow.textContent.includes('StopFailure'));
+    assert(!sfRow.textContent.includes('StopFailure'), 'no internal wording on the card');
     assert(w.document.getElementById('tab-need').classList.contains('has-need'));
 
     // Quota warning tones + preserved reset time on refresh error + expired Claude token copy.
@@ -141,6 +144,32 @@ function openPage(getState, { compact = false } = {}) {
     const retryBtn = strip.querySelector('.strip-action');
     assert(retryBtn && retryBtn.textContent === 'Retry', 'Strip includes Retry button');
 
+    // Redrawing the page while offline (tab, page arrow, resize) must not make old data look live.
+    const metaText = () => strip.querySelector('.status-meta').textContent;
+    const syncBefore = metaText();
+    assert(/last sync \d\d:\d\d/.test(syncBefore));
+    const realNow = w.Date.now;
+    w.Date.now = () => realNow.call(w.Date) + 5 * 60000; // five minutes later, still offline
+    for (const id of ['tab-run', 'tab-ready', 'tab-need']) {
+      w.document.getElementById(id).click();
+      await tick(40);
+      assert.equal(shell.classList.contains('is-offline'), true, id + ' click keeps the offline dimming');
+      assert(strip.textContent.includes('Monitor offline'), id + ' click keeps the offline strip');
+      assert.equal(metaText(), syncBefore, id + ' click does not change the last sync time');
+    }
+    w.dispatchEvent(new w.Event('resize'));
+    await tick(120);
+    assert.equal(shell.classList.contains('is-offline'), true, 'resize keeps the offline dimming');
+    assert.equal(metaText(), syncBefore);
+
+    // The strip is not rebuilt while its warnings stay the same: focus survives updates.
+    retryBtn.focus();
+    await tick(1600);
+    assert.equal(strip.querySelector('.strip-action'), retryBtn, 'same Retry button after another failed poll');
+    assert.equal(w.document.activeElement, retryBtn);
+    assert(/Monitor offline· 5m ago/.test(strip.textContent), 'the age still updates: ' + strip.textContent);
+    w.Date.now = realNow;
+
     // Recover on Retry click.
     fail = false;
     const beforeCalls = calls();
@@ -149,6 +178,17 @@ function openPage(getState, { compact = false } = {}) {
     assert(calls() > beforeCalls, 'Retry triggers poll');
     assert.equal(shell.classList.contains('is-offline'), false, 'Recovery clears .is-offline');
     assert(!strip.textContent.includes('Monitor offline'));
+    w.close();
+  }
+
+  // 2b. A replaced key: say so, and offer no Retry because it cannot help.
+  {
+    const { w } = openPage(() => ({ __status: 401 }));
+    await tick(60);
+    const strip = w.document.getElementById('status-strip');
+    assert(strip.textContent.includes('Access key changed · open the new link'));
+    assert(!strip.textContent.includes('Monitor offline'));
+    assert.equal(strip.querySelector('.strip-action'), null);
     w.close();
   }
 

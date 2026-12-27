@@ -48,14 +48,23 @@ function post(payload) {
   // reads Claude Code / Cursor hook files, so label by payload shape, not by the argument.
   const isGrok = p.sessionId !== undefined || p.hookEventName !== undefined;
   const source = isGrok ? 'grok' : argSource;
+  // Claude's StopFailure: the turn ended on an API error or usage limit, so the task has stopped.
+  // `error` is the type (rate_limit, server_error, ...); last_assistant_message is the error text shown.
+  const event = p.hook_event_name || p.hookEventName;
+  const stopFailure = event === 'StopFailure' && status === 'needs_action';
+  const sendStatus = stopFailure && isGrok ? 'done' // Grok also reads Claude's hook file; for Grok this is an ordinary end
+    : event === 'Notification' && p.notification_type === 'quota_auto_resume_fired' ? 'resume' // Claude continues by itself
+    : status;
   const cwd = p.cwd || p.workspaceRoot || (Array.isArray(p.workspace_roots) && p.workspace_roots[0]) || '';
   const body = JSON.stringify({
     source,
-    status,
+    status: sendStatus,
+    event: event === 'SessionEnd' ? event : undefined,
+    errorType: stopFailure && !isGrok ? clipText(p.error, 40) || 'unknown' : undefined,
     session: p.session_id || p.thread_id || p.sessionId || p.conversation_id || 'default',
     project: cwd ? path.basename(cwd) : '',
     title: status === 'running' ? clipText(p.prompt, 140) : undefined,
-    message: clipText(p.message || (p.tool_input && (p.tool_input.description || p.tool_input.command)), 200),
+    message: clipText(p.message || (stopFailure && p.last_assistant_message) || (p.tool_input && (p.tool_input.description || p.tool_input.command)), 200),
   });
 
   const req = http.request(

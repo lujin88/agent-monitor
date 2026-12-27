@@ -80,6 +80,7 @@ const expectedEvents = {
   PostToolUse: { script: 'notify.js', args: 'claude resume', matcher: '*' },
   PostToolUseFailure: { script: 'notify.js', args: 'claude resume', matcher: '*' },
   Stop: { script: 'notify.js', args: 'claude done' },
+  StopFailure: { script: 'notify.js', args: 'claude needs_action' },
   Interrupt: { script: 'notify.js', args: 'claude done' },
   SessionEnd: { script: 'notify.js', args: 'claude done' },
 };
