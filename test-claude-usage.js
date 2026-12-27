@@ -5,6 +5,8 @@ const {claudeWindows,credentialToken,createClaudePoller,readClaudeUsage}=require
  assert.deepEqual(windows.map(w=>w.usedPercent),[18,64]);assert.equal(windows[0].resetsAt,1790863200);
  assert.deepEqual(claudeWindows({five_hour:{utilization:null},seven_day:{utilization:'9'}}),[]);
  assert.equal(claudeWindows({five_hour:{utilization:0}})[0].usedPercent,0);
+ assert.deepEqual(claudeWindows({five_hour:{utilization:104},seven_day:{utilization:60}}).map(w=>[w.label,w.usedPercent]),[['5 hours',100],['Weekly',60]],'over-100% utilization is clamped to 100 instead of dropped');
+ assert.deepEqual(claudeWindows({five_hour:{utilization:-1},seven_day:{utilization:Infinity}}),[],'negative and non-finite values are dropped');
  // Every limit Claude reports, and none it does not.
  const at='2026-12-26T12:00:00+00:00',fable={kind:'weekly_scoped',percent:0,resets_at:at,scope:{model:{display_name:'Fable'}}};
  const reported={five_hour:{utilization:23,resets_at:at},seven_day:{utilization:86,resets_at:at},seven_day_opus:null,seven_day_sonnet:null,limits:[{kind:'session',percent:23,resets_at:at,scope:null},{kind:'weekly_all',percent:86,resets_at:at,scope:null},fable]};

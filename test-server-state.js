@@ -11,15 +11,23 @@ const sourceDir = __dirname;
 const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-monitor-test-'));
 const port = 18000 + Math.floor(Math.random() * 1000);
 const key = 'test-key';
-const oldDoneAt = Date.now() - 13 * 3600e3;
+const recentDoneAt = Date.now() - 60e3;
+const beforeWindow = new Date();
+beforeWindow.setHours(6, 0, 0, 0);
+if (beforeWindow.getTime() > Date.now()) beforeWindow.setDate(beforeWindow.getDate() - 1);
+const oldDoneAt = beforeWindow.getTime() - 3600e3;
 
-for (const file of ['server.js', 'index.html', 'cursor-usage.js','claude-usage.js','grok-usage.js','grok-watch.js', 'codex-watch.js', 'chat-watch.js', 'notify.js']) fs.copyFileSync(path.join(sourceDir, file), path.join(tempDir, file));
+for (const file of ['server.js', 'index.html', 'monitor-url.js', 'cursor-usage.js','claude-usage.js','grok-usage.js','grok-watch.js', 'codex-watch.js', 'chat-watch.js', 'notify.js']) fs.copyFileSync(path.join(sourceDir, file), path.join(tempDir, file));
 fs.writeFileSync(path.join(tempDir, 'token.txt'), key);
 fs.writeFileSync(path.join(tempDir, 'usage.json'), '{}');
 fs.writeFileSync(path.join(tempDir, 'state.json'), JSON.stringify({
   'codex:old-done': {
     id: 'codex:old-done', source: 'codex', project: 'test', title: '昨天完成的任务',
     message: '', status: 'done', startedAt: oldDoneAt - 1000, updatedAt: oldDoneAt,
+  },
+  'codex:today-done': {
+    id: 'codex:today-done', source: 'codex', project: 'test', title: 'Completed today',
+    message: '', status: 'done', startedAt: recentDoneAt - 1000, updatedAt: recentDoneAt,
   },
 }));
 
@@ -57,7 +65,8 @@ async function waitForServer() {
     await waitForServer();
 
     let state = await call('GET', '/state');
-    assert(state.sessions.some((s) => s.id === 'codex:old-done'), 'completed tasks should remain visible for seven days');
+    assert(state.sessions.some((s) => s.id === 'codex:today-done'), 'completed tasks in the current review window should be sent');
+    assert(!state.sessions.some((s) => s.id === 'codex:old-done'), 'completed tasks before the daily reset should be omitted from /state');
 
     await call('POST', '/event', { source: 'codex', session: 'heartbeat', status: 'running', title: 'heartbeat test' });
     state = await call('GET', '/state');

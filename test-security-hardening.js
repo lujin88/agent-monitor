@@ -5,17 +5,17 @@ const assert = require('assert'), fs = require('fs'), os = require('os'), path =
 const { spawn } = require('child_process');
 const { EventEmitter } = require('events');
 
-// 1. MONITOR_URL: the token is sent there, so only loopback http URLs are used.
+// 1. MONITOR_URL: the token is sent there, so only loopback http URLs are used via the shared helper.
+const { localMonitorUrl } = require('./monitor-url');
 for (const file of ['approve.js', 'notify.js', 'statusline.js', 'claude-watch.js']) {
   const src = fs.readFileSync(path.join(__dirname, file), 'utf8');
-  const start = src.indexOf('function localMonitorUrl(');
-  assert(start >= 0, file + ' limits MONITOR_URL');
-  const fn = vm.runInNewContext('(' + src.slice(start, src.indexOf('\n}\n', start) + 2) + ')', { URL });
-  for (const ok of ['http://127.0.0.1:7777', 'http://localhost:8000/', 'http://[::1]:7777']) assert.equal(fn(ok).href, new URL(ok).href, file + ' keeps ' + ok);
-  for (const bad of ['http://evil.example:7777', 'http://192.168.1.5:7777', 'https://127.0.0.1:7777', 'http://127.0.0.1.evil.example/',
-    'http://localhost@evil.example/', 'not a url', 'file:///etc/passwd']) {
-    assert.equal(fn(bad).href, 'http://127.0.0.1:7777/', file + ' falls back for ' + bad);
-  }
+  assert(src.includes("require('./monitor-url')"), file + ' uses shared monitor-url helper');
+  assert(!src.includes('function localMonitorUrl('), file + ' does not duplicate localMonitorUrl');
+}
+for (const ok of ['http://127.0.0.1:7777', 'http://localhost:8000/', 'http://[::1]:7777']) assert.equal(localMonitorUrl(ok).href, new URL(ok).href, 'keeps ' + ok);
+for (const bad of ['http://evil.example:7777', 'http://192.168.1.5:7777', 'https://127.0.0.1:7777', 'http://127.0.0.1.evil.example/',
+  'http://localhost@evil.example/', 'not a url', 'file:///etc/passwd']) {
+  assert.equal(localMonitorUrl(bad).href, 'http://127.0.0.1:7777/', 'falls back for ' + bad);
 }
 
 // 2. Approval cards for Edit/Write show the content (approve.js run with a fake http).
@@ -101,7 +101,7 @@ const key = 'hardening-key-31337';
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 function startServer(extraEnv) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hardening-server-')), port = 19000 + Math.floor(Math.random() * 900);
-  for (const f of ['server.js', 'approve.js', 'codex-watch.js', 'chat-watch.js', 'cursor-usage.js', 'claude-usage.js', 'grok-usage.js', 'grok-watch.js', 'index.html', 'vendor-qrcode.js']) fs.copyFileSync(path.join(__dirname, f), path.join(dir, f));
+  for (const f of ['server.js', 'approve.js', 'monitor-url.js', 'codex-watch.js', 'chat-watch.js', 'cursor-usage.js', 'claude-usage.js', 'grok-usage.js', 'grok-watch.js', 'index.html', 'vendor-qrcode.js']) fs.copyFileSync(path.join(__dirname, f), path.join(dir, f));
   fs.writeFileSync(path.join(dir, 'token.txt'), key);
   const s = { dir, port, output: '' };
   s.child = spawn(process.execPath, [path.join(dir, 'server.js')], { env: { ...process.env, HOME: dir, PORT: String(port), CHAT_WATCH: 'off', CODEX_WATCH: 'off', CODEX_USAGE: 'off', CURSOR_USAGE: 'off', GROK_WATCH: 'off', GROK_USAGE: 'off', CLAUDE_USAGE: 'off', MONITOR_NOTIFICATIONS: 'off', ...extraEnv }, stdio: ['ignore', 'pipe', 'pipe'] });
