@@ -598,5 +598,19 @@ $('open-device').onclick=async()=>{document.querySelector('.device-dialog')?.rem
  const draw=()=>{const q=qrcode(0,'M');q.addData('http://'+address+':'+info.port+'/?key='+encodeURIComponent(key));q.make();img.src=q.createDataURL(6,2)};
  show.onclick=()=>{draw();box.replaceChildren(img)};box.append(show);d.append(box,el('p','device-warning',DEVICE_COPY.warning));
 };
-function chime(){if(!sound||!audio)return;const o=audio.createOscillator(),g=audio.createGain();o.frequency.value=880;g.gain.setValueAtTime(.2,audio.currentTime);g.gain.exponentialRampToValueAtTime(.0001,audio.currentTime+.45);o.connect(g).connect(audio.destination);o.start();o.stop(audio.currentTime+.5)}function conn(ok,text){$('conn').className='conn'+(ok?'':' off');$('conn').lastChild.textContent=text}async function poll(){try{const r=await api('/state');if(!r.ok)throw 0;render(await r.json());conn(true,'Monitor online')}catch(_){conn(false,'Disconnected')}}$('sound').onclick=async()=>{if(!audio)audio=new(window.AudioContext||window.webkitAudioContext)();audio.resume();sound=!sound;$('sound').classList.toggle('on',sound);$('sound').setAttribute('aria-pressed',String(sound));$('sound').setAttribute('aria-label',sound?'Mute sound':'Enable sound');$('sound').title=sound?'Mute sound':'Enable sound';$('sound').innerHTML='<i class="ri-volume-'+(sound?'up':'mute')+'-line"></i>';if(sound){chime();if(typeof Notification!=='undefined'&&isSecureContext){let permission=Notification.permission;if(permission==='default')permission=await Notification.requestPermission();notice(permission==='granted'?'Sound and browser notifications enabled.':'Sound enabled. Browser notifications are blocked.')}else notice('Sound enabled. Keep this Dashboard open for alerts.')}};setInterval(updateCountdowns,1000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll()});setupView();poll();setInterval(poll,1500)})();
+function chime(){if(!sound||!audio)return;const o=audio.createOscillator(),g=audio.createGain();o.frequency.value=880;g.gain.setValueAtTime(.2,audio.currentTime);g.gain.exponentialRampToValueAtTime(.0001,audio.currentTime+.45);o.connect(g).connect(audio.destination);o.start();o.stop(audio.currentTime+.5)}
+function conn(ok,text){$('conn').className='conn'+(ok?'':' off');$('conn').lastChild.textContent=text}
+const POLL_TIMEOUT_MS=5000;
+let pollInFlight=null;
+function poll(){
+ if(pollInFlight)return pollInFlight;
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),POLL_TIMEOUT_MS);
+ pollInFlight=(async()=>{
+  try{const r=await api('/state',undefined,controller.signal);if(!r.ok)throw 0;render(await r.json());conn(true,'Monitor online')}
+  catch(_){conn(false,'Disconnected')}
+  finally{clearTimeout(timer);pollInFlight=null}
+ })();
+ return pollInFlight;
+}
+$('sound').onclick=async()=>{if(!audio)audio=new(window.AudioContext||window.webkitAudioContext)();audio.resume();sound=!sound;$('sound').classList.toggle('on',sound);$('sound').setAttribute('aria-pressed',String(sound));$('sound').setAttribute('aria-label',sound?'Mute sound':'Enable sound');$('sound').title=sound?'Mute sound':'Enable sound';$('sound').innerHTML='<i class="ri-volume-'+(sound?'up':'mute')+'-line"></i>';if(sound){chime();if(typeof Notification!=='undefined'&&isSecureContext){let permission=Notification.permission;if(permission==='default')permission=await Notification.requestPermission();notice(permission==='granted'?'Sound and browser notifications enabled.':'Sound enabled. Browser notifications are blocked.')}else notice('Sound enabled. Keep this Dashboard open for alerts.')}};setInterval(updateCountdowns,1000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll()});setupView();poll();setInterval(poll,1500)})();
 </script></body></html>
