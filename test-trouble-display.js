@@ -81,7 +81,7 @@ function openPage(getState, { compact = false } = {}) {
       sessions: [
         { id: 'codex:active', source: 'codex', title: 'Build settings screen', status: 'running', startedAt: now - 12 * 60000, updatedAt: now - 60000 },
         { id: 'codex:quiet', source: 'codex', title: 'Migrate database schema', status: 'running', startedAt: now - 640 * 60000, updatedAt: now - 26 * 60000, progress: { source: 'local-events', completedActions: 12, lastActivity: 'Command finished' } },
-        { id: 'claude:sf', source: 'claude', title: 'Refactor auth middleware', status: 'needs_action', errorType: 'rate_limit', message: 'Stopped on a rate limit.', updatedAt: now - 4 * 60000, startedAt: now - 34 * 60000 },
+        { id: 'claude:sf', source: 'claude', title: 'Refactor auth middleware', status: 'needs_action', errorType: 'rate_limit', message: 'API Error: Rate limit reached', updatedAt: now - 4 * 60000, startedAt: now - 34 * 60000 },
       ],
       usage: {
         codex: { updatedAt: now - 60000, windows: [{ label: 'Weekly', usedPercent: 85, resetsAt: Math.round((now + 3600000) / 1000) }] },
@@ -127,6 +127,8 @@ function openPage(getState, { compact = false } = {}) {
     assert.equal(sfRow.querySelector('.status-chip-inline').textContent, 'Rate limit');
     assert.equal(sfRow.querySelector('.live-status').textContent, 'Stopped');
     assert(!sfRow.textContent.includes('StopFailure'), 'no internal wording on the card');
+    assert.equal(sfRow.textContent.match(/stopped/gi).length, 1, '"Stopped" is said once');
+    assert.equal(sfRow.querySelector('.live-meta').textContent, '4m ago');
     assert(w.document.getElementById('tab-need').classList.contains('has-need'));
 
     // Quota warning tones + preserved reset time on refresh error + expired Claude token copy.

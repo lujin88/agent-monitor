@@ -94,6 +94,11 @@ let child, w;
     }
     await until(() => !w.document.querySelector('#need-list .stop-failure'), 'card leaves the page');
 
+    // Without a title or an error text the card still says "Stopped" once.
+    fire('StopFailure', { session_id: 's2', error: 'server_error' });
+    const bare = await until(() => w.document.querySelector('[data-task-id="claude:s2"].stop-failure'), 'untitled stopped card');
+    assert.equal(bare.textContent.match(/stopped/gi).length, 1, bare.textContent);
+
     // Unknown or odd types stay safe; a held approval is released because the turn is over.
     stop('<b>x</b>');
     assert.equal((await task()).errorType, 'unknown');
