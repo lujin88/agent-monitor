@@ -81,8 +81,17 @@ node ~/agent-monitor/setup-claude.js
     "PostToolUse": [
       { "matcher": "*", "hooks": [{ "type": "command", "command": "node ~/agent-monitor/notify.js claude resume" }] }
     ],
+    "PostToolUseFailure": [
+      { "matcher": "*", "hooks": [{ "type": "command", "command": "node ~/agent-monitor/notify.js claude resume" }] }
+    ],
     "Stop": [
       { "hooks": [{ "type": "command", "command": "node ~/agent-monitor/notify.js claude done" }] }
+    ],
+    "Interrupt": [
+      { "hooks": [{ "type": "command", "command": "node ~/agent-monitor/notify.js claude done" }] }
+    ],
+    "SessionEnd": [
+      { "hooks": [{ "type": "command", "command": "node ~/agent-monitor/notify.js claude done", "timeout": 3 }] }
     ]
   }
 }
@@ -296,10 +305,11 @@ iPad 上出现带命令的红色卡片，点 Review & approve，再单击 Approv
 
 ```bash
 cd ~/agent-monitor
-for t in test-*.js; do node "$t" || echo "FAILED: $t"; done
+npm install   # 仅安装开发测试依赖 jsdom；服务本身仍零依赖
+npm test
 ```
 
-其中界面测试需要 jsdom（`npm install jsdom`，或用 `JSDOM_PATH=/路径/node_modules/jsdom` 指定）。
+单个测试也可以直接运行：`node test-<名字>.js`（如需指定已有 jsdom，可设 `JSDOM_PATH=/路径/node_modules/jsdom`）。
 
 ## 其他 App
 
@@ -315,7 +325,7 @@ POST http://localhost:7777/event      请求头 x-key: <密钥>
 - 密钥能批准命令，保管好。它保存在 `token.txt`（权限 600，16 字节随机数的十六进制），想换就删掉这个文件再重启服务，浏览器需要用新密钥重新打开一次。
 - 局域网这条路（`MONITOR_HOST=0.0.0.0`）是 http，没有加密。同一个 Wi-Fi 里能抓包的人可以看到密钥和审批内容。只在家里或可信 Wi-Fi 下打开；在咖啡馆、酒店这类公共网络，去掉这个设置。
 - Mac 休眠时服务会停，iPad 上会显示「连不上 Mac」，批准也会自动退回 Mac。
-- 「运行中」的任务如果被你手动打断，Claude Code 不会发 Stop；30 分钟没有活动后显示 **Status unknown**（不会当作完成），点 Dismiss 即可移除记录。
+- Claude Code 手动打断由 `Interrupt` hook 上报为已完成；遇到 API 报错或限额（`StopFailure`）目前尚未单独显示状态，如果未触发其他结束事件，30 分钟没有活动后会显示 **Status unknown**（不会当作完成），点 Dismiss 即可移除记录。
 - 任务太多时，各区按实际高度分页（区块标题右侧的翻页按钮），同一 App 的任务始终在同一张卡片里，不截断文字。
 - Claude Code 和 Codex 的 `PermissionRequest` 是在弹窗前触发还是和弹窗并行，我没有在真机上确认。你第一次测时留意一下：Mac 上有没有同时弹出批准窗口。
 

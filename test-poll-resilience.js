@@ -103,7 +103,54 @@ function makeHarness(apiImpl) {
   resolveFetch({ ok: true, json: async () => ({ now: 456, sessions: [] }) });
   await p7;
   assert.equal(w.$('conn').className, 'conn');
+
+  // 4. An action (Dismiss / Approve / Refresh) while a poll is in flight cancels that poll, whose
+  //    data may be from before the action, and asks again at once.
+  const shownBefore = w.rendered.length;
+  const stalePoll = w.__poll();
+  assert.equal(calls.length, 6);
+  const answerStale = resolveFetch;
+  assert.equal(w.__poll(), stalePoll, 'a periodic poll joins the one in flight');
+  const afterAction = w.__poll(true);
+  assert.equal(calls.length, 7, 'the action asks again without waiting for the old request');
+  assert.equal(calls[5].aborted, true, 'the outdated request is cancelled');
+  assert.equal(w.__poll(), afterAction, 'periodic polls join the new request');
+  const answerFresh = resolveFetch;
+  answerStale({ ok: true, json: async () => ({ now: 500, sessions: [{ id: 'dismissed-card' }] }) });
+  await new Promise((r) => setImmediate(r));
+  assert.equal(w.rendered.length, shownBefore, 'the outdated answer is never shown');
+  assert.equal(w.$('conn').className, 'conn', 'cancelling does not show Disconnected');
+  answerFresh({ ok: true, json: async () => ({ now: 600, sessions: [] }) });
+  await Promise.all([stalePoll, afterAction]);
+  assert.equal(w.rendered.length, shownBefore + 1);
+  assert.equal(w.rendered.at(-1).now, 600, 'everyone waiting gets the post-action state');
+
+  // The old answer can also arrive in full but still be parsing when the action happens.
+  let finishParse;
+  const parsing = w.__poll();
+  resolveFetch({ ok: true, json: () => new Promise((r) => { finishParse = r; }) });
+  await new Promise((r) => setImmediate(r));
+  const afterParse = w.__poll(true);
+  finishParse({ now: 650, sessions: [{ id: 'dismissed-card' }] });
+  await new Promise((r) => setImmediate(r));
+  assert.equal(w.rendered.at(-1).now, 600, 'an outdated answer still being parsed is not shown');
+
+  // The new request still has its own time limit, and polling recovers afterwards.
+  timers.at(-1).fn();
+  await Promise.all([parsing, afterParse]);
+  assert.equal(w.$('conn').className, 'conn off', 'a hung follow-up shows Disconnected');
+  const recovered = w.__poll();
+  resolveFetch({ ok: true, json: async () => ({ now: 700, sessions: [] }) });
+  await recovered;
+  assert.equal(w.rendered.at(-1).now, 700);
+  assert.equal(w.$('conn').className, 'conn');
+
+  // Verify user action call sites in index.html pass poll(true).
+  assert(html.includes('async function dismiss(id){') && html.includes("notice('Could not update the request. Please try again.',true)}poll(true)"), 'dismiss uses poll(true)');
+  assert(html.includes('await poll(true);const message=result.ok?'), 'refresh uses await poll(true)');
+  assert(html.includes('if(latest)render(latest);poll(true)}'), 'approveBatch uses poll(true)');
+
   w.close();
 
-  console.log('Poll resilience tests passed: single in-flight guard, ~5 s abort on hung server, disconnected state, clean recovery.');
+  console.log('Poll resilience tests passed: single in-flight guard, ~5 s abort on hung server, action-triggered follow-up poll, disconnected state, clean recovery.');
 })().catch((e) => { console.error(e); process.exitCode = 1; });
