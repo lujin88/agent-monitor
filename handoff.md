@@ -23,7 +23,7 @@
   - 断线时顶部显示 `Monitor offline`，旧数据变暗（"Needs your action" 也略微变暗）；只有成功拉到数据才恢复，点标签或翻页不会。密钥换过时显示 `Access key changed`。
   - Claude 因限额或报错停下时，由 `StopFailure` hook 上报，卡片显示原因，继续任务后自动消失；60 秒后的等待提醒和关闭会话不会盖掉它。
   - 服务写盘失败时显示 `Not saving`；Claude 登录过期时提示打开 Claude Code。
-  - 10 分钟没动静的任务标 `Quiet`；用量 80% 变黄、95% 变红；额度报错文字在各尺寸都会换行。桌面临时通知放在页头中间，不遮额度。
+  - 10 分钟没动静的任务标 `Quiet`；用量 80% 变黄、95% 变红；额度报错文字在各尺寸都会换行。临时通知放在页头里（手机上短暂代替标题），不遮任何内容和按钮。
 - 本机恢复已完成（改前均有 `.bak-1227` 备份）：Codex / Cursor / Claude hooks 已恢复，`token.txt` 已轮换，旧 `server.log` 已移至 `_to_delete/`，服务已重启，`doctor.js` 报 0 个故障。
 
 ## 待确认问题

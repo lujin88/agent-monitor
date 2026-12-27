@@ -78,7 +78,7 @@ button:disabled{opacity:.4;cursor:default}
 
 /* Page frame: header, then one grid that always fits the viewport */
 .shell{height:100%;max-width:1760px;margin:0 auto;display:flex;flex-direction:column;min-height:0}
-.mast{flex:none;height:48px;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.mast{flex:none;min-height:48px;display:flex;align-items:center;justify-content:space-between;gap:16px}
 .mast h1{font-size:var(--fs-28);line-height:var(--lh-28);font-weight:600;letter-spacing:var(--ls-tight);white-space:nowrap}
 .head-right{display:flex;align-items:center;gap:8px}
 .conn{display:flex;align-items:center;gap:8px;margin-right:8px;color:var(--muted);font-size:var(--fs-12);line-height:var(--lh-12)}
@@ -265,9 +265,9 @@ button:disabled{opacity:.4;cursor:default}
 .device-code img{image-rendering:pixelated}
 .task-dialog .device-warning{color:var(--need)}
 .device-dialog h2{margin-top:4px}
-/* Never over Usage & limits: usage is at the bottom here, so the toast sits in the empty middle of the header.
-   In the tab layout usage is at the top, so there it sits at the bottom. */
-.notice{position:fixed;left:50%;top:max(12px,env(safe-area-inset-top));z-index:99;width:max-content;max-width:calc(100vw - 560px);padding:12px 16px;transform:translateX(-50%);border:1px solid var(--line);border-radius:var(--r-card);background:var(--paper);color:var(--ink);box-shadow:var(--shadow-pop);font-size:var(--fs-13);line-height:var(--lh-13)}
+/* The toast has its own place in the header, in the page flow, so it cannot cover anything.
+   A message too long for the header makes the header taller instead of overlapping. */
+.notice{flex:0 1 auto;min-width:0;margin:0 auto;padding:4px 12px;border:1px solid var(--line);border-radius:var(--r-ctl);background:var(--paper);color:var(--ink);font-size:var(--fs-13);line-height:var(--lh-13);overflow-wrap:anywhere}
 .notice.error{border-color:var(--need)}
 
 /* Narrow agent cards (four in a row): the per-card counter gives way to the arrows */
@@ -276,7 +276,7 @@ button:disabled{opacity:.4;cursor:default}
 /* ≤1200: compact desktop */
 @media(max-width:1200px){
  body{padding-left:max(24px,env(safe-area-inset-left));padding-right:max(24px,env(safe-area-inset-right))}
- .mast{height:40px}
+ .mast{min-height:40px}
  .shell>main{gap:16px;padding-top:16px}
  .conn span{display:none}
  /* Half-width panels: the explanation moves under its heading instead of squeezing beside it */
@@ -288,9 +288,9 @@ button:disabled{opacity:.4;cursor:default}
 /* ≤900 wide or ≤650 tall: one panel at a time behind tabs; usage sits under the header */
 @media(max-width:900px),(max-height:650px){
  body{padding:max(12px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
- .mast{height:40px}
+ .mast{min-height:40px}
  .mast h1{font-size:var(--fs-24);line-height:var(--lh-24)}
- .notice{top:auto;bottom:16px;max-width:calc(100vw - 32px)}
+ .notice{padding:2px 12px;font-size:var(--fs-12);line-height:var(--lh-12)}
  .conn{display:none}
  .shell>main{display:flex;flex-direction:column;gap:12px;padding-top:12px}
  .usage-section{order:0;flex:none}
@@ -331,6 +331,11 @@ button:disabled{opacity:.4;cursor:default}
 @media(max-width:600px){
  body{padding-left:max(12px,env(safe-area-inset-left));padding-right:max(12px,env(safe-area-inset-right))}
  .mast h1{font-size:var(--fs-20);line-height:var(--lh-20)}
+ /* No room beside the title: the message takes its place for a moment (screen readers keep the title) */
+ .notice{flex:1;margin:0;padding:2px 8px}
+ .mast:has(.notice:not([hidden])) h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ .mast:has(.notice:not([hidden])){gap:8px}
+ .mast:has(.notice:not([hidden]))>div:first-child{display:contents}
  .usage{grid-template-columns:repeat(2,minmax(0,1fr))}
  .usage-item+.usage-item:before{display:none}
  .usage-item:nth-child(even):before{display:block}
@@ -408,7 +413,7 @@ function agentName(s){return english(N[s.source]||s.source,'Agent')+(s.taskKind=
 function taskTitle(s,fallback){if(estimatedNotification(s))return 'Estimated · '+(s.status==='needs_action'?'Claude may need input':'Claude reported completion');const raw=String(s.title||s.project||'').trim();if(/^#?\s*Files mentioned by the user:/i.test(raw))return 'Task with attachments';if(raw.includes('不能 scroll')||raw.includes('全英文版本'))return 'Fit the dashboard on one screen';const project=String(s.project||'').trim(),named=project&&!hasCJK(project)?project+' · '+fallback:agentName(s)+' · '+fallback;return english(raw.replace(/^#{1,6}\s+/,''),named)}
 function taskDetail(s,fallback){if(estimatedNotification(s))return 'Notification estimate · Chat or Cowork is not identified. Notifications may be suppressed while viewing a conversation.';return english(s.message,fallback)}
 let noticeTimer;const approvalsInFlight=new Set();
-function notice(message,error=false){let n=$('notice');if(!n){n=el('div','notice');n.id='notice';n.setAttribute('role','status');n.setAttribute('aria-live','polite');document.body.appendChild(n)}n.textContent=message;n.className='notice'+(error?' error':'');n.hidden=false;clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>{n.hidden=true},6000)}
+function notice(message,error=false){let n=$('notice');if(!n){n=el('div','notice');n.id='notice';n.setAttribute('role','status');n.setAttribute('aria-live','polite');const buttons=document.querySelector('.mast .head-right');if(buttons)buttons.before(n);else document.body.appendChild(n)}n.textContent=message;n.className='notice'+(error?' error':'');n.hidden=false;clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>{n.hidden=true},6000)}
 async function dismiss(id){try{const r=await api('/dismiss',{id});if(!r.ok)throw Error();}catch(_){notice('Could not update the request. Please try again.',true)}poll(true)}
 async function decide(aid,decision){
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),8000);
@@ -417,7 +422,7 @@ async function decide(aid,decision){
   if(!r.ok)return{ok:false,expired:r.status===410,message:r.status===410?'This request has expired or was already handled. Continue in the agent app.':'Could not send your decision. Please try again.'};
   const result=await r.json();
   if(['unconfirmed','unsupported'].includes(result.delivery)||(result.ok===true&&!result.delivery&&decision!=='mac')){
-   poll(true);return{ok:true,warn:true,message:'Decision sent, but receipt was not confirmed. Check the agent app before taking further action.'};
+   poll(true);return{ok:true,warn:true,message:'Decision sent, receipt not confirmed. Check the agent app first.'};
   }
   if(result.ok!==true)return{ok:false,message:'No confirmation received. Check the agent app before trying again.'};
   poll(true);
@@ -623,8 +628,8 @@ async function approveBatch(){if(batchSending)return;const list=batchApprovals(l
  const results=await Promise.all(list.map(s=>decide(s.approval.aid,'allow').catch(()=>({ok:false})).finally(()=>approvalsInFlight.delete(s.approval.aid))));
  batchSending=false;batchSignature='';panelCache.need='';
  const ok=results.filter(r=>r.ok&&!r.warn).length,warn=results.filter(r=>r.ok&&r.warn).length,expired=results.filter(r=>!r.ok&&r.expired).length,failed=results.length-ok-warn-expired;
- const parts=[ok+' approved'];if(warn)parts.push(warn+' sent without confirmation · check the agent app');if(expired)parts.push(expired+' expired');if(failed)parts.push(failed+' not sent · try again');
- notice(parts.join(' · '),!!(warn||expired||failed));if(latest)render(latest);poll(true)}
+ const parts=[ok+' approved'];if(warn)parts.push(warn+' unconfirmed');if(expired)parts.push(expired+' expired');if(failed)parts.push(failed+' not sent');
+ notice(parts.join(' · ')+(warn?'. Check the app.':failed?'. Try again.':''),!!(warn||expired||failed));if(latest)render(latest);poll(true)}
 // Trouble strip under the header. offlineReason is set only by poll(): '' (connected), 'offline' or
 // 'key'. Redrawing the page (tabs, pages, resize) must never make old data look live again.
 let stripSignature='';
