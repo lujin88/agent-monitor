@@ -130,7 +130,7 @@ const receipts = Object.create(null); // approval id -> decision sent, awaiting 
 // Plan usage (percent of the 5-hour / weekly limits), per source.
 // Manual prices are independent of provider usage snapshots. Amounts are integer cents.
 const BILLING_FILE = path.join(__dirname, 'billing.json');
-const billingProviders = ['codex', 'claude', 'cursor', 'grok'];
+const billingProviders = ['claude', 'antigravity', 'codex', 'cursor', 'grok'];
 function validPrice(p) {
   return isRecord(p) && typeof p.plan === 'string' && p.plan.trim().length > 0 && p.plan.length <= 48 &&
     Number.isSafeInteger(p.cents) && p.cents >= 0 && p.cents <= 99999999;
@@ -317,6 +317,49 @@ const CODEX_BIN = process.env.CODEX_BIN || (fs.existsSync(BUNDLED_CODEX_BIN) ? B
 const CODEX_POLL_MS = 5 * 60 * 1000;
 let codexBusy = false;
 let stopCodex = null; // ends the running app-server poll (used on shutdown)
+
+// Read just quota buckets from the CLI. Never store the command response or account data.
+function antigravityWindows(result, now) {
+  const groups = result?.command?.data?.groups;
+  if (result?.status !== 'SUCCESS' || result.command?.name !== 'usage' || !Array.isArray(groups)) return [];
+  const rows = [];
+  for (const group of groups) {
+    if (typeof group?.name !== 'string' || !Array.isArray(group.buckets)) continue;
+    const name = group.name.replace(/ models$/i, '').replace('Claude and GPT', 'Claude/GPT').trim();
+    if (!name) continue;
+    for (const b of group.buckets) {
+      const left = b?.remaining_fraction;
+      if (!Number.isFinite(left) || left < 0 || left > 1 || !b.window || typeof b.window !== 'string') continue;
+      const reset = b.reset_time ? Date.parse(b.reset_time) : null;
+      if (reset !== null && (!Number.isFinite(reset) || reset <= now)) continue;
+      const label = name.slice(0,32) + ' · ' + (b.window === 'weekly' ? 'Weekly' : b.window.slice(0,12));
+      rows.push({label, usedPercent:(1-left)*100, resetsAt:reset ? Math.ceil(reset/1000) : null});
+    }
+  }
+  return rows.slice(0,8);
+}
+
+let agyChild = null, agyReading = null;
+function pollAntigravity() {
+  if (closing || agyChild || process.env.ANTIGRAVITY_USAGE === 'off') return;
+  if (!process.env.AGY_BIN && !fs.existsSync(path.join(os.homedir(), '.gemini', 'antigravity-cli'))) return;
+  const bin = process.env.AGY_BIN || (fs.existsSync('/opt/homebrew/bin/agy') ? '/opt/homebrew/bin/agy' : 'agy');
+  agyChild = execFile(bin, ['usage','--json'], {timeout:15000, maxBuffer:256*1024}, (error, stdout) => {
+    agyChild = null;
+    agyReading = null;
+    if (closing || error) return;
+    try {
+      const updatedAt = Date.now(), windows = antigravityWindows(JSON.parse(stdout), updatedAt);
+      if (windows.length) agyReading = {windows, updatedAt};
+    } catch (_) { /* Missing or malformed quota is unavailable, never zero. */ }
+  });
+}
+
+function currentUsage(now) {
+  if (!agyReading || now - agyReading.updatedAt > 15*60*1000) return usage;
+  const windows = agyReading.windows.filter(w => !w.resetsAt || w.resetsAt*1000 > now);
+  return windows.length ? {...usage, antigravity:{...agyReading, windows}} : usage;
+}
 
 function codexWindows(r) {
   const out = [];
@@ -744,7 +787,7 @@ async function handleRequest(req, res) {
     if (!closing) prune();
     const now = Date.now();
     const window = reviewWindow(now);
-    return send(res, 200, { now, waitSec: WAIT_SEC, local: isLoopback(req), sessions: publicSessions(window), billing, usage, usageStatus, chatTracking, notificationStatus,
+    return send(res, 200, { now, waitSec: WAIT_SEC, local: isLoopback(req), sessions: publicSessions(window), billing, usage: currentUsage(now), usageStatus, chatTracking, notificationStatus,
       reports, hookConfig, notificationReader: notificationReaderStatus(), grokActivity, reviewWindow: window, saveError: saveError() });
   }
 
@@ -1004,6 +1047,8 @@ const scheduledClaude = () => { if (process.env.CLAUDE_USAGE !== 'off' && !closi
 after(scheduledClaude, 2000);
 every(scheduledClaude, 5 * 60 * 1000);
 
+after(pollAntigravity, 3000);
+every(pollAntigravity, 5 * 60 * 1000);
 after(pollCodex, 1500);
 every(pollCodex, CODEX_POLL_MS);
 
@@ -1024,6 +1069,7 @@ function shutdown(signal) {
   }, SHUTDOWN_MS);
   for (const t of background) clearInterval(t);
   try { stopGrokWatch(); } catch (_) {}
+  if (agyChild) agyChild.kill();
   if (stopCodex) stopCodex();
   for (const server of servers) {
     server.close();

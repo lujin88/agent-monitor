@@ -133,10 +133,10 @@ function openPage(getState, { compact = false } = {}) {
 
     // Quota warning tones + preserved reset time on refresh error + expired Claude token copy.
     const usageItems = [...w.document.querySelectorAll('#usage .usage-item')];
-    assert(usageItems[0].querySelector('.bar').classList.contains('warn'), '85% usage bar gets warn tone');
-    assert(usageItems[1].textContent.includes('Expired · open Claude Code to refresh'), 'token_expired advice');
-    assert(usageItems[2].querySelector('.bar').classList.contains('high'), '98% usage bar gets high tone');
-    assert(usageItems[3].textContent.includes('Refresh failed') && usageItems[3].textContent.includes('Resets in'), 'Refresh error keeps reset time');
+    assert(usageItems[2].querySelector('.bar').classList.contains('warn'), '85% usage bar gets warn tone');
+    assert(usageItems[0].textContent.includes('Expired · open Claude Code to refresh'), 'token_expired advice');
+    assert(usageItems[3].querySelector('.bar').classList.contains('high'), '98% usage bar gets high tone');
+    assert(usageItems[4].textContent.includes('Refresh failed') && usageItems[4].textContent.includes('Resets in'), 'Refresh error keeps reset time');
 
     // Simulate monitor going offline on next poll.
     fail = true;

@@ -370,6 +370,9 @@ async function checkBilling() {
   const restored = await startServer('billing-reload',{},box=>{fs.copyFileSync(file,path.join(box.dir,'billing.json'))});
   assert.deepEqual((await call(restored,'GET','/state')).json.billing,{codex:sub});
   await stop(restored);
+  assert.equal((await post(sub,'antigravity')).status,200);
+  assert.deepEqual((await state()).antigravity,sub);
+  assert.equal((await post(null,'antigravity')).status,200);
   assert.equal((await post(null)).status,200);
   assert.deepEqual(await state(), {});
   await stop(s);

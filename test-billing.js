@@ -9,12 +9,15 @@ const ctx=vm.createContext({
 });
 vm.runInContext(html.slice(html.indexOf('function windowLabel('),html.indexOf('\nlet latest')),ctx);
 const a={plan:'<b>Fixture</b>',currency:'USD',cents:101,renewal:'2028-01-10',next:{plan:'Future',cents:200}};
-const billing={codex:a,claude:{...a,cents:20},cursor:{currency:'EUR',plan:'Second',cents:500}};
+const billing={antigravity:a,codex:{...a,cents:20},cursor:{currency:'EUR',plan:'Second',cents:500}};
 assert.equal(ctx.toCents('1,01'),101);
 assert.equal(ctx.toCents('0.2'),20);
 assert.equal(ctx.monthlyTotal(billing),'$1.21/mo + €5/mo');
 const render=billing=>ctx.renderUsage({billing,usage:{},usageStatus:{},now:Date.UTC(2028,0,1)});
 render({});
+const order=['Claude','Antigravity','Codex','Cursor','Grok Bot'];
+for(const selector of ['.usage-name','select[name=provider] option'])
+ assert.deepEqual([...doc.querySelectorAll(selector)].map(x=>x.textContent),order);
 assert.equal(ctx.$('edit-cost').textContent,'Set monthly costs');
 render(billing);
 assert.equal(ctx.$('edit-cost').textContent,'$1.21/mo + €5/mo · Edit');
