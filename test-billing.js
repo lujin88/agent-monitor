@@ -20,7 +20,8 @@ for(const selector of ['.usage-name','select[name=provider] option'])
  assert.deepEqual([...doc.querySelectorAll(selector)].map(x=>x.textContent),order);
 assert.equal(ctx.$('edit-cost').textContent,'Set monthly costs');
 render(billing);
-assert.equal(ctx.$('edit-cost').textContent,'$1.21/mo + €5/mo · Edit');
+assert.equal(ctx.$('edit-cost').textContent,'Edit');
+assert.equal(doc.querySelector('#monthly strong').textContent,'$1.21/mo + €5/mo');
 assert.equal(doc.querySelectorAll('.cost-info').length,3);
 assert.equal(doc.querySelector('.cost-info b'),null);
 assert.match(doc.querySelector('.cost-info').textContent,/Jan 10 → Future \$2\/mo/);

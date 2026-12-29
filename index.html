@@ -32,10 +32,10 @@
    One stylesheet, built from tokens. Values outside the scales below are not allowed:
    type 11/12/13/15/17/20/24/28 (each with one line height), weights 400/500/600,
    spacing 4/8/12/16/20/24/32/40, radius 6 (controls) / 10 (controls, dialogs) / 12 (panels) / 999 (pills).
-   Breakpoints: 1200 (compact desktop), 1023 (tabbed tablet), 680 (stacked activity), 600 (phone), matching compactView in JS. */
+   Breakpoints: 1200 (compact desktop), 1023 (stacked tablet), 680 (stacked activity), 600 (phone), using CSS grid. */
 
 :root{
- --gutter:20px;--panel-pad:24px;--panel-radius:12px;--group-gap:28px;
+ --card-pad:20px;--card-gap:16px;--radius-card:12px;--group-gap:16px;
  --elevation:0 2px 5px #13274a08;--touch:36px;--primary:#395bc7;
  --bg:#eff2f7;--paper:#fff;--surface-2:#eef1f4;--ink:#080e1c;--muted:#5e7190;--line:#e6e7eb;
  --need:#e34424;--need-bg:#f8e1da;--need-strong:#c9361b;
@@ -76,29 +76,13 @@ button:disabled{opacity:.4;cursor:default}
 .skip-link{position:fixed;left:16px;top:-80px;z-index:10;padding:12px 16px;border-radius:var(--r-ctl);background:var(--ink);color:var(--paper)}
 .skip-link:focus{top:12px}
 
-/* Page frame: active work on the left and provider limits on the right. */
-.shell{height:100%;max-width:1760px;margin:0 auto;display:flex;flex-direction:column;min-height:0}
-.mast{flex:none;min-height:48px;display:flex;align-items:center;justify-content:space-between;gap:16px}
-.mast h1{font-size:var(--fs-28);line-height:var(--lh-28);font-weight:600;letter-spacing:var(--ls-tight);white-space:nowrap}
-.head-right{display:flex;align-items:center;gap:8px}
 .conn{display:flex;align-items:center;gap:8px;margin-right:8px;color:var(--muted);font-size:var(--fs-12);line-height:var(--lh-12)}
 .conn i{width:6px;height:6px;border-radius:var(--r-pill);background:var(--ready)}
 .conn.off i{background:var(--need)}
-.sound{width:32px;height:32px;display:grid;place-items:center;border:1px solid var(--line);border-radius:var(--r-ctl);background:var(--paper);color:var(--muted);font-size:var(--fs-17)}
-.sound:hover{color:var(--ink);background:var(--surface-2)}
-.sound.on{color:var(--ready)}
-.chat-status[data-state="ok"]{color:var(--ready)}
-.chat-status[data-state="permission_required"],.chat-status[data-state="unavailable"],.chat-status[data-state="not_installed"]{color:var(--need)}
-#open-device svg{font-size:var(--fs-17)}
-.shell>main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.86fr) minmax(0,1fr);grid-template-rows:minmax(320px,1.15fr) minmax(300px,1fr);gap:var(--gutter);padding-block:var(--gutter)}
-.panel-tabs{display:none}
-.action-grid{grid-area:2/1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
 .pane,.running,.usage-section{min-height:0;min-width:0;display:flex;flex-direction:column}
 
 /* Headings share a baseline and gap outside the card surfaces. */
-.running{grid-area:1/1}
-.usage-section{grid-area:1/2/3/3}
-.section-body{padding:var(--panel-pad);border-radius:var(--panel-radius);background:var(--paper);box-shadow:var(--elevation);display:flex;flex-direction:column;flex:1;min-height:0;min-width:0}
+.section-body{padding:var(--card-pad);border-radius:var(--radius-card);background:var(--paper);box-shadow:var(--elevation);display:flex;flex-direction:column;flex:1;min-height:0;min-width:0}
 .usage-section>.sub,.section-body>.sub,.pager:empty{display:none}
 .pane .row-actions{grid-column:1/-1;grid-row:4;flex-direction:row;margin-top:8px;flex-wrap:wrap}
 .pane .ask-row .live-detail,.pane .ask-row .live-meta{grid-column:1/-1}
@@ -202,7 +186,7 @@ button:disabled{opacity:.4;cursor:default}
 
 #edit-cost{margin:-3px 0 -3px auto;min-height:var(--touch);padding:0 4px;border:0;border-radius:var(--r-ctl);background:transparent;font-size:var(--fs-13);color:var(--primary);text-align:right;overflow-wrap:anywhere}
 #edit-cost:hover{background:var(--surface-2)}
-#cost-dialog{width:min(440px,calc(100vw - 32px));border-radius:var(--panel-radius);padding:var(--panel-pad)}
+#cost-dialog{width:min(440px,calc(100vw - 32px));border-radius:var(--radius-card);padding:var(--card-pad)}
 #cost-title,#cost-form p{margin:0}
 #cost-form{display:grid;gap:16px}
 #cost-form .minor{width:var(--touch);height:var(--touch)}
@@ -216,11 +200,10 @@ button:disabled{opacity:.4;cursor:default}
 #cost-form footer{display:flex;gap:8px;justify-content:space-between}
 #cost-form .action{height:40px}
 #cost-form .primary{background:var(--primary);border-color:var(--primary);margin-left:auto;min-width:100px}
-/* One line per account, with a fixed metric column across the rail. */
-.usage{flex:0 1 auto;gap:var(--group-gap);container-type:inline-size}
+/* Provider disclosures */
 .mark.source-antigravity .brand-icon{width:100%;height:100%}
 .usage-item{flex:none;min-width:0;position:relative}
-.usage-summary{display:grid;grid-template-columns:minmax(0,1fr) auto 14% 44px 14px;gap:4px 8px;align-items:center;width:100%;border:0;background:none;text-align:left;padding:0;font-size:var(--fs-15);line-height:var(--lh-15);font-weight:500}
+.usage-summary{display:grid;align-items:center;width:100%;border:0;background:none;text-align:left;padding:0;font-size:var(--fs-15);line-height:var(--lh-15);font-weight:500}
 .usage-label{display:flex;align-items:center;gap:8px;min-width:0}
 .usage-name,.usage-window,.usage-pct{white-space:nowrap}
 .usage-pct{grid-column:4;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
@@ -250,13 +233,12 @@ button.usage-summary:hover .usage-name{color:var(--primary)}
 .bar.old i{opacity:.45}
 .shell.is-offline .antigravity :is(.usage-details,.bar,.usage-pct,.usage-window){display:none}
 @container(max-width:360px){
- .usage-summary{grid-template-columns:minmax(0,1fr) auto 12% 40px 12px;column-gap:4px;font-size:var(--fs-13)}
  .usage-label{gap:6px}
  .usage-foot,.cost-info{margin-left:34px}
- .usage-window{max-width:66px}
+ .usage-window{max-width:76px}
  .usage-pool{display:none}
 }
-@media(max-width:1023px){.usage{gap:16px}}
+
 
 /* Dialogs */
 .task-dialog,.approval-dialog{width:min(560px,calc(100vw - 32px));max-height:calc(100dvh - 32px);padding:24px;border:1px solid var(--line);border-radius:var(--r-card);background:var(--paper);color:var(--ink);box-shadow:var(--shadow-pop)}
@@ -290,63 +272,89 @@ button.usage-summary:hover .usage-name{color:var(--primary)}
 .notice.error{border-color:var(--need)}
 
 
-/* ≤1200: compact desktop */
-@media(max-width:1200px){
- body{padding-left:max(24px,env(safe-area-inset-left));padding-right:max(24px,env(safe-area-inset-right))}
- .mast{min-height:40px}
- .shell>main{gap:16px;padding-top:16px}
- .conn span{display:none}
+/* Usage first. The compact rail can grow for a batch without clipping an action. */
+.shell{min-height:100%;max-width:1760px;margin:auto;display:flex;flex-direction:column}
+.shell>main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.86fr) minmax(340px,1fr);grid-template-rows:minmax(286px,1.55fr) minmax(154px,.8fr) minmax(214px,1fr);gap:var(--card-gap)}
+.usage-section{grid-area:1/1/4/2}
+@media(min-width:1024px){.shell{height:100%}}
+.need{grid-area:1/2}
+.running{grid-area:2/2}
+.completed{grid-area:3/2}
+.shell>main:has(.batch-bar:not([hidden])){grid-template-rows:minmax(356px,1.55fr) minmax(138px,.8fr) minmax(210px,1fr)}
+.period{display:grid;justify-items:end;gap:4px}
+.period #chat-status{margin-top:-8px}
+#chat-status,#pulse,#today,.weeks button{background:none;border:0;padding:0;min-height:var(--touch);text-align:left}
+.conn{margin:0}
+.hero{gap:var(--card-gap);container-type:inline-size}
+.spend,.weeks{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.spend{justify-content:space-between}
+.spend #edit-cost{margin:0;padding:0;text-align:left;font-size:var(--fs-15)}
+#monthly{font-size:var(--fs-12);color:var(--muted)}
+#monthly strong,#today strong{display:block;font-size:var(--fs-24);line-height:var(--lh-24);letter-spacing:var(--ls-tight);color:var(--ink)}
+.weeks{padding:4px;border-radius:var(--r-ctl);background:var(--surface-2);gap:0}
+.weeks button{white-space:nowrap;padding:0 12px;border-radius:var(--r-ctl);color:var(--muted)}
+.weeks [aria-pressed=true]{color:var(--ink);background:var(--paper);box-shadow:var(--elevation)}
+.usage{display:flex;container-type:inline-size;flex-direction:column;flex:auto;justify-content:space-evenly;gap:var(--card-gap);min-height:0;overflow-y:auto}
+.usage-summary{grid-template-columns:minmax(0,1fr) 112px minmax(80px,1fr) 48px 16px;gap:4px 8px}
+.usage-summary .usage-label{font-weight:600}
+.usage-summary .usage-window{grid-area:1/2;text-align:right}
+.usage-summary .bar{grid-row:1;height:8px}
+.usage-summary .usage-pct{grid-row:1}
+.usage-summary .cost-info{grid-area:2/1/3/2;white-space:normal;overflow-wrap:anywhere}
+.windows{grid-area:2/2/3/-1;display:flex;flex-wrap:wrap;gap:4px 12px;font-size:var(--fs-12);line-height:var(--lh-12);color:var(--muted)}
+.windows span{white-space:nowrap}
+.windows .hot{color:var(--need-strong);font-weight:600}
+#tip,.shell #snapshot{padding:12px 16px;background:var(--run-bg);color:var(--run-strong);border-radius:var(--r-ctl)}
+.shell.is-offline #tip,.shell.is-offline .antigravity .windows{display:none}
+#pulse,#today{width:100%;font-size:var(--fs-15)}
+#pulse strong{display:flex;align-items:center;gap:8px}
+#pulse strong:before{content:'';width:8px;height:8px;background:var(--muted);border-radius:50%}
+#pulse.working strong:before{background:var(--ready)}
+#pulse span{display:inline-flex;align-items:center;gap:8px;margin:10px 16px 0 0;color:var(--muted);font-size:var(--fs-13)}
+#pulse strong:after,#today:after{content:'›';margin-left:auto;color:var(--muted)}
+.running .section-body{justify-content:center;overflow:auto}
+#today{display:flex;align-items:center;gap:8px;color:var(--muted)}
+#week-bars{display:flex;gap:12px;flex:1;align-items:stretch;margin-top:12px}
+#week-bars span{flex:1;display:flex;flex-direction:column;justify-content:end;align-items:center;gap:4px;font-size:var(--fs-12);color:var(--muted)}
+#week-bars i{width:78%;max-width:36px;background:var(--track);border-radius:4px}
+#week-bars span:last-child i{background:var(--primary)}
+#activity-dialog,#review-dialog{width:min(780px,94vw);height:min(580px,84dvh);padding:var(--card-pad)}
+#activity-dialog[open],#review-dialog[open]{display:flex;flex-direction:column}
+#review-dialog .ready{flex:1}
+dialog .section-head .minor{margin-left:auto}
+@container (max-width:680px){
+ .usage-summary{grid-template-columns:minmax(0,1fr) auto 24% 44px 14px;column-gap:4px}
+ .usage-summary .cost-info,.windows{grid-area:auto/1/auto/-1;margin-left:36px}
+ .usage-summary .windows{grid-row:2}
 }
-
-/* Compact: one panel at a time behind tabs, then usage */
+@container (max-width:480px){
+ .usage-summary{grid-template-columns:minmax(0,1fr) auto 42px 14px;font-size:var(--fs-13)}
+ .usage-summary .bar{grid-area:2/1/3/-1;height:6px}
+ .usage-summary .usage-pct{grid-column:3}
+ .usage-summary .ri-arrow-right-s-line{grid-column:4}
+ .usage-summary .windows{grid-row:3}
+ .usage-summary .cost-info,.windows,.usage-foot{margin-left:0}
+ .weeks button{padding:0 8px}
+ .spend{align-items:start}
+ .period{flex:auto;min-width:max-content}
+ .weeks button{text-align:center}
+}
+@media(max-width:1200px){body{padding-inline:16px}}
 @media(max-width:1023px){
- body{padding:max(12px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
- .mast{min-height:40px}
- .mast .sound{width:36px;height:36px}
- .mast h1{font-size:var(--fs-24);line-height:var(--lh-24)}
- .notice{padding:2px 12px;font-size:var(--fs-12);line-height:var(--lh-12)}
- .conn{display:none}
- .shell>main{display:flex;flex:none;flex-direction:column;gap:12px;padding-top:12px}
- .usage-section{order:3;flex:none;padding-bottom:16px}
- .usage{flex:none}
- .section-body>.sub{display:block;order:1;margin:8px 0 0}
- .panel-tabs{order:1;flex:none;height:44px;display:flex;gap:4px;padding:4px;border-radius:var(--r-card);background:var(--surface-2)}
- .panel-tabs button{flex:1;min-width:0;border:0;border-radius:var(--r-ctl);background:transparent;color:var(--muted);font-size:var(--fs-13);line-height:var(--lh-13)}
- .panel-tabs button[aria-selected=true]{background:var(--paper);color:var(--ink);font-weight:500}
- .panel-tabs button span{margin-left:8px;font-size:var(--fs-12)}
- .action-grid,.running{order:2;flex:none;height:clamp(272px,36dvh,390px)}
- .action-grid{display:block}
- .shell[data-panel=need] .action-grid:has(.batch-bar:not([hidden])){min-height:360px}
- .pane{height:100%}
- .pane.ready,.running,.shell[data-panel=ready] .pane.need,.shell[data-panel=run] .action-grid{display:none}
- .shell[data-panel=ready] .pane.ready,.shell[data-panel=run] .running{display:flex}
- /* The selected tab already carries the title and count. */
- .section-head h2,.section-head .badge,.running .running-head h2{display:none}
- .section-head:not(:has(.pager:not(:empty))){display:none}
+ .shell>main{display:flex;flex-direction:column;flex:none}
+ .usage{overflow:visible}
+ button.usage-summary{margin-block:0;padding-block:0}
+ .need{height:310px}
+ .need:has(.batch-bar:not([hidden])){height:390px}
+ .completed{height:220px}
+ .running{min-height:160px}
+ button,.batch-pick{min-height:var(--touch);min-width:var(--touch)}
 }
-
-/* ≤600: phone */
 @media(max-width:600px){
- body{padding-left:max(12px,env(safe-area-inset-left));padding-right:max(12px,env(safe-area-inset-right))}
- .mast h1{font-size:var(--fs-20);line-height:var(--lh-20)}
- /* No room beside the title: the message takes its place for a moment (screen readers keep the title) */
- .notice{flex:1;margin:0;padding:2px 8px}
- .mast:has(.notice:not([hidden])) h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
- .mast:has(.notice:not([hidden])){gap:8px}
- .mast:has(.notice:not([hidden]))>div:first-child{display:contents}
- .ask-row .live-title,.ask-row .live-detail,.ask-row .live-meta{grid-column:1/-1}
- .ask-row .live-status{grid-column:2;grid-row:3}
- .pane .ask-row .live-meta{grid-column:1}
- .row-actions{grid-column:1/-1;grid-row:4;flex-direction:row;margin-top:4px}
+ body{padding-inline:12px}
+ .section-head h2,.running-head h2{font-size:var(--fs-17)}
+ .section-head{flex-wrap:wrap}
  .row-actions .action{flex:1}
-}
-
-/* A vertical list keeps the running agents aligned with the two inbox cards. */
-@media(min-width:1024px){
- .shell{min-height:710px}
- /* Reserve space for the pager, batch controls and one wrapped request. */
- .shell>main:has(.batch-bar:not([hidden])){grid-template-rows:minmax(240px,1.15fr) minmax(384px,1fr)}
- .usage{overflow-y:auto}
 }
 @media(min-width:680px){
  .running-grid .live-group{display:grid;grid-template-columns:22% minmax(0,1fr);align-items:start;gap:12px}
@@ -368,27 +376,6 @@ button.usage-summary:hover .usage-name{color:var(--primary)}
  .running-grid .live-dismiss{grid-row:2;grid-column:3}
  .running-grid .live-row:has(.live-dismiss) .live-progress{grid-column:1/3}
 }
-@media(max-width:1023px){
- .shell{height:auto}
- .shell[data-panel=run] .running{height:auto;min-height:272px}
- .running-grid{overflow:visible}
- button,.batch-pick{min-height:var(--touch);min-width:var(--touch)}
- .panel-tabs{background:var(--track)}
- .panel-tabs button{padding:0 2px}
-}
-@media(max-width:1200px){
- .usage-limit{grid-template-columns:minmax(0,1fr) auto}
- .usage-limit strong{grid-column:2}
- .window-reset{grid-area:3/1/4/3;text-align:left}
-}
-@media(min-width:1024px) and (max-height:800px){
- :root{--panel-pad:var(--gutter)}
-}
-@media(min-width:1024px) and (max-width:1200px){
- :root{--gutter:16px;--panel-pad:16px}
- .section-head .pager>span{min-width:0;padding:0}
-}
-
 /* Trouble display: header status strip, offline dim, quiet/stopped states, quota warning tones */
 .trouble-pill{flex:none;height:24px;padding:0 8px;display:inline-flex;align-items:center;gap:4px;border-radius:var(--r-pill);font-size:var(--fs-12);line-height:var(--lh-12);font-weight:500;white-space:nowrap}
 .trouble-pill i{width:6px;height:6px;border-radius:var(--r-pill);background:currentColor;flex:none}
@@ -413,7 +400,6 @@ button.trouble-pill:hover{filter:brightness(1.08)}
 .shell.is-offline .usage .bar i{opacity:.45;background:var(--muted)}
 .live-row.is-quiet .live-status{height:24px;padding:0 8px;border-radius:var(--r-pill);background:var(--estimate-bg);color:var(--estimate);font-weight:500}
 .ask-row .status-chip-inline{display:inline-flex;align-items:center;height:20px;padding:0 8px;margin-left:8px;border-radius:var(--r-pill);background:var(--need-bg);color:var(--need);font-size:var(--fs-11);line-height:var(--lh-11);font-weight:500;vertical-align:middle}
-.panel-tabs button#tab-need.has-need span{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 8px;border-radius:var(--r-pill);background:var(--need-bg);color:var(--need);font-weight:600}
 .bar.warn i{background:var(--estimate)}
 .bar.high i{background:var(--need)}
 @media(max-width:1200px){.status-strip{padding-left:max(24px,env(safe-area-inset-left));padding-right:max(24px,env(safe-area-inset-right))}}
@@ -424,14 +410,42 @@ button.trouble-pill:hover{filter:brightness(1.08)}
 </style>
 </head>
 <body><a class="skip-link" href="#main">Skip to content</a><div class="shell">
-<header class="mast"><div><h1>Action center</h1></div><div class="head-right"><div class="conn" id="conn"><i></i><span>Monitor online</span></div><button class="sound chat-status" id="chat-status" title="Chat tracking" aria-label="Chat tracking status"><i class="ri-radar-line"></i></button><button class="sound" id="open-device" hidden aria-label="Open dashboard on iPad or phone" title="Open on iPad or phone"><!-- Remix Icon 4.9.1 qr-code-line --><svg viewBox="0 0 24 24" width="1em" height="1em" fill="currentColor" aria-hidden="true"><path d="M16 17V16H13V13H16V15H18V17H17V19H15V21H13V18H15V17H16ZM21 21H17V19H19V17H21V21ZM3 3H11V11H3V3ZM5 5V9H9V5H5ZM13 3H21V11H13V3ZM15 5V9H19V5H15ZM3 13H11V21H3V13ZM5 15V19H9V15H5ZM18 13H21V15H18V13ZM6 6H8V8H6V6ZM6 16H8V18H6V16ZM16 6H18V8H16V6Z"/></svg></button><button class="sound" id="sound" aria-pressed="false" aria-label="Enable sound" title="Enable sound"><i class="ri-volume-mute-line"></i></button></div></header>
+<div id="messages"></div>
 <div class="status-strip" id="status-strip" role="status" aria-live="polite" hidden></div>
-<main id="main"><div class="action-grid">
+<main id="main">
+<section class="usage-section">
+ <div class="running-head usage-heading"><h2>Usage &amp; limits</h2></div>
+ <div class="section-body hero">
+  <div class="spend">
+   <div><div id="monthly" hidden>Monthly spend<strong></strong></div><button id="edit-cost" disabled aria-haspopup="dialog">Set monthly costs</button></div>
+   <div class="period">
+    <button id="chat-status" aria-haspopup="dialog"><span class="conn" id="conn"><i></i><span>Connecting</span></span></button>
+    <div class="weeks" role="group" aria-label="Quota history"><button id="current-week" aria-pressed="true">This week</button><button id="previous-week" aria-pressed="false">Last week</button></div>
+   </div>
+  </div>
+  <p id="snapshot" role="status" hidden></p>
+  <div class="usage" id="usage"></div>
+  <p id="tip" hidden></p>
+ </div>
+</section>
 <section class="pane need"><div class="section-head"><h2>Needs your action</h2><span class="badge" id="need-count">0</span></div><div class="section-body"><p class="sub">Requests waiting for your decision.</p><div class="batch-bar" id="batch-bar" role="group" aria-label="Approve several requests" hidden></div><div class="need-list" id="need-list"></div></div></section>
-<section class="pane ready"><div class="section-head"><h2>Ready to review</h2><span class="badge" id="ready-count">0</span></div><div class="section-body"><p class="sub">Clears daily at 6:00 AM · Mac time.</p><div class="ready-list" id="ready-list"></div></div></section>
-</div>
-<section class="running"><div class="running-head"><h2>Live activity</h2><span class="pill" id="running-pill">0 tasks · 0 live</span></div><div class="section-body"><p class="sub">Reported activity only. Untracked sources may still be working.</p><div class="running-grid" id="running-list" tabindex="0" role="region" aria-label="Live tasks by agent"></div></div></section>
-<section class="usage-section"><div class="running-head usage-heading"><h2>Usage &amp; limits</h2><button id="edit-cost" disabled aria-haspopup="dialog">Set monthly costs</button></div><p class="sub">Across connected accounts.</p><div class="section-body usage" id="usage"></div></section></main></div>
+<section class="running">
+ <div class="running-head"><h2>Live activity</h2></div>
+ <div class="section-body"><button id="pulse" aria-haspopup="dialog"></button></div>
+</section>
+<section class="pane completed">
+ <div class="section-head"><h2>Completed</h2></div>
+ <div class="section-body"><button id="today" aria-haspopup="dialog" title="Review recent completions"></button><div id="week-bars" role="group" aria-label="Reported completions over seven days"></div></div>
+</section>
+</main></div>
+<dialog id="activity-dialog" class="task-dialog" aria-label="Live tasks">
+ <form method="dialog" class="section-head"><h2>Live activity</h2><button class="minor">Close</button></form>
+ <div class="running-grid" id="running-list" tabindex="0" role="region" aria-label="Live tasks by agent"></div>
+</dialog>
+<div id="connection-actions" hidden><button class="minor" id="open-device" hidden>Pair device</button><button class="minor" id="sound" aria-pressed="false">Enable sound</button></div>
+<dialog id="review-dialog" class="task-dialog" aria-label="Review recent completions">
+<section class="pane ready"><form method="dialog" class="section-head"><h2>Ready to review</h2><span class="badge" id="ready-count">0</span><button class="minor">Close</button></form><p>Clears daily at 6:00 AM · Mac time.</p><div class="ready-list" id="ready-list"></div></section>
+</dialog>
 <dialog id="cost-dialog" class="task-dialog" aria-labelledby="cost-title">
  <form id="cost-form">
   <header><h2 id="cost-title">Monthly costs</h2><button class="minor" type="button" aria-label="Close" id="cost-close">×</button></header>
@@ -473,7 +487,7 @@ function agentName(s){return english(N[s.source]||s.source,'Agent')+(s.taskKind=
 function taskTitle(s,fallback){if(estimatedNotification(s))return 'Estimated · '+(s.status==='needs_action'?'Claude may need input':'Claude reported completion');const raw=String(s.title||s.project||'').trim();if(/^#?\s*Files mentioned by the user:/i.test(raw))return 'Task with attachments';if(raw.includes('不能 scroll')||raw.includes('全英文版本'))return 'Fit the dashboard on one screen';const project=String(s.project||'').trim(),named=project&&!hasCJK(project)?project+' · '+fallback:agentName(s)+' · '+fallback;return english(raw.replace(/^#{1,6}\s+/,''),named)}
 function taskDetail(s,fallback){if(estimatedNotification(s))return 'Notification estimate · Chat or Cowork is not identified. Notifications may be suppressed while viewing a conversation.';return english(s.message,fallback)}
 let noticeTimer;const approvalsInFlight=new Set();
-function notice(message,error=false){let n=$('notice');if(!n){n=el('div','notice');n.id='notice';n.setAttribute('role','status');n.setAttribute('aria-live','polite');const buttons=document.querySelector('.mast .head-right');if(buttons)buttons.before(n);else document.body.appendChild(n)}n.textContent=message;n.className='notice'+(error?' error':'');n.hidden=false;clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>{n.hidden=true},6000)}
+function notice(message,error=false){let n=$('notice');if(!n){n=el('div','notice');n.id='notice';n.setAttribute('role','status');n.setAttribute('aria-live','polite');$('messages').append(n)}n.textContent=message;n.className='notice'+(error?' error':'');n.hidden=false;clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>{n.hidden=true},6000)}
 async function dismiss(id){try{const r=await api('/dismiss',{id});if(!r.ok)throw Error();}catch(_){notice('Could not update the request. Please try again.',true)}poll(true)}
 async function decide(aid,decision){
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),8000);
@@ -699,7 +713,7 @@ function setupBilling(){
    const response=await api('/billing',{provider,subscription},AbortSignal.timeout(8000));
    if(!response.ok)throw Error();
    latest.billing=(await response.json()).billing;
-   renderUsage(latest);
+   renderHistory(latest);
    dialog.close();
    poll(true);
   }catch{error.textContent='Could not save. Check the amount and date, then try again.'}
@@ -745,8 +759,8 @@ function usageBar(d,rec,w,src,name,stale,promoted=false){
  const label=windowLabel(w.label,true),pct=Math.round(w.usedPercent),bar=el('div','bar'),fill=el('i');
  fill.style.width=Math.min(100,Math.max(0,pct))+'%';
  bar.classList.toggle('old',!!stale||d.now-(w.updatedAt??rec.updatedAt)>900000||!!w.resetsAt&&w.resetsAt*1000<=d.now);
- bar.classList.toggle('warn',!promoted&&pct>=80&&pct<95);
- bar.classList.toggle('high',promoted||pct>=95);
+ bar.classList.toggle('warn',!promoted&&pct>=80&&pct<90);
+ bar.classList.toggle('high',promoted||pct>=90);
  for(const [k,v] of [['role','progressbar'],['aria-label',(src==='cursor'?'Cursor: '+label:name+' '+label)+' usage'],['aria-valuemin','0'],['aria-valuemax','100'],['aria-valuenow',String(pct)]])bar.setAttribute(k,v);
  bar.appendChild(fill);
  return bar;
@@ -764,6 +778,10 @@ function multiUsage(d,rec,src,name){
    let reset='No reset time';
    if(!w.resetsAt&&src==='antigravity')continue;
    if(w.resetsAt)reset=cursor||src==='antigravity'?(w.resetsAt*1000<=d.now?'Reset due':'Resets in '+until(w.resetsAt)):claudeReset(w.resetsAt,d.now,stale);
+   if(w.resetsAt){
+    const at=new Date(w.resetsAt*1000).toLocaleString('en-GB',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
+    reset=d.historical?'Reset · '+at:src==='claude'?reset:reset+' · '+at;
+   }
    row.append(el('span','window-reset',reset));
   }
  }
@@ -774,7 +792,7 @@ function providerUsage(d,src,name,open){
  const rec=d.usage?.[src],fresh=usageFreshness(d,src,rec);
  let windows=rec?.windows||[];
  if(src==='antigravity')windows=fresh==='fresh'?windows.filter(w=>!w.resetsAt||w.resetsAt*1000>d.now):[];
- const item=el('div','usage-item '+src),more=windows.length>1;
+ const item=el('div','usage-item '+src),more=windows.length>0;
  const summary=el(more?'button':'div','usage-summary'),lab=el('span','usage-label');
  usageHeading(lab,d,rec,src,name);
  summary.append(lab);
@@ -784,12 +802,12 @@ function providerUsage(d,src,name,open){
   const {window:w,promoted}=usageSelection(src,windows),pct=Math.round(w.usedPercent);
   const label=windowLabel(w.label,true);
   const period=/week|每周/i.test(label)?'wk':/month|每月/i.test(label)?'mo':src==='cursor'?'':/5 hours|5h/i.test(label)?'5h':label;
-  const countdown=w.resetsAt?(w.resetsAt*1000<=d.now?'Reset due':'Resets in '+until(w.resetsAt)):'';
+  const countdown=d.historical?'':w.resetsAt?(w.resetsAt*1000<=d.now?'Reset due':'Resets in '+until(w.resetsAt)):'';
   const hint=[countdown==='Reset due'?'Due':countdown.replace('Resets in ','').split(' ')[0],period].filter(Boolean).join(' · ');
   const bar=usageBar(d,rec,w,src,name,problem,promoted);
   const windowHint=el('span','usage-window',hint);
-  if(promoted){
-   windowHint.textContent=label.replace(/^weekly +/i,'').replace(/ models$/i,'').replace(' · ',' ').replace(/weekly$/i,'wk').replace(/5 hours/i,'5h');
+  if(promoted||pct>=90){
+   if(promoted)windowHint.textContent=label.replace(/^weekly +/i,'').replace(/ models$/i,'').replace(' · ',' ').replace(/weekly$/i,'wk').replace(/5 hours/i,'5h');
    summary.classList.add('critical');
   }else if(src==='antigravity'&&label.includes(' · ')){
    const pool=el('span','usage-pool',label.split(' · ')[0]+' ');
@@ -797,6 +815,14 @@ function providerUsage(d,src,name,open){
   }
   windowHint.title=[label,countdown].filter(Boolean).join(' · ');
   summary.append(windowHint,bar,el('strong','usage-pct',pct+'%'));
+  if(windows.length>1){
+   const glance=el('span','windows');
+   for(const part of windows){
+    const title=windowLabel(part.label,true).replace(/^Weekly Sonnet/i,'Sonnet').replace(/ models$/i,'').replace(' · ',' ').replace(/5 hours/i,'5h');
+    glance.append(el('span',part.usedPercent>=90?'hot':null,title+' '+Math.round(part.usedPercent)+'%'));
+   }
+   summary.append(glance);
+  }
   if(problem)summary.append(el('span','usage-foot',[problem,countdown].filter(Boolean).join(' · ')));
   if(!promoted&&src==='cursor'&&/other/i.test(label))summary.append(el('span','usage-foot',label));
  }else summary.append(el('span','usage-foot',problem||'Usage unavailable'));
@@ -818,7 +844,10 @@ function providerUsage(d,src,name,open){
    details.inert=!expanded;
   }
   toggle(open);
-  summary.onclick=()=>toggle(summary.getAttribute('aria-expanded')!=='true');
+  summary.onclick=()=>{
+   toggle(!item.hasAttribute('data-expanded'));
+   try{localStorage.setItem('limits-'+src,String(item.hasAttribute('data-expanded')))}catch{}
+  };
  }
  return item;
 }
@@ -827,14 +856,18 @@ function renderUsage(d){
  if(edit){
   edit.disabled=false;
   const total=monthlyTotal(d.billing||{});
-  edit.textContent=total?total+' · Edit':'Set monthly costs';
+  $('monthly').hidden=!total;
+  $('monthly').querySelector('strong').textContent=total;
+  edit.textContent=total?'Edit':'Set monthly costs';
   edit.setAttribute('aria-label',total?'Edit monthly costs, total '+total:edit.textContent);
  }
- const box=$('usage'),top=box.scrollTop;
+ const box=$('usage'),top=box.scrollTop,pageTop=box.ownerDocument.body.scrollTop;
  const providers=[['claude','Claude'],['antigravity','Antigravity'],['codex','Codex'],['cursor','Cursor'],['grok','Grok Bot']];
  providers.forEach(([src,name],i)=>{
   const old=box.children[i],button=old?.querySelector('button');
-  const item=providerUsage(d,src,name,old?.hasAttribute('data-expanded')||false);
+  let open=old?.hasAttribute('data-expanded');
+  if(!old)try{open=localStorage.getItem('limits-'+src)==='true'}catch{}
+  const item=providerUsage(d,src,name,!!open);
   if(!old)box.append(item);
   else if(!old.isEqualNode(item)){
    const focused=button&&button===box.ownerDocument.activeElement;
@@ -843,10 +876,11 @@ function renderUsage(d){
   }
  });
  if(top)box.scrollTop=top;
+ if(pageTop)box.ownerDocument.body.scrollTop=pageTop;
 }
-let latest=null,pendingReadySource=null,lastSyncAt=0,offlineReason='',userPickedTab=false;
+let latest=null,pendingReadySource=null,lastSyncAt=0,offlineReason='';
 const pageIndex={need:0,ready:0},panelCache={};
-const compactView=()=>matchMedia('(max-width:1023px)').matches;
+
 function partition(list,budget,cost){const pages=[];let page=[],used=0;for(const item of list){let size=cost(item,page);if(page.length&&used+size>budget){pages.push(page);page=[];used=0;size=cost(item,page)}page.push(item);used+=size}if(page.length)pages.push(page);return pages.length?pages:[[]]}
 function pager(kind,count){const box=$(kind+'-pager');box.replaceChildren();if(count<2)return;const previous=el('button'),next=el('button');previous.innerHTML='<i class="ri-arrow-right-s-line previous-arrow"></i>';next.innerHTML='<i class="ri-arrow-right-s-line"></i>';previous.disabled=pageIndex[kind]===0;next.disabled=pageIndex[kind]===count-1;previous.setAttribute('aria-label','Previous '+kind+' page');next.setAttribute('aria-label','Next '+kind+' page');previous.onclick=()=>{pageIndex[kind]--;render(latest)};next.onclick=()=>{pageIndex[kind]++;render(latest)};const position=el('span',null,(pageIndex[kind]+1)+' / '+count);position.setAttribute('aria-label','Page '+(pageIndex[kind]+1)+' of '+count);box.append(previous,position,next)}
 function renderNeed(list){const box=$('need-list');if(!box.clientHeight)return;const now=latest?.now||Date.now(),signature=JSON.stringify([list.map(s=>[s.id,s.title,s.project,s.message,s.status,s.errorType||'',s.approval?.aid,ago(now-s.updatedAt)]),batchMode,batchSending,pageIndex.need,box.clientWidth,box.clientHeight]);if(panelCache.need===signature)return;const pages=stackedPages('need',list,needRow);pageIndex.need=Math.min(pageIndex.need,pages.length-1);drawNeed(pages[pageIndex.need]);pager('need',pages.length);panelCache.need=signature}
@@ -860,10 +894,87 @@ function renderRun(list,now){
   isQ(s),ago(now-s.updatedAt),Math.floor((now-(s.progress?.startedAt||s.startedAt||now))/60000)
  ])]));
  if(panelCache.run!==signature){drawRun(grouped,now);panelCache.run=signature}
- const quietCount=list.filter(isQ).length,activeCount=list.filter(s=>s.status==='running'&&!isQ(s)).length,unknownCount=list.filter(s=>s.status==='unobserved').length;
- $('running-pill').textContent=quietCount?(activeCount+' active · '+quietCount+' quiet'+(unknownCount?' · '+unknownCount+' unknown':'')):(list.length+(list.length===1?' task':' tasks')+' · '+grouped.length+(grouped.length===1?' agent':' agents'));
+ const active=grouped.filter(g=>g.items.some(s=>s.status==='running'&&!isQ(s)));
+ const pulse=$('pulse');
+ const pulseKey=JSON.stringify(grouped.map(g=>[agentName(g),g.items.map(s=>s.status==='running'&&!isQ(s))]));
+ if(pulse.dataset.key===pulseKey)return;
+ pulse.dataset.key=pulseKey;
+ pulse.classList.toggle('working',active.length>0);
+ pulse.replaceChildren(el('strong',null,active.length===1?'1 agent working':active.length+' agents working'));
+ for(const g of grouped){
+  const n=g.items.filter(s=>s.status==='running'&&!isQ(s)).length;
+  const row=el('span',null,agentName(g)+' · '+(n||'Inactive'));
+  row.prepend(mark(g.source,true));
+  pulse.append(row);
+ }
 }
-function setupView(){const shell=document.querySelector('.shell');shell.dataset.panel='need';const nav=el('nav','panel-tabs');nav.setAttribute('aria-label','Dashboard sections');nav.setAttribute('role','tablist');[['need','Action'],['ready','Review'],['run','Running']].forEach(([kind,label])=>{const b=el('button',null,label);b.setAttribute('role','tab');b.setAttribute('aria-selected',String(kind==='need'));b.id='tab-'+kind;b.appendChild(el('span',null,'0'));b.onclick=()=>{userPickedTab=true;shell.dataset.panel=kind;for(const button of nav.children)button.setAttribute('aria-selected',String(button===b));requestAnimationFrame(()=>{if(latest)render(latest)})};nav.appendChild(b)});$('main').prepend(nav);for(const kind of ['need','ready']){const p=el('div','pager');p.id=kind+'-pager';p.setAttribute('aria-label',kind+' pagination');$(kind+'-list').closest('.pane').querySelector('.section-head').appendChild(p)}let resizeTimer;window.addEventListener('resize',()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{Object.keys(panelCache).forEach(k=>delete panelCache[k]);if(latest)render(latest)},80)});setInterval(()=>{if(offlineReason)renderHealthStrip()},15000)}
+function optimizationTip(d){
+ if(!Object.keys(d.billing||{}).length)return 'Add your monthly costs to see plan upgrade & downgrade suggestions.';
+ const plans=[];
+ for(const [src,name] of [['claude','Claude'],['antigravity','Antigravity'],['codex','Codex'],['cursor','Cursor'],['grok','Grok Bot']]){
+  const rec=d.usage?.[src],bill=d.billing[src];
+  if(!(bill?.cents>0)||usageFreshness(d,src,rec)!=='fresh')continue;
+  const windows=rec.windows.filter(w=>Number.isFinite(w.usedPercent)&&d.now-(w.updatedAt??rec.updatedAt)<=900000&&(!w.resetsAt||w.resetsAt*1000>d.now));
+  if(windows.length)plans.push({src,name,bill,windows,complete:windows.length===rec.windows.length});
+ }
+ for(const plan of plans){
+  const full=plan.windows.find(w=>w.usedPercent>=100&&w.resetsAt*1000-d.now>=3600000);
+  if(!full)continue;
+  const others=plans.filter(p=>p!==plan&&p.complete);
+  const pool=others.find(p=>p.src==='antigravity')?.windows.filter(w=>/^Claude\/GPT/i.test(w.label));
+  const spare=pool?.length&&pool.every(w=>w.usedPercent<50)?'Antigravity’s Claude/GPT pool':
+    others.find(p=>p.windows.every(w=>w.usedPercent<50))?.name;
+  if(spare)return plan.name+' hit 100% early. Try '+spare+' before upgrading.';
+  return plan.name+' hit 100% with '+until(full.resetsAt)+' left. Consider a higher plan if this repeats.';
+ }
+ for(const {name,bill,windows,complete} of plans){
+  if(!complete||!bill.renewal||bill.next)continue;
+  const date=new Date(bill.renewal+'T00:00:00'),left=date-d.now;
+  const peak=Math.max(...windows.map(w=>w.usedPercent));
+  if(peak<=15&&left>0&&left<=7*86400000)
+   return name+' is at '+Math.round(peak)+'% ('+monthlyPrice(bill.cents,bill.currency)+'). Consider downgrading or pausing before '+date.toLocaleDateString('en-US',{month:'short',day:'numeric'})+'.';
+ }
+ return '';
+}
+function renderHistory(d){
+ const past=$('previous-week').getAttribute('aria-pressed')==='true';
+ const snapshot=d.history?.lastWeek;
+ $('snapshot').hidden=!past;
+ $('snapshot').textContent=past?(snapshot?'Quota snapshot · '+snapshot.date+' · Current monthly costs':'No quota snapshot saved last week.'):'';
+ $('usage').hidden=past&&!snapshot;
+ if(past&&snapshot)renderUsage({...snapshot,historical:true,billing:d.billing});
+ else renderUsage(d);
+ const tip=past?'':optimizationTip(d);
+ $('tip').hidden=!tip;
+ $('tip').textContent=tip?'Tip · '+tip:'';
+ const days=d.history?.days||[],chart=$('week-bars');
+ const key=JSON.stringify(days);
+ if(chart.dataset.days===key)return;
+ chart.dataset.days=key;
+ const today=days.at(-1)?.count,prior=days.at(-8)?.count;
+ $('today').replaceChildren(el('strong',null,today==null?'No data':today+' today'));
+ if(prior!=null&&today!=null)$('today').append((today>prior?'+':'')+(today-prior)+' vs last week');
+ const week=days.slice(-7),max=Math.max(1,...week.map(d=>d.count||0));
+ chart.replaceChildren(...week.map(({date,count})=>{
+  const day=el('span'),bar=el('i'),label=new Date(date+'T12:00:00').toLocaleDateString('en-US',{weekday:'short'});
+  day.title=date+' · '+(count==null?'No reading':count+' completed');
+  day.setAttribute('aria-label',day.title);
+  bar.style.height=Math.round(54*count/max)+'px';
+  day.append(count==null?'–':String(count),bar,label);
+  return day;
+ }));
+}
+function setupView(){
+ for(const button of document.querySelectorAll('.weeks button'))button.onclick=()=>{
+  for(const other of button.parentNode.children)other.setAttribute('aria-pressed',String(other===button));
+  if(latest)renderHistory(latest);
+ };
+ $('pulse').onclick=()=>$('activity-dialog').showModal();
+ $('today').onclick=()=>{
+  $('review-dialog').showModal();
+  if(latest)renderReady(latest.readyAll);
+ };
+for(const kind of ['need','ready']){const p=el('div','pager');p.id=kind+'-pager';p.setAttribute('aria-label',kind+' pagination');$(kind+'-list').closest('.pane').querySelector('.section-head').appendChild(p)}let resizeTimer;window.addEventListener('resize',()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{Object.keys(panelCache).forEach(k=>delete panelCache[k]);if(latest)render(latest)},80)});setInterval(()=>{if(offlineReason)renderHealthStrip()},15000)}
 function reviewSessions(d,all){const start=d.reviewWindow?.start;return all.filter(s=>s.status==='done'&&(!Number.isFinite(start)||Number(s.updatedAt)>=start))}
 // Several approval requests at once: each gets a checkbox (checked by default) and one button
 // approves every checked request. Each one is still sent and confirmed separately.
@@ -923,11 +1034,11 @@ function renderHealthStrip(){
  put(strip.querySelector('.strip-age'),lastSyncAt?'· '+ago(now-lastSyncAt):'');
  put(strip.querySelector('.status-meta'),parts.join(' · '));
 }
-function render(d){if(latest?.reviewWindow?.start!==d.reviewWindow?.start)pageIndex.ready=0;latest=d;syncDeviceButton(d);offset=d.now-Date.now();const all=trackedSessions(d),sort=(a,b)=>b.updatedAt-a.updatedAt,need=all.filter(x=>x.status==='needs_action').sort(sort),run=all.filter(x=>x.status==='running').sort(sort),unobserved=all.filter(x=>x.status==='unobserved').sort(sort),ready=reviewSessions(d,all).sort(sort),live=new Set(run.map(x=>x.source)).size,keys=new Set(need.map(x=>x.approval?.aid||x.id)),fresh=need.filter(x=>!/^Dashboard (approval ended|restarted)/.test(x.message||'')&&!seen?.has(x.approval?.aid||x.id));if(fresh.length){chime();if(seen)notice(fresh.length===1?'A task needs your attention.':'New tasks need your attention.');if(compactView()){document.querySelector('.shell').dataset.panel='need';document.querySelectorAll('[role=tab]').forEach(b=>b.setAttribute('aria-selected',String(b.id==='tab-need')));pageIndex.need=0;}if(sound&&typeof Notification!=='undefined'&&Notification.permission==='granted'){try{const n=new Notification('Agent Monitor · Action needed',{body:fresh.length+' request'+(fresh.length===1?'':'s')+' waiting in your Dashboard.',tag:'agent-monitor-approval'});n.onclick=()=>{window.focus();$('tab-need').click();n.close()}}catch(_){}}}else if(!userPickedTab&&compactView()&&!need.length&&(run.length+unobserved.length)>0){document.querySelector('.shell').dataset.panel='run';document.querySelectorAll('[role=tab]').forEach(b=>b.setAttribute('aria-selected',String(b.id==='tab-run')))}seen=keys;document.title=need.length?'('+need.length+') Action needed · Agent Monitor':'Agent Monitor';if(hold)return;$('need-count').textContent=need.length;$('ready-count').textContent=ready.length;[['need',need.length],['ready',ready.length],['run',run.length]].forEach(([k,n])=>$("tab-"+k).lastChild.textContent=n);$('tab-need').classList.toggle('has-need',need.length>0);d.needAll=need;d.readyAll=ready;syncApprovalDialog(need);batchMode=batchSending||batchApprovals(need).length>=2;renderUsage(d);renderBatch(need);renderNeed(need);renderReady(ready);renderRun([...run,...unobserved],d.now);const quietCount=run.filter(x=>Number.isFinite(x.updatedAt)&&d.now-x.updatedAt>600000).length;$('running-pill').textContent=quietCount?(run.length-quietCount)+' active · '+quietCount+' quiet'+(unobserved.length?' · '+unobserved.length+' unknown':''):unobserved.length?run.length+' running · '+unobserved.length+' unknown':$('running-pill').textContent;$('tab-run').lastChild.textContent=run.length+unobserved.length;renderChatHealth(d.chatTracking);renderHealthStrip()}
+function render(d){if(latest?.reviewWindow?.start!==d.reviewWindow?.start)pageIndex.ready=0;latest=d;syncDeviceButton(d);offset=d.now-Date.now();const all=trackedSessions(d),sort=(a,b)=>b.updatedAt-a.updatedAt,need=all.filter(x=>x.status==='needs_action').sort(sort),run=all.filter(x=>x.status==='running').sort(sort),unobserved=all.filter(x=>x.status==='unobserved').sort(sort),ready=reviewSessions(d,all).sort(sort),live=new Set(run.map(x=>x.source)).size,keys=new Set(need.map(x=>x.approval?.aid||x.id)),fresh=need.filter(x=>!/^Dashboard (approval ended|restarted)/.test(x.message||'')&&!seen?.has(x.approval?.aid||x.id));if(fresh.length){chime();if(seen)notice(fresh.length===1?'A task needs your attention.':'New tasks need your attention.');pageIndex.need=0;if(sound&&typeof Notification!=='undefined'&&Notification.permission==='granted'){try{const n=new Notification('Agent Monitor · Action needed',{body:fresh.length+' request'+(fresh.length===1?'':'s')+' waiting in your Dashboard.',tag:'agent-monitor-approval'});n.onclick=()=>{window.focus();$('need-list').scrollIntoView();n.close()}}catch(_){}}}seen=keys;document.title=need.length?'('+need.length+') Action needed · Agent Monitor':'Agent Monitor';if(hold)return;$('need-count').textContent=need.length;$('ready-count').textContent=ready.length;d.needAll=need;d.readyAll=ready;syncApprovalDialog(need);batchMode=batchSending||batchApprovals(need).length>=2;renderHistory(d);renderBatch(need);renderNeed(need);renderReady(ready);renderRun([...run,...unobserved],d.now);renderChatHealth(d.chatTracking);renderHealthStrip()}
 function syncApprovalDialog(need){const d=document.querySelector('.approval-dialog[open]');if(!d||!d.dataset.aid||approvalsInFlight.has(d.dataset.aid)||need.some(s=>s.approval?.aid===d.dataset.aid))return;d.querySelectorAll('[data-decision]').forEach(b=>b.disabled=true);const f=d.querySelector('.approval-result');if(f){f.textContent='This request is no longer waiting. It was answered in the agent app or expired.';f.style.color='var(--need)'}}
 function renderChatHealth(){const button=$('chat-status');button.dataset.state='untracked';button.title=button.ariaLabel='Connections · Claude Chat and Cowork are untracked'}
 setupBilling();
-$('chat-status').onclick=()=>{const health=latest?.chatTracking,status=health?.status||'unavailable';document.querySelector('.chat-settings')?.remove();const d=el('dialog','task-dialog chat-settings'),head=el('header',null,'Connections'),close=el('button','minor');close.innerHTML='<i class="ri-close-line"></i>';close.ariaLabel='Close connections';close.onclick=()=>d.close();head.append(close);d.append(head,el('h2',null,'Activity sources'),el('p',null,'Configured means the hook is present in the app config. A report time is the only evidence that events actually arrive. Claude Code reports through hooks. Claude Chat and Cowork are untracked: no data does not mean no tasks. A notification is an estimate, not a confirmed task state; viewing a conversation may suppress notifications.'));const table=el('table','connection-table');table.setAttribute('aria-label','Connection status');for(const [name,value] of connectionRows(latest||{},typeof Notification==='undefined'?'unsupported':Notification.permission,sound)){const row=el('tr');row.append(el('th',null,name),el('td',null,value));table.append(row)}d.append(table,el('p',null,'Dashboard approval is available for Codex and Claude Code hook requests. Ordinary chat permissions must be handled in the original app.'));const usageHelp=el('p',null,'Claude usage refreshes every 5 minutes using the Claude Code login on this Mac. To connect, run claude auth login --claudeai in Terminal and sign in to the same Claude account. Accessibility is not needed for usage.');d.append(usageHelp);const refresh=el('button','action','Refresh Claude usage');refresh.onclick=async()=>{refresh.disabled=true;refresh.textContent='Refreshing…';try{const response=await api('/usage/claude/refresh',{});const result=await response.json();await poll(true);const message=result.ok?'Claude usage updated.':result.status==='too_soon'?'Claude usage was checked recently. Try again in '+result.retryAfterSec+'s.':result.status==='disabled'?'Claude usage is turned off on this Mac.':usageProblem({usageStatus:{claude:result.status}},'claude')||'Could not refresh Claude usage.';usageHelp.textContent=message;notice(message,!result.ok)}catch{usageHelp.textContent='Could not reach the monitor.'}finally{refresh.disabled=false;refresh.textContent='Refresh Claude usage'}};d.append(refresh);document.body.append(d);d.addEventListener('close',()=>d.remove());d.showModal()};
+$('chat-status').onclick=()=>{const health=latest?.chatTracking,status=health?.status||'unavailable';document.querySelector('.chat-settings')?.remove();const d=el('dialog','task-dialog chat-settings'),head=el('header',null,'Connections'),close=el('button','minor');close.innerHTML='<i class="ri-close-line"></i>';close.ariaLabel='Close connections';close.onclick=()=>d.close();head.append(close);d.append(head,el('h2',null,'Activity sources'),el('p',null,'Configured means the hook is present in the app config. A report time is the only evidence that events actually arrive. Claude Code reports through hooks. Claude Chat and Cowork are untracked: no data does not mean no tasks. A notification is an estimate, not a confirmed task state; viewing a conversation may suppress notifications.'));const table=el('table','connection-table');table.setAttribute('aria-label','Connection status');for(const [name,value] of connectionRows(latest||{},typeof Notification==='undefined'?'unsupported':Notification.permission,sound)){const row=el('tr');row.append(el('th',null,name),el('td',null,value));table.append(row)}d.append(table,el('p',null,'Dashboard approval is available for Codex and Claude Code hook requests. Ordinary chat permissions must be handled in the original app.'));const usageHelp=el('p',null,'Claude usage refreshes every 5 minutes using the Claude Code login on this Mac. To connect, run claude auth login --claudeai in Terminal and sign in to the same Claude account. Accessibility is not needed for usage.');d.append(usageHelp);const refresh=el('button','action','Refresh Claude usage');refresh.onclick=async()=>{refresh.disabled=true;refresh.textContent='Refreshing…';try{const response=await api('/usage/claude/refresh',{});const result=await response.json();await poll(true);const message=result.ok?'Claude usage updated.':result.status==='too_soon'?'Claude usage was checked recently. Try again in '+result.retryAfterSec+'s.':result.status==='disabled'?'Claude usage is turned off on this Mac.':usageProblem({usageStatus:{claude:result.status}},'claude')||'Could not refresh Claude usage.';usageHelp.textContent=message;notice(message,!result.ok)}catch{usageHelp.textContent='Could not reach the monitor.'}finally{refresh.disabled=false;refresh.textContent='Refresh Claude usage'}};const controls=$('connection-actions');controls.hidden=false;d.append(refresh,controls);document.body.append(d);d.addEventListener('close',()=>{controls.hidden=true;document.body.append(controls);d.remove()});d.showModal()};
 // "Open on iPad or phone": only on this Mac's own dashboard. The QR code carries the key, so
 // it is built here from the key this page already has; the server only lists LAN addresses.
 // It stays covered until "Show code", and closing the dialog removes it.
@@ -960,5 +1071,5 @@ function poll(afterAction=false){
  })();
  return pollInFlight;
 }
-$('sound').onclick=async()=>{if(!audio)audio=new(window.AudioContext||window.webkitAudioContext)();audio.resume();sound=!sound;$('sound').classList.toggle('on',sound);$('sound').setAttribute('aria-pressed',String(sound));$('sound').setAttribute('aria-label',sound?'Mute sound':'Enable sound');$('sound').title=sound?'Mute sound':'Enable sound';$('sound').innerHTML='<i class="ri-volume-'+(sound?'up':'mute')+'-line"></i>';if(sound){chime();if(typeof Notification!=='undefined'&&isSecureContext){let permission=Notification.permission;if(permission==='default')permission=await Notification.requestPermission();notice(permission==='granted'?'Sound and browser notifications enabled.':'Sound enabled. Browser notifications are blocked.')}else notice('Sound enabled. Keep this Dashboard open for alerts.')}};setInterval(updateCountdowns,1000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll()});setupView();poll();setInterval(poll,1500)})();
+$('sound').onclick=async()=>{if(!audio)audio=new(window.AudioContext||window.webkitAudioContext)();audio.resume();sound=!sound;$('sound').classList.toggle('on',sound);$('sound').setAttribute('aria-pressed',String(sound));$('sound').setAttribute('aria-label',sound?'Mute sound':'Enable sound');$('sound').title=sound?'Mute sound':'Enable sound';$('sound').textContent=sound?'Mute sound':'Enable sound';if(sound){chime();if(typeof Notification!=='undefined'&&isSecureContext){let permission=Notification.permission;if(permission==='default')permission=await Notification.requestPermission();notice(permission==='granted'?'Sound and browser notifications enabled.':'Sound enabled. Browser notifications are blocked.')}else notice('Sound enabled. Keep this Dashboard open for alerts.')}};setInterval(updateCountdowns,1000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll()});setupView();poll();setInterval(poll,1500)})();
 </script></body></html>

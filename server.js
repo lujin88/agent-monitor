@@ -66,7 +66,7 @@ function cleanTempFiles(dir) {
   let names;
   try { names = fs.readdirSync(dir); } catch (_) { return; }
   for (const name of names) {
-    if (!/^(state|usage|reports|billing)\.json\.\d+\.tmp$/.test(name)) continue;
+    if (!/^(state|usage|reports|billing|history)\.json\.\d+\.tmp$/.test(name)) continue;
     try { fs.unlinkSync(path.join(dir, name)); } catch (_) {}
   }
 }
@@ -317,6 +317,47 @@ const CODEX_BIN = process.env.CODEX_BIN || (fs.existsSync(BUNDLED_CODEX_BIN) ? B
 const CODEX_POLL_MS = 5 * 60 * 1000;
 let codexBusy = false;
 let stopCodex = null; // ends the running app-server poll (used on shutdown)
+
+// Calendar days belong to the monitor Mac, including when a paired device is abroad.
+const HISTORY_FILE = path.join(__dirname, 'history.json');
+const history = recordMap(loadJson(HISTORY_FILE, data => isRecord(data) &&
+  Object.values(data).every(day => isRecord(day) && Number.isSafeInteger(day.completed) && day.completed >= 0)));
+function dayKey(now, offset = 0) {
+  const d = new Date(now);
+  d.setDate(d.getDate() + offset);
+  return [d.getFullYear(), String(d.getMonth()+1).padStart(2,'0'), String(d.getDate()).padStart(2,'0')].join('-');
+}
+function recordHistory(now, completed = false) {
+  const key = dayKey(now), cutoff = dayKey(now, -13);
+  for (const date of Object.keys(history)) if (date < cutoff) delete history[date];
+  const day = history[key] ??= { completed: 0 };
+  if (completed) day.completed++;
+  else {
+    // Save a coherent reading, never fill missing accounts from a different day.
+    const snapshot = {};
+    for (const [src, rec] of Object.entries(currentUsage(now))) {
+      if (usageStatus[src] && usageStatus[src] !== 'ok') continue;
+      const windows = rec.windows?.filter(w => now - (w.updatedAt ?? rec.updatedAt) <= 900000 &&
+        (!w.resetsAt || w.resetsAt * 1000 > now));
+      if (windows?.length && now - rec.updatedAt <= 900000)
+        snapshot[src] = {updatedAt: rec.updatedAt, windows};
+    }
+    if (Object.keys(snapshot).length) day.snapshot = {now, usage: snapshot};
+  }
+  writeJson(HISTORY_FILE, JSON.stringify(history));
+}
+function dashboardHistory(now) {
+  const days = Array.from({length: 8}, (_, i) => {
+    const date = dayKey(now, i - 7);
+    return {date, count: history[date]?.completed ?? null};
+  });
+  const monday = -((new Date(now).getDay() + 6) % 7);
+  for (let i = 1; i <= 7; i++) {
+    const date = dayKey(now, monday - i);
+    if (history[date]?.snapshot) return {days, lastWeek: {date, ...history[date].snapshot}};
+  }
+  return {days, lastWeek: null};
+}
 
 // Read just quota buckets from the CLI. Never store the command response or account data.
 function antigravityWindows(result, now) {
@@ -730,6 +771,8 @@ function applyEvent(e) {
   if (status === 'done') rec.completionReason = clip(e.reason || 'hook', 40);
   if (status === 'needs_action' && !rec.errorType && prev && prev.approval) rec.approval = prev.approval;
   sessions[id] = rec;
+  if (status === 'done' && prev?.status !== 'done' && !['SessionEnd','Interrupt','StopFailure'].includes(e.event) &&
+      rec.stateSource !== 'macos-notification') recordHistory(now, true);
   if (status === 'needs_action' && prev?.status !== 'needs_action') notifyAttention(source, false);
   save();
   return id;
@@ -787,7 +830,7 @@ async function handleRequest(req, res) {
     if (!closing) prune();
     const now = Date.now();
     const window = reviewWindow(now);
-    return send(res, 200, { now, waitSec: WAIT_SEC, local: isLoopback(req), sessions: publicSessions(window), billing, usage: currentUsage(now), usageStatus, chatTracking, notificationStatus,
+    return send(res, 200, { now, waitSec: WAIT_SEC, local: isLoopback(req), sessions: publicSessions(window), billing, history: dashboardHistory(now), usage: currentUsage(now), usageStatus, chatTracking, notificationStatus,
       reports, hookConfig, notificationReader: notificationReaderStatus(), grokActivity, reviewWindow: window, saveError: saveError() });
   }
 
@@ -1048,6 +1091,9 @@ after(scheduledClaude, 2000);
 every(scheduledClaude, 5 * 60 * 1000);
 
 after(pollAntigravity, 3000);
+recordHistory(Date.now());
+after(() => recordHistory(Date.now()), 15000);
+every(() => recordHistory(Date.now()), 5 * 60 * 1000);
 every(pollAntigravity, 5 * 60 * 1000);
 after(pollCodex, 1500);
 every(pollCodex, CODEX_POLL_MS);

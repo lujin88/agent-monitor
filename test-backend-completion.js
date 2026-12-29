@@ -352,6 +352,24 @@ async function checkRefreshServer() {
   assert.equal((await stop(s)).code, 0);
 }
 
+async function checkHistory() {
+  const s = await startServer('history');
+  const read = async box => (await call(box,'GET','/state')).json.history;
+  assert.equal((await read(s)).lastWeek,null);
+  const report = status => call(s,'POST','/event',{source:'codex',session:'repeat',status,title:'Private task'});
+  for (const status of ['running','done','done','running','done']) await report(status);
+  assert.equal((await read(s)).days.at(-1).count,2);
+  await stop(s);
+  const file = path.join(s.dir,'history.json');
+  assert.equal(fs.statSync(file).mode & 0o077,0);
+  assert(!fs.readFileSync(file,'utf8').includes('Private task'));
+  const restored = await startServer('history-reload',{},box=>{
+    fs.copyFileSync(file,path.join(box.dir,'history.json'));
+  });
+  assert.equal((await read(restored)).days.at(-1).count,2);
+  await stop(restored);
+}
+
 async function checkBilling() {
   const s = await startServer('billing');
   const state = async () => (await call(s,'GET','/state')).json.billing;
@@ -380,6 +398,7 @@ async function checkBilling() {
 
 (async () => {
   try {
+    await checkHistory();
     await checkBilling();
     checkHook();
     await checkGate();

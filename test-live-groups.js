@@ -2,7 +2,7 @@ const assert=require('assert'),fs=require('fs'),vm=require('vm');
 const {JSDOM}=(()=>{for(const p of [process.env.JSDOM_PATH,'jsdom'])if(p)try{return require(p)}catch(_){}throw Error('jsdom not found: npm install jsdom, or set JSDOM_PATH')})();
 const html=fs.readFileSync(process.argv[2]||__dirname+'/index.html','utf8');
 for(const m of html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g))new vm.Script(m[1]);
-const dom=new JSDOM('<div id="running-list"></div><div id="running-pill"></div>'),w=dom.window;
+const dom=new JSDOM('<div id="running-list"></div><div id="pulse"></div>'),w=dom.window;
 const box=w.document.getElementById('running-list');Object.defineProperties(box,{clientHeight:{value:216,configurable:true},clientWidth:{value:1200,configurable:true}});
 w.HTMLElement.prototype.getBoundingClientRect=function(){return {height:this.classList.contains('live-group-head')?44:this.classList.contains('live-row')?60:0}};
 const c={document:w.document,Map,JSON,Math,Date,console,groups:a=>Object.values(a.reduce((o,s)=>{(o[s.source]??={source:s.source,items:[]}).items.push(s);return o},{})),agentName:s=>s.source,taskTitle:s=>s.title,english:(s,f)=>s||f,ago:n=>Math.floor(n/60000)+'m ago',panelCache:{},$:id=>w.document.getElementById(id)};
@@ -81,12 +81,12 @@ for(const width of [1760,1440,1200,1120,800,350]){
 // Keep the interactive lists inside their respective panels and the rail independent.
 const dashboard=new JSDOM(html).window.document;
 const main=dashboard.querySelector('.shell > main');
-assert(main.querySelector(':scope > .running #running-list'));
-assert(main.querySelector(':scope > .action-grid > .need #need-list'));
-assert(main.querySelector(':scope > .action-grid > .ready #ready-list'));
+assert(dashboard.querySelector('#activity-dialog #running-list'));
+assert(main.querySelector(':scope > .need #need-list'));
+assert(dashboard.querySelector('#review-dialog .ready #ready-list'));
 assert(main.querySelector(':scope > .usage-section #usage'));
 assert.equal(dashboard.querySelector('.shell > .rule'),null);
-for(const selector of ['.running','.need','.ready','.usage-section']){
+for(const selector of ['.running','.need','.completed','.usage-section']){
  const section=main.querySelector(selector);
  const heading=section.querySelector(':scope > :is(.section-head,.running-head)');
  assert.equal(section.querySelectorAll(':scope > .section-body').length,1);
@@ -94,7 +94,7 @@ for(const selector of ['.running','.need','.ready','.usage-section']){
  assert.equal(section.querySelectorAll('h2').length,1);
  assert(heading.contains(section.querySelector('h2')),'Title outside '+selector);
  assert(heading.compareDocumentPosition(body)&dashboard.defaultView.Node.DOCUMENT_POSITION_FOLLOWING);
- if(selector!=='.usage-section')assert(heading.querySelector('.pill,.badge'));
+ if(selector==='.need')assert(heading.querySelector('.badge'));
 }
 
 // Model WebKit clearing the scroll offset while the old rows are detached.

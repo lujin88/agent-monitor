@@ -78,7 +78,7 @@ const confirmed = async () => ({ ok: true, status: 200, json: async () => ({ ok:
   const msg = p2.w.document.getElementById('notice').textContent;
   assert.equal(p2.decides.length, 3);
   assert(msg.includes('1 approved') && msg.includes('1 expired') && msg.includes('1 unconfirmed') && msg.endsWith('Check the app.'), msg);
-  assert(p2.w.document.querySelector('.mast #notice'), 'the toast sits in the header, in the page flow');
+  assert(p2.w.document.querySelector('#messages #notice'), 'the toast sits in the header, in the page flow');
   assert(!/position:(fixed|absolute)/.test(html.match(/^\.notice\{.*$/m)[0]), 'the toast never floats over the page');
   assert(p2.w.document.getElementById('notice').className.includes('error'));
   p2.w.close();

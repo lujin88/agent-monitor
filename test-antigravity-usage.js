@@ -22,7 +22,7 @@ vm.runInContext(html.slice(html.indexOf('function windowLabel('),html.indexOf('\
 for(const [elapsed,count] of [[0,2],[62000,1],[901000,0]]){
  ctx.renderUsage({now:now+elapsed,usage:{antigravity:ctx.reading}});
  assert.equal(doc.querySelectorAll('.antigravity .usage-summary .bar').length,Math.min(1,count));
- assert.equal(doc.querySelectorAll('.antigravity .usage-details .bar').length,count>1?count:0);
+ assert.equal(doc.querySelectorAll('.antigravity .usage-details .bar').length,count);
  if(count===2){
   assert.equal(doc.querySelector('.antigravity .usage-pct').textContent,'100%');
   assert.equal(doc.querySelector('.antigravity .usage-window').textContent,'Claude/GPT 5h');
