@@ -77,7 +77,9 @@ const confirmed = async () => ({ ok: true, status: 200, json: async () => ({ ok:
   p2.w.document.querySelector('#batch-bar button').click(); await tick(30);
   const msg = p2.w.document.getElementById('notice').textContent;
   assert.equal(p2.decides.length, 3);
-  assert(msg.includes('1 approved') && msg.includes('1 expired') && msg.includes('1 sent without confirmation'), msg);
+  assert(msg.includes('1 approved') && msg.includes('1 expired') && msg.includes('1 unconfirmed') && msg.endsWith('Check the app.'), msg);
+  assert(p2.w.document.querySelector('.mast #notice'), 'the toast sits in the header, in the page flow');
+  assert(!/position:(fixed|absolute)/.test(html.match(/^\.notice\{.*$/m)[0]), 'the toast never floats over the page');
   assert(p2.w.document.getElementById('notice').className.includes('error'));
   p2.w.close();
 

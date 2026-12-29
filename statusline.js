@@ -9,14 +9,7 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 
-// The token goes to this address, so only this Mac is accepted; anything else uses the default.
-function localMonitorUrl(value) {
-  try {
-    const u = new URL(value);
-    if (u.protocol === 'http:' && ['127.0.0.1', 'localhost', '[::1]'].includes(u.hostname)) return u;
-  } catch (_) {}
-  return new URL('http://127.0.0.1:7777');
-}
+const { localMonitorUrl } = require('./monitor-url');
 const SERVER = localMonitorUrl(process.env.MONITOR_URL || 'http://127.0.0.1:7777');
 let TOKEN = '';
 try { TOKEN = fs.readFileSync(path.join(__dirname, 'token.txt'), 'utf8').trim(); } catch (_) {}
@@ -40,7 +33,7 @@ function run() {
   const rl = p.rate_limits || {};
   const wins = [];
   const parts = [(p.model && (p.model.display_name || p.model.id)) || 'Claude'];
-  for (const [key, label, short] of [['five_hour', '5 小时', '5h'], ['seven_day', '每周', '7d']]) {
+  for (const [key, label, short] of [['five_hour', '5 hours', '5h'], ['seven_day', 'Weekly', '7d']]) {
     const w = rl[key];
     if (w && typeof w.used_percentage === 'number') {
       wins.push({ label, usedPercent: w.used_percentage, resetsAt: toEpochSeconds(w.resets_at) });

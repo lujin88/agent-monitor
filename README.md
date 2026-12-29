@@ -39,7 +39,11 @@ node server.js
 </dict>
 ```
 
-（plist 里已经有 `EnvironmentVariables` 的话，只在里面加 `MONITOR_HOST` 这一对。）改完要重新加载，光 `launchctl kickstart -k` 不会重新读 plist：
+（plist 里已经有 `EnvironmentVariables` 的话，只在里面加 `MONITOR_HOST` 这一对。）
+
+**macOS 通知和声音**：默认关闭，重装或重新生成 LaunchAgent 也不会响。只有明确设了 `MONITOR_NOTIFICATIONS=on` 才会弹通知并带 Glass 声音，写法同上。看板页面里自己的声音按钮不受影响。
+
+改完要重新加载，光 `launchctl kickstart -k` 不会重新读 plist：
 
 ```sh
 launchctl bootout gui/$(id -u)/<你的 LaunchAgent label>
@@ -77,8 +81,20 @@ node ~/agent-monitor/setup-claude.js
     "PostToolUse": [
       { "matcher": "*", "hooks": [{ "type": "command", "command": "node ~/agent-monitor/notify.js claude resume" }] }
     ],
+    "PostToolUseFailure": [
+      { "matcher": "*", "hooks": [{ "type": "command", "command": "node ~/agent-monitor/notify.js claude resume" }] }
+    ],
     "Stop": [
       { "hooks": [{ "type": "command", "command": "node ~/agent-monitor/notify.js claude done" }] }
+    ],
+    "StopFailure": [
+      { "hooks": [{ "type": "command", "command": "node ~/agent-monitor/notify.js claude needs_action" }] }
+    ],
+    "Interrupt": [
+      { "hooks": [{ "type": "command", "command": "node ~/agent-monitor/notify.js claude done" }] }
+    ],
+    "SessionEnd": [
+      { "hooks": [{ "type": "command", "command": "node ~/agent-monitor/notify.js claude done", "timeout": 3 }] }
     ]
   }
 }
@@ -227,7 +243,7 @@ Claude Code 和 Codex 在要弹批准窗口时，会先问 `approve.js`。Needs 
 
 ## 7. 套餐用量百分比（看板底部 Usage & limits）
 
-看板底部显示 Codex、Claude、Cursor 的「已用」百分比（不是剩余）。Codex/Claude 优先显示每周窗口；Cursor 显示月度额度池，**Cursor models 达到 98% 后改为显示 Other models**（脚注会写 “Other models ·”）。超过 15 分钟未刷新或刷新失败时显示 **Cached · X 前**，不冒充实时数据。
+看板底部显示 Codex、Claude、Cursor 的「已用」百分比（不是剩余）。Codex 优先显示每周窗口；Claude 每个窗口一行（5 小时、每周、每周 Fable，账号有 Opus/Sonnet 限额时也会列出）；Cursor 显示月度额度池，**Cursor models 达到 98% 后改为显示 Other models**（脚注会写 “Other models ·”）。超过 15 分钟未刷新或刷新失败时显示 **Cached · X 前**，不冒充实时数据。
 
 **Claude（当前实现）**：服务每 5 分钟用本机 Claude Code 的登录读取账号用量（`claude-usage.js`，只发往固定的 api.anthropic.com，不打印、不保存凭据）。这是账号级用量，普通 Chat/Cowork 的消耗也计入，但不代表能看到 Chat/Cowork 的任务状态。下面的状态栏方式仍可作为补充：
 
@@ -240,7 +256,8 @@ Claude Code 和 Codex 在要弹批准窗口时，会先问 `approve.js`。Needs 
 ```
 
 - 这会**替换**你现在的 Claude Code 状态栏。如果你已经有自定义的，先告诉我，我帮你合并。
-- 只有你在 Claude Code 里完成一轮对话时才会刷新，所以数字是“上次对话结束时”的，卡片上会写“更新于 X 分钟前”。
+- 它只是备用来源：状态栏会重复发送那个会话最后一次回复时的数字，闲置的会话可能还带着已经过去的重置时间。所以账号读取正常时忽略它，只有某个窗口的重置时间已过、它带来新窗口时才更新那一行；读取失败时，也只接受更新的重置时间或更高的用量。
+- 看板上 Claude 的重置时间写成时刻（24 小时制，按打开看板那台设备的时区），例如 `Resets 13:00 · 1h 43m`；时间已过、还没读到新数据时写 `Reset 13:00 · updating`。
 - 这个百分比是账号级别的，不只是这台 Mac。
 - 有用户在 GitHub 上反馈过个别版本的状态栏里 `rate_limits` 消失了。如果一直显示“还没收到用量”，先升级 Claude Code。
 
@@ -291,10 +308,11 @@ iPad 上出现带命令的红色卡片，点 Review & approve，再单击 Approv
 
 ```bash
 cd ~/agent-monitor
-for t in test-*.js; do node "$t" || echo "FAILED: $t"; done
+npm install   # 仅安装开发测试依赖 jsdom；服务本身仍零依赖
+npm test
 ```
 
-其中界面测试需要 jsdom（`npm install jsdom`，或用 `JSDOM_PATH=/路径/node_modules/jsdom` 指定）。
+单个测试也可以直接运行：`node test-<名字>.js`（如需指定已有 jsdom，可设 `JSDOM_PATH=/路径/node_modules/jsdom`）。
 
 ## 其他 App
 
@@ -310,7 +328,7 @@ POST http://localhost:7777/event      请求头 x-key: <密钥>
 - 密钥能批准命令，保管好。它保存在 `token.txt`（权限 600，16 字节随机数的十六进制），想换就删掉这个文件再重启服务，浏览器需要用新密钥重新打开一次。
 - 局域网这条路（`MONITOR_HOST=0.0.0.0`）是 http，没有加密。同一个 Wi-Fi 里能抓包的人可以看到密钥和审批内容。只在家里或可信 Wi-Fi 下打开；在咖啡馆、酒店这类公共网络，去掉这个设置。
 - Mac 休眠时服务会停，iPad 上会显示「连不上 Mac」，批准也会自动退回 Mac。
-- 「运行中」的任务如果被你手动打断，Claude Code 不会发 Stop；30 分钟没有活动后显示 **Status unknown**（不会当作完成），点 Dismiss 即可移除记录。
+- Claude Code 手动打断由 `Interrupt` hook 上报为已完成；遇到 API 报错或限额由 `StopFailure` hook 上报，任务会出现在 **Needs your action**，标明 Rate limit、API error 等原因，继续任务后自动消失。没有触发任何结束事件的任务，30 分钟没有活动后显示 **Status unknown**（不会当作完成），点 Dismiss 即可移除记录。
 - 任务太多时，各区按实际高度分页（区块标题右侧的翻页按钮），同一 App 的任务始终在同一张卡片里，不截断文字。
 - Claude Code 和 Codex 的 `PermissionRequest` 是在弹窗前触发还是和弹窗并行，我没有在真机上确认。你第一次测时留意一下：Mac 上有没有同时弹出批准窗口。
 

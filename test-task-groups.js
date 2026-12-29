@@ -26,7 +26,7 @@ vm.createContext(c);
 const load = name => { const a = html.indexOf('function ' + name + '('); assert(a >= 0, 'Missing ' + name); let b = html.indexOf('\nfunction ', a + 1); if (b < 0) b = html.length; vm.runInContext(html.slice(a, b), c); };
 // completionVia is loaded together with drawNeed by the extractor.
 ['english', 'agentName', 'taskTitle', 'taskDetail', 'estimatedNotification', 'updateCountdowns', 'partition', 'sourceRank', 'orderedGroups', 'taskGroup', 'openAgentApp',
-  'needRow', 'drawNeed', 'readyRow', 'drawReady', 'drawStacked', 'stackedPages', 'renderNeed', 'renderReady'].forEach(load);
+  'stoppedByError', 'needRow', 'drawNeed', 'readyRow', 'drawReady', 'drawStacked', 'stackedPages', 'renderNeed', 'renderReady'].forEach(load);
 
 const now = Date.now(), at = i => now - i * 60000;
 const need = [

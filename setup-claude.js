@@ -9,7 +9,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
-const dir = __dirname;
+const dir = process.env.MONITOR_DIR ? path.resolve(process.env.MONITOR_DIR) : __dirname;
 const settingsPath = path.join(os.homedir(), '.claude', 'settings.json');
 
 let settings = {};
@@ -42,7 +42,10 @@ const wanted = {
   PermissionRequest: [{ hooks: [{ type: 'command', command: node('approve.js', 'claude'), timeout: 90 }] }],
   Notification: [{ hooks: [{ type: 'command', command: node('notify.js', 'claude needs_action') }] }],
   PostToolUse: [{ matcher: '*', hooks: [{ type: 'command', command: node('notify.js', 'claude resume') }] }],
+  PostToolUseFailure: [{ matcher: '*', hooks: [{ type: 'command', command: node('notify.js', 'claude resume') }] }],
   Stop: [{ hooks: [{ type: 'command', command: node('notify.js', 'claude done') }] }],
+  StopFailure: [{ hooks: [{ type: 'command', command: node('notify.js', 'claude needs_action') }] }],
+  Interrupt: [{ hooks: [{ type: 'command', command: node('notify.js', 'claude done') }] }],
   SessionEnd: [{ hooks: [{ type: 'command', command: node('notify.js', 'claude done'), timeout: 3 }] }],
 };
 

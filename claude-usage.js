@@ -6,7 +6,9 @@ const ENDPOINT='https://api.anthropic.com/api/oauth/usage';
 const failure=status=>Object.assign(new Error('Claude usage unavailable'),{status});
 function credentialToken(data,now=Date.now()) {
  const c=data?.claudeAiOauth;
- if(!c||typeof c.accessToken!=='string'||!c.accessToken|| (Number.isFinite(c.expiresAt)&&c.expiresAt<=now))throw failure('auth_required');
+ if(!c||typeof c.accessToken!=='string'||!c.accessToken)throw failure('auth_required');
+ // The login exists but its token ran out; Claude Code renews it the next time it runs.
+ if(Number.isFinite(c.expiresAt)&&c.expiresAt<=now)throw failure('token_expired');
  return c.accessToken;
 }
 async function readCredentials(){
@@ -34,11 +36,19 @@ function requestUsage(url,options){
   // Redirects are deliberately not followed: credentials stay on the fixed origin.
  });
 }
+// Per-model weekly limits come as `limits` entries, or as their own key; a limit the account
+// does not have is null or absent and is left out.
 function claudeWindows(data){
- return [['five_hour','5 hours'],['seven_day','Weekly']].flatMap(([key,label])=>{
-  const w=data?.[key];if(typeof w?.utilization!=='number'||!Number.isFinite(w.utilization)||w.utilization<0||w.utilization>100)return [];
+ const scoped=(Array.isArray(data?.limits)?data.limits:[]).filter(l=>l?.kind==='weekly_scoped'&&typeof l.scope?.model?.display_name==='string'&&l.scope.model.display_name.trim())
+  .map(l=>['Weekly '+l.scope.model.display_name.trim(),{utilization:l.percent,resets_at:l.resets_at}]);
+ const all=[['5 hours',data?.five_hour],['Weekly',data?.seven_day],['Weekly Opus',data?.seven_day_opus],['Weekly Sonnet',data?.seven_day_sonnet],...scoped];
+ const seen=new Set();
+ return all.flatMap(([label,w])=>{
+  if(seen.has(label))return [];
+  if(typeof w?.utilization!=='number'||!Number.isFinite(w.utilization)||w.utilization<0)return [];
   const parsed=typeof w.resets_at==='string'?Date.parse(w.resets_at)/1000:typeof w.resets_at==='number'?w.resets_at:null;
-  return [{label,usedPercent:w.utilization,resetsAt:Number.isFinite(parsed)&&parsed>0?Math.round(parsed):null}];
+  seen.add(label);
+  return [{label,usedPercent:Math.min(100,w.utilization),resetsAt:Number.isFinite(parsed)&&parsed>0?Math.round(parsed):null}];
  });
 }
 async function readClaudeUsage({readCredentials:read=readCredentials,request=requestUsage}={}){
@@ -51,7 +61,7 @@ function createClaudePoller({onUsage,onStatus,readUsage=readClaudeUsage}){
  return async function pollClaude(){
   if(busy||process.env.CLAUDE_USAGE==='off')return;busy=true;
   try{const windows=await readUsage();if(windows.length){onUsage(windows);onStatus('ok')}else onStatus('nodata')}
-  catch(e){onStatus(['auth_required','access_denied','timeout','rate_limited'].includes(e.status)?e.status:'error')}
+  catch(e){onStatus(['auth_required','token_expired','access_denied','timeout','rate_limited'].includes(e.status)?e.status:'error')}
   finally{busy=false}
  };
 }
