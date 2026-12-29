@@ -135,17 +135,22 @@ button:disabled{opacity:.4;cursor:default}
 .pill{color:var(--run-strong);background:var(--run-bg)}
 
 /* Pager: one component for sections and for each agent card */
-.pager,.live-pager{flex:none;display:flex;align-items:center;gap:4px;margin-left:auto;color:var(--muted);font-size:var(--fs-12);line-height:var(--lh-12)}
+.pager{flex:none;display:flex;align-items:center;gap:4px;margin-left:auto;color:var(--muted);font-size:var(--fs-12);line-height:var(--lh-12)}
 .section-head .pager,.running-head .pager{min-width:104px;justify-content:flex-end}
-.pager>span,.live-pager>span{min-width:32px;padding:0 4px;text-align:center;white-space:nowrap}
-.pager button,.live-pager button{width:28px;height:28px;padding:0;display:grid;place-items:center;border:1px solid var(--line);border-radius:var(--r-ctl);background:var(--paper);color:var(--ink);font-size:var(--fs-17)}
-.pager button:hover:not(:disabled),.live-pager button:hover:not(:disabled){background:var(--surface-2)}
+.pager>span{min-width:32px;padding:0 4px;text-align:center;white-space:nowrap}
+.pager button{width:28px;height:28px;padding:0;display:grid;place-items:center;border:1px solid var(--line);border-radius:var(--r-ctl);background:var(--paper);color:var(--ink);font-size:var(--fs-17)}
+.pager button:hover:not(:disabled){background:var(--surface-2)}
 .previous-arrow{display:block;transform:rotate(180deg)}
 
 /* Lists inside the panels */
 .need-list,.ready-list{flex:1;min-height:0;margin-top:12px;display:flex;flex-direction:column;gap:12px;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain}
-.running-grid{flex:1;min-height:0;margin-top:12px;display:grid;grid-template-columns:repeat(var(--run-columns,1),minmax(0,1fr));grid-template-rows:minmax(0,1fr);gap:16px;align-items:start;overflow:hidden}
-.running-grid[data-count="1"]{grid-template-columns:minmax(0,calc(50% - 8px))}
+/* All live sessions share one list. Only the outer viewport scrolls. */
+.running-grid{min-height:0;margin-top:12px;display:flex;flex-direction:column;gap:12px;overflow-y:auto}
+.running-grid .live-group{max-height:none;overflow:visible}
+.running-grid .live-rows{overflow:visible}
+.running-grid .live-agent{flex-wrap:wrap;white-space:normal}
+.running-grid .live-count{white-space:nowrap}
+.running-grid:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 
 /* Agent card: the same component in Needs your action, Ready to review and Live activity */
 .live-group{flex:none;min-width:0;max-height:100%;display:flex;flex-direction:column;overflow:hidden;container-type:inline-size}
@@ -263,7 +268,7 @@ button:disabled{opacity:.4;cursor:default}
 .notice.error{border-color:var(--need)}
 
 /* Narrow agent cards (four in a row): the per-card counter gives way to the arrows */
-@container(max-width:360px){.live-pager>span{display:none}.live-group-head{gap:8px}}
+@container(max-width:360px){.live-group-head{gap:8px}}
 
 /* ≤1200: compact desktop */
 @media(max-width:1200px){
@@ -301,7 +306,6 @@ button:disabled{opacity:.4;cursor:default}
  /* The tab already names the panel and its count: the heading line keeps only the explanation and the pager */
  .section-head h2,.section-head .badge,.running .running-head h2{display:none}
  .pane>.sub{grid-row:1;grid-column:1/4;margin:0}
- .running-grid[data-count="1"]{grid-template-columns:minmax(0,1fr)}
  .running>.sub{grid-row:2;grid-column:1/-1;margin:4px 0 0}
  .running-head .pill{grid-column:1/3}
  .need-list,.ready-list,.running-grid{margin-top:8px}
@@ -329,19 +333,19 @@ button:disabled{opacity:.4;cursor:default}
  .shell{min-height:710px}
  /* Reserve space for the pager, batch controls and one wrapped request. */
  .shell>main:has(.batch-bar:not([hidden])){grid-template-rows:minmax(240px,1.15fr) minmax(384px,1fr)}
+ .running{padding-block:var(--gutter)}
  .running>.sub{display:none}
  .usage-section{overflow-y:auto}
 }
 @media(min-width:680px){
- .running-grid,.running-grid[data-count="1"]{--stack-live:1;grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(var(--run-rows),minmax(0,1fr));gap:0;align-items:stretch;overflow-y:auto}
- .running-grid .live-group{display:grid;grid-template-columns:25% minmax(0,1fr);align-items:center;gap:12px}
- .running-grid .live-group-head{height:auto;flex-wrap:wrap;gap:4px 8px}
- .running-grid .live-pager{margin:0}
- .running-grid .live-pager span{display:none}
+ .running-grid .live-group{margin-block:auto;display:grid;grid-template-columns:22% minmax(0,1fr);align-items:start;gap:12px}
+ .running-grid .live-group-head{height:auto;gap:8px;padding-top:8px}
+ .running-grid .live-agent{display:grid;gap:4px}
+ .running-grid .live-count{margin:0}
+ .running-grid .live-count:before{content:none}
  .running-grid .live-title{font-size:var(--fs-17);line-height:var(--lh-17)}
- .running-grid .live-count{display:none}
- .running-grid .live-rows{max-height:100%}
- .running-grid .live-row{grid-template-columns:minmax(0,1fr) auto auto;align-items:center}
+ .running-grid .live-row{grid-template-columns:minmax(0,1fr) auto auto;align-items:center;padding:4px 0}
+ .running-grid .live-group:has(.live-count) .live-title{font-size:var(--fs-15);line-height:var(--lh-15)}
  .running-grid .live-title{grid-column:1}
  .running-grid .live-row .live-status{grid-row:1;grid-column:2}
  .running-grid .live-row .live-meta{grid-row:1;grid-column:3;min-width:40px;text-align:right}
@@ -353,6 +357,8 @@ button:disabled{opacity:.4;cursor:default}
 }
 @media(max-width:1023px){
  .shell{height:auto}
+ .shell[data-panel=run] .running{height:auto;min-height:272px;grid-template-rows:auto auto auto}
+ .running-grid{overflow:visible}
  button,.batch-pick{min-height:var(--touch);min-width:var(--touch)}
  .pane:has(.pager:not(:empty)) .pager{grid-column:4;grid-row:1}
  .panel-tabs{background:var(--track)}
@@ -411,7 +417,7 @@ button.trouble-pill:hover{filter:brightness(1.08)}
 <section class="pane need"><div class="section-head"><h2>Needs your action</h2><span class="badge" id="need-count">0</span></div><p class="sub">Requests waiting for your decision.</p><div class="batch-bar" id="batch-bar" role="group" aria-label="Approve several requests" hidden></div><div class="need-list" id="need-list"></div></section>
 <section class="pane ready"><div class="section-head"><h2>Ready to review</h2><span class="badge" id="ready-count">0</span></div><p class="sub">Clears daily at 6:00 AM · Mac time.</p><div class="ready-list" id="ready-list"></div></section>
 </div>
-<section class="running"><div class="running-head"><h2>Live activity</h2><span class="pill" id="running-pill">0 tasks · 0 live</span></div><p class="sub">Reported activity only. Untracked sources may still be working.</p><div class="running-grid" id="running-list"></div></section>
+<section class="running"><div class="running-head"><h2>Live activity</h2><span class="pill" id="running-pill">0 tasks · 0 live</span></div><p class="sub">Reported activity only. Untracked sources may still be working.</p><div class="running-grid" id="running-list" tabindex="0" role="region" aria-label="Live tasks by agent"></div></section>
 <section class="usage-section"><div class="running-head usage-heading"><h2>Usage &amp; limits</h2></div><p class="sub">Across connected accounts.</p><div class="usage" id="usage"></div></section></main></div>
 <script src="/vendor-qrcode.js"></script>
 <script>
@@ -494,7 +500,6 @@ function readyRow(s,now){const estimate=estimatedNotification(s),row=el('li','li
 function drawReady(list){drawStacked('ready',list,readyRow)}
 function drawStacked(kind,list,rowFor){const box=$(kind+'-list'),now=latest?.now||Date.now(),grouped=orderedGroups(list),cls=kind==='need'?'ask':'done';box.replaceChildren();if(!list.length)return;const totals=new Map(groups(latest?.[kind+'All']||list).map(g=>[g.source,g.items.length]));for(const g of grouped)box.append(taskGroup(cls,g,g.items.map(s=>rowFor(s,now)),totals.get(g.source)||g.items.length).card);updateCountdowns()}
 function stackedPages(kind,list,rowFor){const box=$(kind+'-list'),now=latest?.now||Date.now(),grouped=orderedGroups(list),ordered=grouped.flatMap(g=>g.items),cls=kind==='need'?'ask':'done';if(!ordered.length)return[[]];box.classList.add('measuring');box.replaceChildren();const head=new Map(),row=new Map();for(const g of grouped){const built=taskGroup(cls,g,g.items.map(s=>rowFor(s,now)),g.items.length);box.append(built.card);head.set(g.source,built.card.getBoundingClientRect().height-built.body.getBoundingClientRect().height);[...built.body.children].forEach((r,i)=>row.set(g.items[i].id,r.getBoundingClientRect().height))}box.classList.remove('measuring');box.replaceChildren();const gap=parseFloat(getComputedStyle(box).rowGap)||10;return partition(ordered,box.clientHeight,(s,page)=>{const last=page[page.length-1];return(row.get(s.id)||0)+(last&&last.source===s.source?0:(head.get(s.source)||0)+(page.length?gap:0))})}
-const runGroupPage=new Map();
 function liveGroups(list,now=Date.now()){const isQ=s=>s.status==='running'&&Number.isFinite(s.updatedAt)&&now-s.updatedAt>600000;return groups(list).sort((a,b)=>{const order=['codex','claude','cursor','gpt','grok'];return (order.indexOf(a.source)<0?99:order.indexOf(a.source))-(order.indexOf(b.source)<0?99:order.indexOf(b.source))||a.source.localeCompare(b.source)}).map(g=>({...g,items:g.items.slice().sort((a,b)=>(isQ(b)?1:0)-(isQ(a)?1:0)||(b.startedAt||0)-(a.startedAt||0)||a.id.localeCompare(b.id))}))}
 function trackedSessions(d){return (d.sessions||[]).filter(s=>!((s.source==='claude'&&(s.taskKind==='chat'||s.stateSource==='chat-observer'))||(s.source==='grok'&&d.grokActivity&&s.stateSource==='chat-observer')))}
 function sourceReport(d,source,channel=''){
@@ -550,7 +555,8 @@ function liveRow(s,now){
  if(s.status!=='unobserved'&&!quiet){
   dot.setAttribute('role','progressbar');dot.setAttribute('aria-label','Task active; completion percentage unavailable');
  }
- const baseCopy=activityCopy(s);
+ const project=String(s.project||'').trim()||String(s.workspace||'').trim();
+ const baseCopy=[...new Set([project,english(s.detail,''),activityCopy(s)])].filter(value=>value&&value!==title.textContent).join(' · ');
  progress.append(el('span','live-progress-copy',baseCopy));
  row.append(copy,status,progress);
  if(s.status==='unobserved'){
@@ -561,29 +567,19 @@ function liveRow(s,now){
  }
  return row;
 }
-function drawRun(grouped,now,stacked){
- const box=$('running-list');box.replaceChildren();box.dataset.count=String(grouped.length);
- if(!grouped.length)return;
- for(const g of grouped){
+function drawRun(grouped,now){
+ const box=$('running-list');
+ const cards=grouped.map(g=>{
   const card=el('section','live-group'),head=el('header','live-group-head'),heading=el('h3','live-agent',agentName(g));
   card.dataset.source=g.source;card.setAttribute('aria-label',agentName(g)+' live tasks');
-  heading.appendChild(el('span','live-count',g.items.length+(g.items.length===1?' task':' tasks')));
+  if(g.items.length>1)heading.appendChild(el('span','live-count',g.items.length+' tasks'));
   head.append(mark(g.source,true),heading);
-  const body=el('ul','live-rows');card.append(head,body);box.append(card);
-  const rows=g.items.map(s=>liveRow(s,now));body.append(...rows);
-  const heights=new Map(rows.map((row,i)=>[g.items[i].id,Math.ceil(row.getBoundingClientRect().height)]));
-  const available=Math.max(1,stacked?box.clientHeight/grouped.length-2:box.clientHeight-head.getBoundingClientRect().height-2);
-  const pages=partition(g.items,available,item=>heights.get(item.id));
-  let page=Math.min(runGroupPage.get(g.source)||0,pages.length-1);
-  runGroupPage.set(g.source,page);
-  const footer=el('div','live-pager'),prev=el('button'),next=el('button'),range=el('span');
-  prev.type=next.type='button';prev.innerHTML='<i class="ri-arrow-right-s-line previous-arrow"></i>';next.innerHTML='<i class="ri-arrow-right-s-line"></i>';
-  prev.setAttribute('aria-label','Previous '+agentName(g)+' tasks');next.setAttribute('aria-label','Next '+agentName(g)+' tasks');
-  const update=()=>{body.replaceChildren(...pages[page].map(s=>rows[g.items.indexOf(s)]));prev.disabled=page===0;next.disabled=page===pages.length-1;const start=pages.slice(0,page).reduce((n,p)=>n+p.length,0);range.textContent=(start+1)+'–'+(start+pages[page].length)+' of '+g.items.length;runGroupPage.set(g.source,page)};
-  prev.onclick=()=>{page--;update()};next.onclick=()=>{page++;update()};
-  if(pages.length>1){footer.append(prev,range,next);head.append(footer)}
-  update();
- }
+  const body=el('ul','live-rows');
+  for(const task of g.items)body.appendChild(liveRow(task,now));
+  card.append(head,body);
+  return card;
+ });
+ box.replaceChildren(...cards);
 }
 function windowLabel(s,secondary=false){if(s==='每周')return secondary?'Weekly':'Week';if(s==='每月')return secondary?'Monthly':'Month';const hours=String(s||'').match(/^(\d+)\s*小时$/);if(hours)return hours[1]+' hours';return english(s,'Limit')}
 function usageSelection(src,windows){if(src==='cursor')return{window:windows[0],label:'Monthly'};const weekly=windows.find(x=>/week|每周/i.test(String(x?.label||'')));if(weekly)return{window:weekly,label:'Weekly'};const monthly=windows.find(x=>/month|每月/i.test(String(x?.label||'')));if(monthly)return{window:monthly,label:'Monthly'};const p=windows[0];return{window:p,label:windowLabel(p?.label,true)}}
@@ -625,26 +621,25 @@ function multiUsage(d,rec,src,name){
 }
 function renderUsage(d){const box=$('usage');box.replaceChildren();[['codex','Codex'],['claude','Claude'],['cursor','Cursor'],['grok','Grok Bot']].forEach(([src,name])=>{const rec=(d.usage||{})[src];if((src==='claude'&&rec?.windows?.length)||(src==='cursor'&&rec?.windows?.length>1)){box.appendChild(multiUsage(d,rec,src,name));return}const item=el('div','usage-item'),selection=rec?.windows?.length?usageSelection(src,rec.windows):null,lab=el('div','usage-label');lab.append(mark(src,true),el('span','usage-name',name));if(selection)lab.append(el('span','usage-window',selection.label));item.appendChild(lab);if(selection?.window){const p=selection.window,pct=Math.round(p.usedPercent),main=el('div','usage-main');main.append(el('strong',null,pct+'% used'));const bar=el('div','bar'),fill=el('i');fill.style.width=Math.min(100,Math.max(0,pct))+'%';bar.classList.toggle('warn',pct>=80&&pct<95);bar.classList.toggle('high',pct>=95);bar.setAttribute('role','progressbar');bar.setAttribute('aria-label',name+' '+selection.label+' usage');bar.setAttribute('aria-valuemin','0');bar.setAttribute('aria-valuemax','100');bar.setAttribute('aria-valuenow',String(pct));bar.appendChild(fill);const cached=usageFreshness(d,src,rec)==='cached';item.classList.toggle('cached',cached);const pool=src==='cursor'&&/other/i.test(p.label)?'Other models · ':'';const problem=usageProblem(d,src),resetText=p.resetsAt?'Resets in '+until(p.resetsAt):'';const foot=problem?(resetText?problem+' · '+resetText:problem):(cached?'Cached · '+ago(d.now-rec.updatedAt):pool+(resetText||'Updated '+ago(d.now-rec.updatedAt)));item.title=cached?'Last known usage. This source has not refreshed recently.':pool+'Updated '+ago(d.now-rec.updatedAt);const footEl=el('div','usage-foot'),split=String(foot).match(/^(.*?\s)(\d+[dhm](?: \d+[dhm])*)$/);if(split)footEl.append(split[1],el('span','nw',split[2]));else footEl.textContent=foot;item.append(main,bar,footEl)}else{item.classList.add('unavailable');const main=el('div','usage-main');main.append(el('strong',null,'—'));const bar=el('div','bar');bar.setAttribute('aria-hidden','true');item.append(main,bar,el('div','usage-foot',usageProblem(d,src)||'Usage unavailable'))}box.appendChild(item)})}
 let latest=null,pendingReadySource=null,lastSyncAt=0,offlineReason='',userPickedTab=false;
-const pageIndex={need:0,ready:0,run:0},panelCache={};
+const pageIndex={need:0,ready:0},panelCache={};
 const compactView=()=>matchMedia('(max-width:1023px)').matches;
 function partition(list,budget,cost){const pages=[];let page=[],used=0;for(const item of list){let size=cost(item,page);if(page.length&&used+size>budget){pages.push(page);page=[];used=0;size=cost(item,page)}page.push(item);used+=size}if(page.length)pages.push(page);return pages.length?pages:[[]]}
 function pager(kind,count){const box=$(kind+'-pager');box.replaceChildren();if(count<2)return;const previous=el('button'),next=el('button');previous.innerHTML='<i class="ri-arrow-right-s-line previous-arrow"></i>';next.innerHTML='<i class="ri-arrow-right-s-line"></i>';previous.disabled=pageIndex[kind]===0;next.disabled=pageIndex[kind]===count-1;previous.setAttribute('aria-label','Previous '+kind+' page');next.setAttribute('aria-label','Next '+kind+' page');previous.onclick=()=>{pageIndex[kind]--;render(latest)};next.onclick=()=>{pageIndex[kind]++;render(latest)};const position=el('span',null,(pageIndex[kind]+1)+' / '+count);position.setAttribute('aria-label','Page '+(pageIndex[kind]+1)+' of '+count);box.append(previous,position,next)}
 function renderNeed(list){const box=$('need-list');if(!box.clientHeight)return;const now=latest?.now||Date.now(),signature=JSON.stringify([list.map(s=>[s.id,s.title,s.project,s.message,s.status,s.errorType||'',s.approval?.aid,ago(now-s.updatedAt)]),batchMode,batchSending,pageIndex.need,box.clientWidth,box.clientHeight]);if(panelCache.need===signature)return;const pages=stackedPages('need',list,needRow);pageIndex.need=Math.min(pageIndex.need,pages.length-1);drawNeed(pages[pageIndex.need]);pager('need',pages.length);panelCache.need=signature}
 function renderReady(list){const box=$('ready-list');if(!box.clientHeight)return;const now=latest?.now||Date.now(),signature=JSON.stringify([list.map(s=>[s.id,s.title,s.project,s.message,s.completionReason,ago(now-s.updatedAt)]),pageIndex.ready,box.clientWidth,box.clientHeight]);if(panelCache.ready===signature)return;const pages=stackedPages('ready',list,readyRow);pageIndex.ready=Math.min(pageIndex.ready,pages.length-1);drawReady(pages[pageIndex.ready]);pager('ready',pages.length);panelCache.ready=signature}
 function renderRun(list,now){
- const box=$('running-list');if(!box.clientHeight)return;
- const stacked=box.ownerDocument.defaultView.getComputedStyle(box).getPropertyValue('--stack-live').trim()==='1';
- const grouped=liveGroups(list,now),minimumWidth=290,columns=stacked?Math.max(1,Math.min(4,Math.floor(box.clientHeight/74))):Math.max(1,Math.min(4,Math.floor((box.clientWidth+12)/minimumWidth))),pages=[];
- for(let i=0;i<grouped.length;i+=columns)pages.push(grouped.slice(i,i+columns));if(!pages.length)pages.push([]);
- pageIndex.run=Math.min(pageIndex.run,pages.length-1);
- box.style.setProperty('--run-columns',Math.max(1,Math.min(columns,grouped.length)));box.style.setProperty('--run-rows',stacked?Math.max(1,pages[pageIndex.run].length):1);
+ const box=$('running-list');
+ const grouped=liveGroups(list,now);
  const isQ=s=>s.status==='running'&&Number.isFinite(s.updatedAt)&&now-s.updatedAt>600000;
- const signature=JSON.stringify([stacked,grouped.map(g=>[g.source,g.items.map(s=>[s.id,s.title,s.project,s.status,s.taskKind,s.startedAt,s.progress,isQ(s),ago(now-s.updatedAt)])]),pageIndex.run,box.clientWidth,box.clientHeight]);
- if(panelCache.run!==signature){drawRun(pages[pageIndex.run],now,stacked);pager('run',pages.length);panelCache.run=signature}
+ const signature=JSON.stringify(grouped.map(g=>[g.source,g.items.map(s=>[
+  s.id,s.title,s.project,s.workspace,s.detail,s.status,s.taskKind,s.stateSource,s.message,s.startedAt,s.progress,
+  isQ(s),ago(now-s.updatedAt),Math.floor((now-(s.progress?.startedAt||s.startedAt||now))/60000)
+ ])]));
+ if(panelCache.run!==signature){drawRun(grouped,now);panelCache.run=signature}
  const quietCount=list.filter(isQ).length,activeCount=list.filter(s=>s.status==='running'&&!isQ(s)).length,unknownCount=list.filter(s=>s.status==='unobserved').length;
  $('running-pill').textContent=quietCount?(activeCount+' active · '+quietCount+' quiet'+(unknownCount?' · '+unknownCount+' unknown':'')):(list.length+(list.length===1?' task':' tasks')+' · '+grouped.length+(grouped.length===1?' agent':' agents'));
 }
-function setupView(){const shell=document.querySelector('.shell');shell.dataset.panel='need';const nav=el('nav','panel-tabs');nav.setAttribute('aria-label','Dashboard sections');nav.setAttribute('role','tablist');[['need','Action'],['ready','Review'],['run','Running']].forEach(([kind,label])=>{const b=el('button',null,label);b.setAttribute('role','tab');b.setAttribute('aria-selected',String(kind==='need'));b.id='tab-'+kind;b.appendChild(el('span',null,'0'));b.onclick=()=>{userPickedTab=true;shell.dataset.panel=kind;for(const button of nav.children)button.setAttribute('aria-selected',String(button===b));requestAnimationFrame(()=>{if(latest)render(latest)})};nav.appendChild(b)});$('main').prepend(nav);for(const kind of ['need','ready','run']){const p=el('div','pager');p.id=kind+'-pager';p.setAttribute('aria-label',kind+' pagination');$(kind==='run'?'running-list':kind+'-list').parentElement.querySelector(kind==='run'?'.running-head':'.section-head').appendChild(p)}let resizeTimer;window.addEventListener('resize',()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{Object.keys(panelCache).forEach(k=>delete panelCache[k]);if(latest)render(latest)},80)});setInterval(()=>{if(offlineReason)renderHealthStrip()},15000)}
+function setupView(){const shell=document.querySelector('.shell');shell.dataset.panel='need';const nav=el('nav','panel-tabs');nav.setAttribute('aria-label','Dashboard sections');nav.setAttribute('role','tablist');[['need','Action'],['ready','Review'],['run','Running']].forEach(([kind,label])=>{const b=el('button',null,label);b.setAttribute('role','tab');b.setAttribute('aria-selected',String(kind==='need'));b.id='tab-'+kind;b.appendChild(el('span',null,'0'));b.onclick=()=>{userPickedTab=true;shell.dataset.panel=kind;for(const button of nav.children)button.setAttribute('aria-selected',String(button===b));requestAnimationFrame(()=>{if(latest)render(latest)})};nav.appendChild(b)});$('main').prepend(nav);for(const kind of ['need','ready']){const p=el('div','pager');p.id=kind+'-pager';p.setAttribute('aria-label',kind+' pagination');$(kind+'-list').parentElement.querySelector('.section-head').appendChild(p)}let resizeTimer;window.addEventListener('resize',()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{Object.keys(panelCache).forEach(k=>delete panelCache[k]);if(latest)render(latest)},80)});setInterval(()=>{if(offlineReason)renderHealthStrip()},15000)}
 function reviewSessions(d,all){const start=d.reviewWindow?.start;return all.filter(s=>s.status==='done'&&(!Number.isFinite(start)||Number(s.updatedAt)>=start))}
 // Several approval requests at once: each gets a checkbox (checked by default) and one button
 // approves every checked request. Each one is still sent and confirmed separately.
