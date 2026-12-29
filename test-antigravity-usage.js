@@ -21,6 +21,8 @@ Object.assign(ctx,{$:id=>doc.getElementById(id),mark:()=>doc.createElement('i'),
 vm.runInContext(html.slice(html.indexOf('function windowLabel('),html.indexOf('\nlet latest')),ctx);
 for(const [elapsed,count] of [[0,2],[62000,1],[901000,0]]){
  ctx.renderUsage({now:now+elapsed,usage:{antigravity:ctx.reading}});
- assert.equal(doc.querySelectorAll('.antigravity .bar').length,count);
+ assert.equal(doc.querySelectorAll('.antigravity .usage-summary .bar').length,Math.min(1,count));
+ assert.equal(doc.querySelectorAll('.antigravity .usage-details .bar').length,count>1?count:0);
+ if(count===2)assert.equal(doc.querySelector('.antigravity .usage-pct').textContent,'75%');
 }
 console.log('Antigravity CLI groups, remaining fractions, invalid readings, reset and freshness passed.');

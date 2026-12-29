@@ -200,17 +200,6 @@ button:disabled{opacity:.4;cursor:default}
 .batch-pick span{min-width:0;overflow-wrap:anywhere}
 .live-command{font-family:var(--mono);font-size:var(--fs-11);line-height:var(--lh-11);color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
-.usage-name,.usage-window{white-space:nowrap;flex:none;overflow-wrap:normal}
-.usage-label{flex-wrap:wrap}
-.usage-label .window-status{min-width:0;flex:1 1 96px}
-.usage-item.antigravity .usage-windows{grid-template-columns:repeat(2,minmax(0,1fr))}
-.usage-item.antigravity .usage-limit{grid-template-columns:minmax(0,1fr) auto;grid-row:span 3;grid-template-rows:subgrid}
-.usage-item.antigravity strong{grid-column:2}
-.usage-item.antigravity .window-reset{grid-area:3/1/4/3;text-align:left}
-.usage-item.antigravity .window-name{overflow-wrap:anywhere;font-size:var(--fs-12)}
-.shell.is-offline .antigravity .usage-windows{display:none}
-.cost-info{order:1;flex-basis:100%;color:var(--muted);font-size:var(--fs-13);font-weight:400;overflow-wrap:anywhere;line-height:var(--lh-13)}
-.cost-info strong{color:var(--ink);font-weight:500}
 #edit-cost{margin:-3px 0 -3px auto;min-height:var(--touch);padding:0 4px;border:0;border-radius:var(--r-ctl);background:transparent;font-size:var(--fs-13);color:var(--primary);text-align:right;overflow-wrap:anywhere}
 #edit-cost:hover{background:var(--surface-2)}
 #cost-dialog{width:min(440px,calc(100vw - 32px));border-radius:var(--panel-radius);padding:var(--panel-pad)}
@@ -227,24 +216,45 @@ button:disabled{opacity:.4;cursor:default}
 #cost-form footer{display:flex;gap:8px;justify-content:space-between}
 #cost-form .action{height:40px}
 #cost-form .primary{background:var(--primary);border-color:var(--primary);margin-left:auto;min-width:100px}
-/* Provider rail. Each window keeps its own label, value and reset together. */
-.usage{gap:var(--group-gap)}
-.usage-item,.usage-windows{display:grid;align-content:center;gap:12px;min-width:0}
-.usage-item{flex:none;grid-template-columns:minmax(0,1fr) auto;gap:8px}
-.usage-label{display:flex;align-items:center;gap:8px;grid-column:1/-1;font-size:var(--fs-15);font-weight:500}
-.usage-window,.usage-foot,.window-reset,.window-status{font-size:var(--fs-12);line-height:var(--lh-12);color:var(--muted);font-weight:400;overflow-wrap:anywhere}
-.usage-window{margin-left:auto}
-.usage-main{grid-area:2/2;text-align:right}
-.usage-foot{grid-area:2/1;align-self:center}
-.usage-windows,.bar{grid-column:1/-1}
-.usage-limit{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 8px;align-items:baseline}
+/* One line per account, with a fixed metric column across the rail. */
+.usage{flex:0 1 auto;gap:var(--group-gap);container-type:inline-size}
+.mark.source-antigravity .brand-icon{width:100%;height:100%}
+.usage-item{flex:none;min-width:0;position:relative}
+.usage-summary{display:grid;grid-template-columns:minmax(0,1fr) auto 14% 44px 14px;gap:4px 8px;align-items:center;width:100%;border:0;background:none;text-align:left;padding:0;font-size:var(--fs-15);line-height:var(--lh-15);font-weight:500}
+.usage-label{display:flex;align-items:center;gap:8px;min-width:0}
+.usage-name,.usage-window,.usage-pct{white-space:nowrap}
+.usage-pct{grid-column:4;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+.usage-window,.window-reset,.window-status,.usage-foot,.cost-info{font-size:var(--fs-12);line-height:var(--lh-12);color:var(--muted);font-weight:400}
+.window-status,.cost-info,.usage-window{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.usage-window{grid-column:2;text-align:right}
+.usage-foot,.cost-info{grid-column:1/-1;margin-left:36px}
+.usage-foot{overflow-wrap:anywhere}
+.cost-info strong{font-weight:500;color:var(--ink)}
+.usage-summary .bar{grid-column:3}
+.usage-summary .ri-arrow-right-s-line{grid-area:1/5;color:var(--muted);transition:transform .18s}
+.usage-summary[aria-expanded=true] .ri-arrow-right-s-line{transform:rotate(90deg)}
+button.usage-summary{min-height:var(--touch);margin-block:-4px;padding-block:4px}
+button.usage-summary:hover .usage-name{color:var(--primary)}
+.usage-details{display:grid;grid-template-rows:0fr;transition:grid-template-rows .2s ease}
+.usage-summary[aria-expanded=true]+.usage-details{grid-template-rows:1fr}
+.usage-windows{min-height:0;overflow:hidden}
+.usage-limit{display:grid;grid-template-columns:minmax(0,auto) 1fr auto;align-items:baseline;gap:4px 8px;margin-top:12px}
 .usage-limit strong{grid-area:1/3}
+.usage-limit .bar{grid-column:1/-1}
 .window-reset{grid-area:1/2;text-align:right}
 .window-name{overflow-wrap:anywhere}
 .bar{height:6px;border-radius:var(--r-pill);background:var(--track);overflow:hidden}
 .bar i{display:block;height:100%;border-radius:inherit;background:var(--run)}
-.usage-item.cached .bar i,.bar.old i{opacity:.45}
-.usage-item.unavailable .usage-main strong{color:var(--muted)}
+.bar.old i{opacity:.45}
+.shell.is-offline .antigravity :is(.usage-details,.bar,.usage-pct,.usage-window){display:none}
+@container(max-width:360px){
+ .usage-summary{grid-template-columns:minmax(0,1fr) auto 12% 40px 12px;column-gap:4px;font-size:var(--fs-13)}
+ .usage-label{gap:6px}
+ .usage-foot,.cost-info{margin-left:34px}
+ .usage-window{max-width:66px}
+ .usage-pool{display:none}
+}
+@media(max-width:1023px){.usage{gap:16px}}
 
 /* Dialogs */
 .task-dialog,.approval-dialog{width:min(560px,calc(100vw - 32px));max-height:calc(100dvh - 32px);padding:24px;border:1px solid var(--line);border-radius:var(--r-card);background:var(--paper);color:var(--ink);box-shadow:var(--shadow-pop)}
@@ -444,7 +454,9 @@ button.trouble-pill:hover{filter:brightness(1.08)}
 <script>
 (()=>{const N={claude:'Claude',cursor:'Cursor',gpt:'GPT',codex:'Codex',grok:'Grok Bot'},BRANDS={"codex": "data:image/svg+xml;base64,CjxzdmcgaWQ9IkxheWVyXzEiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyIgdmVyc2lvbj0iMS4xIiB2aWV3Qm94PSIwIDAgMTU4LjcxMjggMTU3LjI5NiI+CiAgCiAgPHBhdGggZD0iTTYwLjg3MzQsNTcuMjU1NnYtMTQuOTQzMmMwLTEuMjU4Ni40NzIyLTIuMjAyOSwxLjU3MjgtMi44MzE0bDMwLjA0NDMtMTcuMzAyM2M0LjA4OTktMi4zNTkzLDguOTY2Mi0zLjQ1OTksMTMuOTk4OC0zLjQ1OTksMTguODc1OSwwLDMwLjgzMDcsMTQuNjI4OSwzMC44MzA3LDMwLjIwMDYsMCwxLjEwMDcsMCwyLjM1OTMtLjE1OCwzLjYxNzhsLTMxLjE0NDYtMTguMjQ2N2MtMS44ODcyLTEuMTAwNi0zLjc3NTQtMS4xMDA2LTUuNjYyOSwwbC0zOS40ODEyLDIyLjk2NTFaTTEzMS4wMjc2LDExNS40NTYxdi0zNS43MDc0YzAtMi4yMDI4LS45NDQ2LTMuNzc1Ni0yLjgzMTgtNC44NzYzbC0zOS40ODEtMjIuOTY1MSwxMi44OTgyLTcuMzkzNGMxLjEwMDctLjYyODUsMi4wNDUzLS42Mjg1LDMuMTQ1OCwwbDMwLjA0NDEsMTcuMzAyNGM4LjY1MjMsNS4wMzQxLDE0LjQ3MDgsMTUuNzI5NiwxNC40NzA4LDI2LjExMDcsMCwxMS45NTM5LTcuMDc2OSwyMi45NjUtMTguMjQ2MSwyNy41Mjd2LjAwMjFaTTUxLjU5Myw4My45OTY0bC0xMi44OTgyLTcuNTQ5N2MtMS4xMDA3LS42Mjg1LTEuNTcyOC0xLjU3MjgtMS41NzI4LTIuODMxNHYtMzQuNjA0OGMwLTE2LjgzMDMsMTIuODk4Mi0yOS41NzIyLDMwLjM1ODUtMjkuNTcyMiw2LjYwNywwLDEyLjc0MDMsMi4yMDI5LDE3LjkzMjQsNi4xMzQ5bC0zMC45ODcsMTcuOTMyNGMtMS44ODcxLDEuMTAwNy0yLjgzMTQsMi42NzM1LTIuODMxNCw0Ljg3NjR2NDUuNjE1OWwtLjAwMTQtLjAwMTVaTTc5LjM1NjIsMTAwLjA0MDNsLTE4LjQ4MjktMTAuMzgxMXYtMjIuMDIwOWwxOC40ODI5LTEwLjM4MTEsMTguNDgxMiwxMC4zODExdjIyLjAyMDlsLTE4LjQ4MTIsMTAuMzgxMVpNOTEuMjMxOSwxNDcuODU5MWMtNi42MDcsMC0xMi43NDAzLTIuMjAzMS0xNy45MzI0LTYuMTM0NGwzMC45ODY2LTE3LjkzMzNjMS44ODcyLTEuMTAwNSwyLjgzMTgtMi42NzI4LDIuODMxOC00Ljg3NTl2LTQ1LjYxNmwxMy4wNTY0LDcuNTQ5OGMxLjEwMDUuNjI4NSwxLjU3MjMsMS41NzI4LDEuNTcyMywyLjgzMTR2MzQuNjA1MWMwLDE2LjgyOTctMTMuMDU2NCwyOS41NzIzLTMwLjUxNDcsMjkuNTcyM3YuMDAxWk01My45NTIyLDExMi43ODIybC0zMC4wNDQzLTE3LjMwMjRjLTguNjUyLTUuMDM0My0xNC40NzEtMTUuNzI5Ni0xNC40NzEtMjYuMTEwNywwLTEyLjExMTksNy4yMzU2LTIyLjk2NTIsMTguNDAzLTI3LjUyNzJ2MzUuODYzNGMwLDIuMjAyOC45NDQzLDMuNzc1NiwyLjgzMTQsNC44NzYzbDM5LjMyNDgsMjIuODA2OC0xMi44OTgyLDcuMzkzOGMtMS4xMDA3LjYyODctMi4wNDUuNjI4Ny0zLjE0NTYsMFpNNTIuMjIyOSwxMzguNTc5MWMtMTcuNzc0NSwwLTMwLjgzMDYtMTMuMzcxMy0zMC44MzA2LTI5Ljg4NzEsMC0xLjI1ODUuMTU3OC0yLjUxNjkuMzE0My0zLjc3NTRsMzAuOTg3LDE3LjkzMjNjMS44ODcxLDEuMTAwNSwzLjc3NTcsMS4xMDA1LDUuNjYyOCwwbDM5LjQ4MTEtMjIuODA3djE0Ljk0MzVjMCwxLjI1ODUtLjQ3MjEsMi4yMDIxLTEuNTcyOCwyLjgzMDhsLTMwLjA0NDMsMTcuMzAyNWMtNC4wODk4LDIuMzU5LTguOTY2MiwzLjQ2MDUtMTMuOTk4OSwzLjQ2MDVoLjAwMTRaTTkxLjIzMTksMTU3LjI5NmMxOS4wMzI3LDAsMzQuOTE4OC0xMy41MjcyLDM4LjUzODMtMzEuNDU5NCwxNy42MTY0LTQuNTYyLDI4Ljk0MjUtMjEuMDc3OSwyOC45NDI1LTM3LjkwOCwwLTExLjAxMTItNC43MTktMjEuNzA2Ni0xMy4yMTMzLTI5LjQxNDMuNzg2Ny0zLjMwMzUsMS4yNTk1LTYuNjA3LDEuMjU5NS05LjkwOSwwLTIyLjQ5MjktMTguMjQ3MS0zOS4zMjQ3LTM5LjMyNTEtMzkuMzI0Ny00LjI0NjEsMC04LjMzNjMuNjI4NS0xMi40MjYyLDIuMDQ1LTcuMDc5Mi02LjkyMTMtMTYuODMxOC0xMS4zMjU0LTI3LjUyNzEtMTEuMzI1NC0xOS4wMzMxLDAtMzQuOTE5MSwxMy41MjY4LTM4LjUzODQsMzEuNDU5MUMxMS4zMjU1LDM2LjAyMTIsMCw1Mi41MzczLDAsNjkuMzY3NWMwLDExLjAxMTIsNC43MTg0LDIxLjcwNjUsMTMuMjEyNSwyOS40MTQyLS43ODY1LDMuMzAzNS0xLjI1ODYsNi42MDY3LTEuMjU4Niw5LjkwOTIsMCwyMi40OTIzLDE4LjI0NjYsMzkuMzI0MSwzOS4zMjQ4LDM5LjMyNDEsNC4yNDYyLDAsOC4zMzYyLS42Mjc3LDEyLjQyNi0yLjA0NDEsNy4wNzc2LDYuOTIxLDE2LjgzMDIsMTEuMzI1MSwyNy41MjcxLDExLjMyNTFaIi8+Cjwvc3ZnPg==", "gpt": "data:image/svg+xml;base64,CjxzdmcgaWQ9IkxheWVyXzEiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyIgdmVyc2lvbj0iMS4xIiB2aWV3Qm94PSIwIDAgMTU4LjcxMjggMTU3LjI5NiI+CiAgCiAgPHBhdGggZD0iTTYwLjg3MzQsNTcuMjU1NnYtMTQuOTQzMmMwLTEuMjU4Ni40NzIyLTIuMjAyOSwxLjU3MjgtMi44MzE0bDMwLjA0NDMtMTcuMzAyM2M0LjA4OTktMi4zNTkzLDguOTY2Mi0zLjQ1OTksMTMuOTk4OC0zLjQ1OTksMTguODc1OSwwLDMwLjgzMDcsMTQuNjI4OSwzMC44MzA3LDMwLjIwMDYsMCwxLjEwMDcsMCwyLjM1OTMtLjE1OCwzLjYxNzhsLTMxLjE0NDYtMTguMjQ2N2MtMS44ODcyLTEuMTAwNi0zLjc3NTQtMS4xMDA2LTUuNjYyOSwwbC0zOS40ODEyLDIyLjk2NTFaTTEzMS4wMjc2LDExNS40NTYxdi0zNS43MDc0YzAtMi4yMDI4LS45NDQ2LTMuNzc1Ni0yLjgzMTgtNC44NzYzbC0zOS40ODEtMjIuOTY1MSwxMi44OTgyLTcuMzkzNGMxLjEwMDctLjYyODUsMi4wNDUzLS42Mjg1LDMuMTQ1OCwwbDMwLjA0NDEsMTcuMzAyNGM4LjY1MjMsNS4wMzQxLDE0LjQ3MDgsMTUuNzI5NiwxNC40NzA4LDI2LjExMDcsMCwxMS45NTM5LTcuMDc2OSwyMi45NjUtMTguMjQ2MSwyNy41Mjd2LjAwMjFaTTUxLjU5Myw4My45OTY0bC0xMi44OTgyLTcuNTQ5N2MtMS4xMDA3LS42Mjg1LTEuNTcyOC0xLjU3MjgtMS41NzI4LTIuODMxNHYtMzQuNjA0OGMwLTE2LjgzMDMsMTIuODk4Mi0yOS41NzIyLDMwLjM1ODUtMjkuNTcyMiw2LjYwNywwLDEyLjc0MDMsMi4yMDI5LDE3LjkzMjQsNi4xMzQ5bC0zMC45ODcsMTcuOTMyNGMtMS44ODcxLDEuMTAwNy0yLjgzMTQsMi42NzM1LTIuODMxNCw0Ljg3NjR2NDUuNjE1OWwtLjAwMTQtLjAwMTVaTTc5LjM1NjIsMTAwLjA0MDNsLTE4LjQ4MjktMTAuMzgxMXYtMjIuMDIwOWwxOC40ODI5LTEwLjM4MTEsMTguNDgxMiwxMC4zODExdjIyLjAyMDlsLTE4LjQ4MTIsMTAuMzgxMVpNOTEuMjMxOSwxNDcuODU5MWMtNi42MDcsMC0xMi43NDAzLTIuMjAzMS0xNy45MzI0LTYuMTM0NGwzMC45ODY2LTE3LjkzMzNjMS44ODcyLTEuMTAwNSwyLjgzMTgtMi42NzI4LDIuODMxOC00Ljg3NTl2LTQ1LjYxNmwxMy4wNTY0LDcuNTQ5OGMxLjEwMDUuNjI4NSwxLjU3MjMsMS41NzI4LDEuNTcyMywyLjgzMTR2MzQuNjA1MWMwLDE2LjgyOTctMTMuMDU2NCwyOS41NzIzLTMwLjUxNDcsMjkuNTcyM3YuMDAxWk01My45NTIyLDExMi43ODIybC0zMC4wNDQzLTE3LjMwMjRjLTguNjUyLTUuMDM0My0xNC40NzEtMTUuNzI5Ni0xNC40NzEtMjYuMTEwNywwLTEyLjExMTksNy4yMzU2LTIyLjk2NTIsMTguNDAzLTI3LjUyNzJ2MzUuODYzNGMwLDIuMjAyOC45NDQzLDMuNzc1NiwyLjgzMTQsNC44NzYzbDM5LjMyNDgsMjIuODA2OC0xMi44OTgyLDcuMzkzOGMtMS4xMDA3LjYyODctMi4wNDUuNjI4Ny0zLjE0NTYsMFpNNTIuMjIyOSwxMzguNTc5MWMtMTcuNzc0NSwwLTMwLjgzMDYtMTMuMzcxMy0zMC44MzA2LTI5Ljg4NzEsMC0xLjI1ODUuMTU3OC0yLjUxNjkuMzE0My0zLjc3NTRsMzAuOTg3LDE3LjkzMjNjMS44ODcxLDEuMTAwNSwzLjc3NTcsMS4xMDA1LDUuNjYyOCwwbDM5LjQ4MTEtMjIuODA3djE0Ljk0MzVjMCwxLjI1ODUtLjQ3MjEsMi4yMDIxLTEuNTcyOCwyLjgzMDhsLTMwLjA0NDMsMTcuMzAyNWMtNC4wODk4LDIuMzU5LTguOTY2MiwzLjQ2MDUtMTMuOTk4OSwzLjQ2MDVoLjAwMTRaTTkxLjIzMTksMTU3LjI5NmMxOS4wMzI3LDAsMzQuOTE4OC0xMy41MjcyLDM4LjUzODMtMzEuNDU5NCwxNy42MTY0LTQuNTYyLDI4Ljk0MjUtMjEuMDc3OSwyOC45NDI1LTM3LjkwOCwwLTExLjAxMTItNC43MTktMjEuNzA2Ni0xMy4yMTMzLTI5LjQxNDMuNzg2Ny0zLjMwMzUsMS4yNTk1LTYuNjA3LDEuMjU5NS05LjkwOSwwLTIyLjQ5MjktMTguMjQ3MS0zOS4zMjQ3LTM5LjMyNTEtMzkuMzI0Ny00LjI0NjEsMC04LjMzNjMuNjI4NS0xMi40MjYyLDIuMDQ1LTcuMDc5Mi02LjkyMTMtMTYuODMxOC0xMS4zMjU0LTI3LjUyNzEtMTEuMzI1NC0xOS4wMzMxLDAtMzQuOTE5MSwxMy41MjY4LTM4LjUzODQsMzEuNDU5MUMxMS4zMjU1LDM2LjAyMTIsMCw1Mi41MzczLDAsNjkuMzY3NWMwLDExLjAxMTIsNC43MTg0LDIxLjcwNjUsMTMuMjEyNSwyOS40MTQyLS43ODY1LDMuMzAzNS0xLjI1ODYsNi42MDY3LTEuMjU4Niw5LjkwOTIsMCwyMi40OTIzLDE4LjI0NjYsMzkuMzI0MSwzOS4zMjQ4LDM5LjMyNDEsNC4yNDYyLDAsOC4zMzYyLS42Mjc3LDEyLjQyNi0yLjA0NDEsNy4wNzc2LDYuOTIxLDE2LjgzMDIsMTEuMzI1MSwyNy41MjcxLDExLjMyNTFaIi8+Cjwvc3ZnPg==", "claude": "data:image/svg+xml;base64,PHN2ZyBmaWxsLXJ1bGU9ImV2ZW5vZGQiIGhlaWdodD0iMWVtIiBzdHlsZT0iZmxleDpub25lO2xpbmUtaGVpZ2h0OjEiIHZpZXdCb3g9IjAgMCAyNCAyNCIgd2lkdGg9IjFlbSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cGF0aCBkPSJtNC43MDkgMTUuOTU1IDQuNzItMi42NDcuMDgtLjIzLS4wOC0uMTI4SDkuMmwtLjc5LS4wNDgtMi42OTgtLjA3My0yLjMzOS0uMDk3LTIuMjY2LS4xMjItLjU3MS0uMTIxTDAgMTEuNzg0bC4wNTUtLjM1Mi40OC0uMzIxLjY4Ni4wNiAxLjUyLjEwMyAyLjI3OC4xNTggMS42NTIuMDk3IDIuNDQ5LjI1NWguMzg5bC4wNTUtLjE1Ny0uMTM0LS4wOTgtLjEwMy0uMDk3LTIuMzU4LTEuNTk2LTIuNTUyLTEuNjg4LTEuMzM2LS45NzItLjcyNC0uNDkxLS4zNjQtLjQ2Mi0uMTU4LTEuMDA4LjY1Ni0uNzIyLjg4MS4wNi4yMjUuMDYxLjg5My42ODYgMS45MDggMS40NzYgMi40OTEgMS44MzMuMzY1LjMwNC4xNDUtLjEwMy4wMTktLjA3My0uMTY0LS4yNzQtMS4zNTUtMi40NDYtMS40NDYtMi40OS0uNjQ0LTEuMDMyLS4xNy0uNjE5YTIuOTcgMi45NyAwIDAgMS0uMTA0LS43MjlMNi4yODMuMTM0IDYuNjk2IDBsLjk5Ni4xMzQuNDIuMzY0LjYyIDEuNDE0IDEuMDAyIDIuMjI5IDEuNTU1IDMuMDMuNDU2Ljg5OC4yNDMuODMyLjA5MS4yNTVoLjE1OFY5LjAxbC4xMjgtMS43MDYuMjM3LTIuMDk1LjIzLTIuNjk1LjA4LS43Ni4zNzYtLjkxLjc0Ny0uNDkyLjU4NC4yOC40OC42ODUtLjA2Ny40NDQtLjI4NiAxLjg1MS0uNTU5IDIuOTAzLS4zNjQgMS45NDJoLjIxMmwuMjQzLS4yNDIuOTg1LTEuMzA2IDEuNjUyLTIuMDY0LjczLS44Mi44NS0uOTA0LjU0Ny0uNDMxaDEuMDMzbC43NiAxLjEyOS0uMzQgMS4xNjYtMS4wNjQgMS4zNDctLjg4MSAxLjE0Mi0xLjI2NCAxLjctLjc5IDEuMzYuMDczLjExLjE4OC0uMDIgMi44NTYtLjYwNiAxLjU0My0uMjggMS44NDEtLjMxNS44MzMuMzg4LjA5MS4zOTUtLjMyOC44MDctMS45NjkuNDg2LTIuMzA5LjQ2Mi0zLjQzOS44MTMtLjA0Mi4wMy4wNDkuMDYxIDEuNTQ5LjE0Ni42NjIuMDM2aDEuNjIybDMuMDIuMjI1Ljc5LjUyMi40NzQuNjM4LS4wNzkuNDg1LTEuMjE1LjYyLTEuNjQtLjM4OS0zLjgyOS0uOTEtMS4zMTItLjMyOWgtLjE4MnYuMTFsMS4wOTMgMS4wNjggMi4wMDYgMS44MSAyLjUwOSAyLjMzLjEyNy41NzgtLjMyMi40NTUtLjM0LS4wNDktMi4yMDUtMS42NTctLjg1MS0uNzQ3LTEuOTI2LTEuNjJoLS4xMjh2LjE3bC40NDQuNjQ5IDIuMzQ1IDMuNTIxLjEyMiAxLjA4LS4xNy4zNTMtLjYwOC4yMTMtLjY2OC0uMTIyLTEuMzc0LTEuOTI1LTEuNDE1LTIuMTY3LTEuMTQzLTEuOTQzLS4xNC4wOC0uNjc0IDcuMjU0LS4zMTYuMzctLjcyOS4yOC0uNjA3LS40NjEtLjMyMi0uNzQ3LjMyMi0xLjQ3Ni4zODktMS45MjQuMzE1LTEuNTMuMjg2LTEuOS4xNy0uNjMyLS4wMTItLjA0Mi0uMTQuMDE4LTEuNDM0IDEuOTY3LTIuMTggMi45NDUtMS43MjYgMS44NDUtLjQxNC4xNjQtLjcxNy0uMzcuMDY3LS42NjIuNDAxLS41ODkgMi4zODgtMy4wMzYgMS40NC0xLjg4Mi45My0xLjA4Ni0uMDA2LS4xNThoLS4wNTVMNC4xMzIgMTguNTZsLTEuMTMuMTQ2LS40ODctLjQ1Ni4wNjEtLjc0Ni4yMzEtLjI0MyAxLjkwOC0xLjMxMi0uMDA2LjAwNnoiLz48L3N2Zz4=", "cursor": "data:image/svg+xml;base64,PHN2ZyBoZWlnaHQ9IjFlbSIgc3R5bGU9ImZsZXg6bm9uZTtsaW5lLWhlaWdodDoxIiB2aWV3Qm94PSIwIDAgMjQgMjQiIHdpZHRoPSIxZW0iIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PHRpdGxlPkN1cnNvcjwvdGl0bGU+PHBhdGggZD0iTTExLjkyNSAyNGwxMC40MjUtNi0xMC40MjUtNkwxLjUgMThsMTAuNDI1IDZ6IiBmaWxsPSJ1cmwoI2xvYmUtaWNvbnMtY3Vyc29ydW5kZWZpbmVkLWZpbGwtMCkiPjwvcGF0aD48cGF0aCBkPSJNMjIuMzUgMThWNkwxMS45MjUgMHYxMmwxMC40MjUgNnoiIGZpbGw9InVybCgjbG9iZS1pY29ucy1jdXJzb3J1bmRlZmluZWQtZmlsbC0xKSI+PC9wYXRoPjxwYXRoIGQ9Ik0xMS45MjUgMEwxLjUgNnYxMmwxMC40MjUtNlYweiIgZmlsbD0idXJsKCNsb2JlLWljb25zLWN1cnNvcnVuZGVmaW5lZC1maWxsLTIpIj48L3BhdGg+PHBhdGggZD0iTTIyLjM1IDZMMTEuOTI1IDI0VjEyTDIyLjM1IDZ6IiBmaWxsPSIjZDlkOWQ5Ij48L3BhdGg+PHBhdGggZD0iTTIyLjM1IDZsLTEwLjQyNSA2TDEuNSA2aDIwLjg1eiIgZmlsbD0iI2ZmZiI+PC9wYXRoPjxkZWZzPjxsaW5lYXJHcmFkaWVudCBncmFkaWVudFVuaXRzPSJ1c2VyU3BhY2VPblVzZSIgaWQ9ImxvYmUtaWNvbnMtY3Vyc29ydW5kZWZpbmVkLWZpbGwtMCIgeDE9IjExLjkyNSIgeDI9IjExLjkyNSIgeTE9IjEyIiB5Mj0iMjQiPjxzdG9wIG9mZnNldD0iLjE2IiBzdG9wLWNvbG9yPSIjMDAwIiBzdG9wLW9wYWNpdHk9Ii4zOSI+PC9zdG9wPjxzdG9wIG9mZnNldD0iLjY1OCIgc3RvcC1jb2xvcj0iIzAwMCIgc3RvcC1vcGFjaXR5PSIuOCI+PC9zdG9wPjwvbGluZWFyR3JhZGllbnQ+PGxpbmVhckdyYWRpZW50IGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIiBpZD0ibG9iZS1pY29ucy1jdXJzb3J1bmRlZmluZWQtZmlsbC0xIiB4MT0iMjIuMzUiIHgyPSIxMS45MjUiIHkxPSI2LjAzNyIgeTI9IjEyLjE1Ij48c3RvcCBvZmZzZXQ9Ii4xODIiIHN0b3AtY29sb3I9IiMwMDAiIHN0b3Atb3BhY2l0eT0iLjk0Ij48L3N0b3A+PHN0b3Agb2Zmc2V0PSIuNzE1IiBzdG9wLWNvbG9yPSIjMDAwIiBzdG9wLW9wYWNpdHk9Ii43MiI+PC9zdG9wPjwvbGluZWFyR3JhZGllbnQ+PGxpbmVhckdyYWRpZW50IGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIiBpZD0ibG9iZS1pY29ucy1jdXJzb3J1bmRlZmluZWQtZmlsbC0yIiB4MT0iMTEuOTI1IiB4Mj0iMS41IiB5MT0iMCIgeTI9IjE4Ij48c3RvcCBzdG9wLWNvbG9yPSIjMDAwIiBzdG9wLW9wYWNpdHk9Ii4xMiI+PC9zdG9wPjxzdG9wIG9mZnNldD0iLjY2NyIgc3RvcC1jb2xvcj0iIzAwMCIgc3RvcC1vcGFjaXR5PSIuNjUiPjwvc3RvcD48L2xpbmVhckdyYWRpZW50PjwvZGVmcz48L3N2Zz4=", "grok": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PGRlZnM+PHJhZGlhbEdyYWRpZW50IGlkPSJib2R5IiBjeD0iNzAlIiBjeT0iMjUlIiByPSI4MCUiPjxzdG9wIHN0b3AtY29sb3I9IiNmZmYiLz48c3RvcCBvZmZzZXQ9Ii40OCIgc3RvcC1jb2xvcj0iI2Y1ZjVmMyIvPjxzdG9wIG9mZnNldD0iLjc3IiBzdG9wLWNvbG9yPSIjY2NjIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjODQ4NDg0Ii8+PC9yYWRpYWxHcmFkaWVudD48cmFkaWFsR3JhZGllbnQgaWQ9InNoaW5lIiBjeD0iNjAlIiBjeT0iMjAlIiByPSI3NSUiPjxzdG9wIHN0b3AtY29sb3I9IiNmZmYiIHN0b3Atb3BhY2l0eT0iLjgiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiNmZmYiIHN0b3Atb3BhY2l0eT0iMCIvPjwvcmFkaWFsR3JhZGllbnQ+PC9kZWZzPjxlbGxpcHNlIGN4PSIzMSIgY3k9IjU3IiByeD0iMjAiIHJ5PSIzIiBmaWxsPSIjMDAwIiBvcGFjaXR5PSIuMDciLz48cGF0aCBkPSJNMzEgM0MxMyAzIDMgMTUgMyAzM2MwIDE5IDEyIDI4IDMwIDI4IDE3IDAgMjgtOSAyOC0yOEM2MSAxNCA1MSAzIDMxIDNaIiBmaWxsPSJ1cmwoI2JvZHkpIiBzdHJva2U9IiNjMmMzYzQiIHN0cm9rZS13aWR0aD0iLjgiLz48ZWxsaXBzZSBjeD0iMzQiIGN5PSIyMiIgcng9IjIxIiByeT0iMTgiIGZpbGw9InVybCgjc2hpbmUpIi8+PGcgZmlsbD0iIzExMSIgdHJhbnNmb3JtPSJyb3RhdGUoLTI0IDM0IDMwKSI+PHJlY3QgeD0iMjMiIHk9IjIxIiB3aWR0aD0iOCIgaGVpZ2h0PSIyMCIgcng9IjQiLz48cmVjdCB4PSI0MyIgeT0iMjAiIHdpZHRoPSI3IiBoZWlnaHQ9IjE3IiByeD0iMy41Ii8+PC9nPjwvc3ZnPgo="},$=id=>document.getElementById(id);let key='',sound=false,audio=null,seen=null,hold=false,offset=0;try{const u=new URL(location.href),q=u.searchParams.get('key');if(q){key=q;localStorage.setItem('amkey',q);u.searchParams.delete('key');history.replaceState(null,'',u.pathname+u.search+u.hash)}else key=localStorage.getItem('amkey')||''}catch(_){}
 BRANDS.gpt=BRANDS.codex;
-const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=text;return n},api=(path,body,signal)=>fetch(path,{signal,method:body?'POST':'GET',cache:'no-store',headers:{'x-key':key,...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined}),mark=(src,small=false)=>{const m=el('div','mark source-'+src+(small?' small':''));if(BRANDS[src]){const img=el('img','brand-icon');img.src=BRANDS[src];img.alt='';img.width=52;img.height=52;m.appendChild(img)}else if(src==='antigravity')m.textContent='A';else m.appendChild(el('i',src==='grok'?'ri-radar-line':'ri-cpu-line'));m.setAttribute('aria-hidden','true');return m},ago=ms=>{const m=Math.round(Math.max(0,ms)/60000);return m<1?'just now':m<60?m+'m ago':m<1440?Math.floor(m/60)+'h ago':Math.floor(m/1440)+'d ago'},until=s=>{const m=Math.max(0,Math.round((s*1000-Date.now()-offset)/60000));return m<60?m+'m':m<1440?Math.floor(m/60)+'h '+m%60+'m':Math.floor(m/1440)+'d '+Math.floor(m%1440/60)+'h'},groups=a=>Object.values(a.reduce((o,x)=>{(o[x.source]??={source:x.source,items:[]}).items.push(x);return o},{}));
+// Embedded from https://antigravity.google/favicon.svg for offline use.
+BRANDS.antigravity='data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTIwIiBoZWlnaHQ9IjEyMCIgdmlld0JveD0iMCAwIDEzNiAxMzYiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+CiAgPHN0eWxlPgogICAgLmZhdi1iZyB7IGZpbGw6ICNGRkZGRkY7IH0KICAgIEBtZWRpYSAocHJlZmVycy1jb2xvci1zY2hlbWU6IGRhcmspIHsKICAgICAgLmZhdi1iZyB7IGZpbGw6ICMwMDAwMDA7IH0KICAgIH0KICA8L3N0eWxlPgogIDxjaXJjbGUgY2xhc3M9ImZhdi1iZyIgY3g9IjY4IiBjeT0iNjgiIHI9IjY1IiBmaWxsPSIjRkZGRkZGIi8+CiAgPGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTIgMTApIj4KICAgIDxwYXRoIGQ9Ik04OS42OTkyIDkzLjY5NUM5NC4zNjU5IDk3LjE5NSAxMDEuMzY2IDk0Ljg2MTcgOTQuOTQ5MiA4OC40NDVDNzUuNjk5MiA2OS43NzgzIDc5Ljc4MjUgMTguNDQ1IDU1Ljg2NTkgMTguNDQ1QzMxLjk0OTIgMTguNDQ1IDM2LjAzMjUgNjkuNzc4MyAxNi43ODI1IDg4LjQ0NUM5Ljc4MjUxIDk1LjQ0NSAxNy4zNjU4IDk3LjE5NSAyMi4wMzI1IDkzLjY5NUM0MC4xMTU5IDgxLjQ0NSAzOC45NDkyIDU5Ljg2MTcgNTUuODY1OSA1OS44NjE3QzcyLjc4MjUgNTkuODYxNyA3MS42MTU5IDgxLjQ0NSA4OS42OTkyIDkzLjY5NVoiIGZpbGw9IiMzMTg2RkYiLz4KICAgIDxtYXNrIGlkPSJhZ19mYXZfbSIgc3R5bGU9Im1hc2stdHlwZTphbHBoYSIgbWFza1VuaXRzPSJ1c2VyU3BhY2VPblVzZSIgeD0iMTMiIHk9IjE4IiB3aWR0aD0iODUiIGhlaWdodD0iNzgiPgogICAgICA8cGF0aCBkPSJNODkuNjk5MiA5My42OTVDOTQuMzY1OSA5Ny4xOTUgMTAxLjM2NiA5NC44NjE3IDk0Ljk0OTIgODguNDQ1Qzc1LjY5OTIgNjkuNzc4MyA3OS43ODI1IDE4LjQ0NSA1NS44NjU5IDE4LjQ0NUMzMS45NDkyIDE4LjQ0NSAzNi4wMzI1IDY5Ljc3ODMgMTYuNzgyNSA4OC40NDVDOS43ODI1MSA5NS40NDUgMTcuMzY1OCA5Ny4xOTUgMjIuMDMyNSA5My42OTVDNDAuMTE1OSA4MS40NDUgMzguOTQ5MiA1OS44NjE3IDU1Ljg2NTkgNTkuODYxN0M3Mi43ODI1IDU5Ljg2MTcgNzEuNjE1OSA4MS40NDUgODkuNjk5MiA5My42OTVaIiBmaWxsPSJ3aGl0ZSIvPgogICAgPC9tYXNrPgogICAgPGcgbWFzaz0idXJsKCNhZ19mYXZfbSkiPgogICAgICA8ZyBmaWx0ZXI9InVybCgjYWdfZmF2X2YwKSI+PGVsbGlwc2UgY3g9IjIyLjc4NzMiIGN5PSIyNi44MDk4IiByeD0iMjIuNzg3MyIgcnk9IjI2LjgwOTgiIHRyYW5zZm9ybT0ibWF0cml4KC0wLjExMjc4NCAwLjk5MzYyIC0wLjk5MzYyIC0wLjExMjc4MSA2Ni4yNDczIC0xNS41MzQ0KSIgZmlsbD0iI0ZGRTQzMiIvPjwvZz4KICAgICAgPGcgZmlsdGVyPSJ1cmwoI2FnX2Zhdl9mMSkiPjxlbGxpcHNlIGN4PSI5Ni40OTEiIGN5PSIzNS4xMjMxIiByeD0iMjkuNTAwNyIgcnk9IjMwLjE0OTIiIHRyYW5zZm9ybT0icm90YXRlKDc2LjkyNDMgOTYuNDkxIDM1LjEyMzEpIiBmaWxsPSIjRkM0MTNEIi8+PC9nPgogICAgICA8ZyBmaWx0ZXI9InVybCgjYWdfZmF2X2YyKSI+PGVsbGlwc2UgY3g9IjkuMDI5ODgiIGN5PSI0MS42NjQ3IiByeD0iMzAuODMyIiByeT0iMzkuOTQxNyIgdHJhbnNmb3JtPSJyb3RhdGUoNzQuMTI1NyA5LjAyOTg4IDQxLjY2NDcpIiBmaWxsPSIjMDBCOTVDIi8+PC9nPgogICAgICA8ZyBmaWx0ZXI9InVybCgjYWdfZmF2X2YzKSI+PGVsbGlwc2UgY3g9IjExLjIyMTIiIGN5PSI0Mi44OTE1IiByeD0iMzAuMjIiIHJ5PSIzMy4yNjk1IiB0cmFuc2Zvcm09InJvdGF0ZSg0NS42MDY1IDExLjIyMTIgNDIuODkxNSkiIGZpbGw9IiMwMEI5NUMiLz48L2c+CiAgICAgIDxnIGZpbHRlcj0idXJsKCNhZ19mYXZfZjQpIj48ZWxsaXBzZSBjeD0iNzUuNzU0NiIgY3k9IjEwNC44MjIiIHJ4PSIyOS4wMTc3IiByeT0iMjcuOTQzIiB0cmFuc2Zvcm09InJvdGF0ZSg3Ni45MjQzIDc1Ljc1NDYgMTA0LjgyMikiIGZpbGw9IiMzMTg2RkYiLz48L2c+CiAgICAgIDxnIGZpbHRlcj0idXJsKCNhZ19mYXZfZjUpIj48ZWxsaXBzZSBjeD0iMzMuNTY2MSIgY3k9IjM1LjQwNDMiIHJ4PSIzMy41NjYxIiByeT0iMzUuNDA0MyIgdHJhbnNmb3JtPSJtYXRyaXgoLTAuNDA5NTM5IDAuOTEyMjkzIC0wLjkxMjI5NCAtMC40MDk1MzcgMTAxLjI1IC0xNS4xNjc0KSIgZmlsbD0iI0ZCQkMwNCIvPjwvZz4KICAgICAgPGcgZmlsdGVyPSJ1cmwoI2FnX2Zhdl9mNikiPjxwYXRoIGQ9Ik0yLjU2ODAyIDE0OS42OTVDLTE1LjgxMTYgMTQyLjQ4IDE1LjU5ODcgODMuMTE2MyAyMy40MDkzIDYzLjIyMDNDMzEuMjIgNDMuMzI0NCA1Mi40NTE0IDMzLjA0NDcgNzAuODMxIDQwLjI2Qzg5LjIxMDcgNDcuNDc1MyAxMTAuOTk2IDg3LjIxNjIgMTAzLjE4NSAxMDcuMTEyQzk1LjM3NDIgMTI3LjAwOCAyMC45NDc3IDE1Ni45MSAyLjU2ODAyIDE0OS42OTVaIiBmaWxsPSIjMzE4NkZGIi8+PC9nPgogICAgICA8ZyBmaWx0ZXI9InVybCgjYWdfZmF2X2Y3KSI+PHBhdGggZD0iTTExMy45MzQgNzUuODA3OUMxMDkuMDEzIDgxLjU1MDkgOTYuMTcyNCA3OC42MjI0IDg1LjI1MyA2OS4yNjY3Qzc0LjMzMzUgNTkuOTExIDY5LjQ3MDQgNDcuNjcxMSA3NC4zOTEgNDEuOTI4Qzc5LjMxMTYgMzYuMTg1IDkyLjE1MjUgMzkuMTEzNiAxMDMuMDcyIDQ4LjQ2OTJDMTEzLjk5MSA1Ny44MjQ5IDExOC44NTUgNzAuMDY0OCAxMTMuOTM0IDc1LjgwNzlaIiBmaWxsPSIjNzQ5QkZGIi8+PC9nPgogICAgICA8ZyBmaWx0ZXI9InVybCgjYWdfZmF2X2Y4KSI+PGVsbGlwc2UgY3g9IjkyLjYxMSIgY3k9IjIzLjc5NjIiIHJ4PSI0NC4yNDExIiByeT0iMjcuNTAxNiIgdHJhbnNmb3JtPSJyb3RhdGUoMzQuMDc2MyA5Mi42MTEgMjMuNzk2MikiIGZpbGw9IiNGQzQxM0QiLz48L2c+CiAgICAgIDxnIGZpbHRlcj0idXJsKCNhZ19mYXZfZjkpIj48ZWxsaXBzZSBjeD0iMjMuNDk0OSIgY3k9IjI5LjU4ODciIHJ4PSIyMy43MDcxIiByeT0iMTMuNzg2OSIgdHJhbnNmb3JtPSJyb3RhdGUoMTEyLjUxNiAyMy40OTQ5IDI5LjU4ODcpIiBmaWxsPSIjRkZFRTQ4Ii8+PC9nPgogICAgPC9nPgogIDwvZz4KICA8ZGVmcz4KICAgIDxmaWx0ZXIgaWQ9ImFnX2Zhdl9mMCIgeD0iMi40OTM0OCIgeT0iLTI2LjU0MjMiIHdpZHRoPSI2OS4wODk5IiBoZWlnaHQ9IjYxLjI1MjUiIGZpbHRlclVuaXRzPSJ1c2VyU3BhY2VPblVzZSIgY29sb3ItaW50ZXJwb2xhdGlvbi1maWx0ZXJzPSJzUkdCIj48ZmVHYXVzc2lhbkJsdXIgc3RkRGV2aWF0aW9uPSIzLjg5MDM0Ii8+PC9maWx0ZXI+CiAgICA8ZmlsdGVyIGlkPSJhZ19mYXZfZjEiIHg9IjI4Ljc1MjQiIHk9Ii0zMi4wMzMzIiB3aWR0aD0iMTM1LjQ3NyIgaGVpZ2h0PSIxMzQuMzEzIiBmaWx0ZXJVbml0cz0idXNlclNwYWNlT25Vc2UiIGNvbG9yLWludGVycG9sYXRpb24tZmlsdGVycz0ic1JHQiI+PGZlR2F1c3NpYW5CbHVyIHN0ZERldmlhdGlvbj0iMTguODA3OCIvPjwvZmlsdGVyPgogICAgPGZpbHRlciBpZD0iYWdfZmF2X2YyIiB4PSItNjIuMjg4NCIgeT0iLTIxLjkyNTMiIHdpZHRoPSIxNDIuNjM3IiBoZWlnaHQ9IjEyNy4xOCIgZmlsdGVyVW5pdHM9InVzZXJTcGFjZU9uVXNlIiBjb2xvci1pbnRlcnBvbGF0aW9uLWZpbHRlcnM9InNSR0IiPjxmZUdhdXNzaWFuQmx1ciBzdGREZXZpYXRpb249IjE1Ljk4ODQiLz48L2ZpbHRlcj4KICAgIDxmaWx0ZXIgaWQ9ImFnX2Zhdl9mMyIgeD0iLTUyLjU2OTciIHk9Ii0yMC44MzQ2IiB3aWR0aD0iMTI3LjU4MiIgaGVpZ2h0PSIxMjcuNDUyIiBmaWx0ZXJVbml0cz0idXNlclNwYWNlT25Vc2UiIGNvbG9yLWludGVycG9sYXRpb24tZmlsdGVycz0ic1JHQiI+PGZlR2F1c3NpYW5CbHVyIHN0ZERldmlhdGlvbj0iMTUuOTg4NCIvPjwvZmlsdGVyPgogICAgPGZpbHRlciBpZD0iYWdfZmF2X2Y0IiB4PSIxNy4zNjE5IiB5PSI0NS40NjQ2IiB3aWR0aD0iMTE2Ljc4NiIgaGVpZ2h0PSIxMTguNzE1IiBmaWx0ZXJVbml0cz0idXNlclNwYWNlT25Vc2UiIGNvbG9yLWludGVycG9sYXRpb24tZmlsdGVycz0ic1JHQiI+PGZlR2F1c3NpYW5CbHVyIHN0ZERldmlhdGlvbj0iMTUuMTkzNyIvPjwvZmlsdGVyPgogICAgPGZpbHRlciBpZD0iYWdfZmF2X2Y1IiB4PSItNy40NDc2NSIgeT0iLTYwLjQ3MzciIHdpZHRoPSIxMjUuMzAzIiBoZWlnaHQ9IjEyMi44NTgiIGZpbHRlclVuaXRzPSJ1c2VyU3BhY2VPblVzZSIgY29sb3ItaW50ZXJwb2xhdGlvbi1maWx0ZXJzPSJzUkdCIj48ZmVHYXVzc2lhbkJsdXIgc3RkRGV2aWF0aW9uPSIxMy43Njk4Ii8+PC9maWx0ZXI+CiAgICA8ZmlsdGVyIGlkPSJhZ19mYXZfZjYiIHg9Ii0yNy43MDg2IiB5PSIxMy4zNTk3IiB3aWR0aD0iMTU3LjExOSIgaGVpZ2h0PSIxNjIuMDI5IiBmaWx0ZXJVbml0cz0idXNlclNwYWNlT25Vc2UiIGNvbG9yLWludGVycG9sYXRpb24tZmlsdGVycz0ic1JHQiI+PGZlR2F1c3NpYW5CbHVyIHN0ZERldmlhdGlvbj0iMTIuMjk3Ii8+PC9maWx0ZXI+CiAgICA8ZmlsdGVyIGlkPSJhZ19mYXZfZjciIHg9IjUwLjQ2MzgiIHk9IjE2Ljk4MSIgd2lkdGg9Ijg3LjM5NzMiIGhlaWdodD0iODMuNzczOCIgZmlsdGVyVW5pdHM9InVzZXJTcGFjZU9uVXNlIiBjb2xvci1pbnRlcnBvbGF0aW9uLWZpbHRlcnM9InNSR0IiPjxmZUdhdXNzaWFuQmx1ciBzdGREZXZpYXRpb249IjExLjAwMzYiLz48L2ZpbHRlcj4KICAgIDxmaWx0ZXIgaWQ9ImFnX2Zhdl9mOCIgeD0iMzQuMjYwNCIgeT0iLTI4LjQ1NyIgd2lkdGg9IjExNi43MDEiIGhlaWdodD0iMTA0LjUwNiIgZmlsdGVyVW5pdHM9InVzZXJTcGFjZU9uVXNlIiBjb2xvci1pbnRlcnBvbGF0aW9uLWZpbHRlcnM9InNSR0IiPjxmZUdhdXNzaWFuQmx1ciBzdGREZXZpYXRpb249IjkuMjkzODUiLz48L2ZpbHRlcj4KICAgIDxmaWx0ZXIgaWQ9ImFnX2Zhdl9mOSIgeD0iLTE1LjE1MjIiIHk9Ii0xNS45NDkzIiB3aWR0aD0iNzcuMjk0MSIgaGVpZ2h0PSI5MS4wNzYiIGZpbHRlclVuaXRzPSJ1c2VyU3BhY2VPblVzZSIgY29sb3ItaW50ZXJwb2xhdGlvbi1maWx0ZXJzPSJzUkdCIj48ZmVHYXVzc2lhbkJsdXIgc3RkRGV2aWF0aW9uPSIxMS41MDI3Ii8+PC9maWx0ZXI+CiAgPC9kZWZzPgo8L3N2Zz4K';
+const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=text;return n},api=(path,body,signal)=>fetch(path,{signal,method:body?'POST':'GET',cache:'no-store',headers:{'x-key':key,...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined}),mark=(src,small=false)=>{const m=el('div','mark source-'+src+(small?' small':''));if(BRANDS[src]){const img=el('img','brand-icon');img.src=BRANDS[src];img.alt='';img.width=52;img.height=52;m.appendChild(img)}else m.appendChild(el('i',src==='grok'?'ri-radar-line':'ri-cpu-line'));m.setAttribute('aria-hidden','true');return m},ago=ms=>{const m=Math.round(Math.max(0,ms)/60000);return m<1?'just now':m<60?m+'m ago':m<1440?Math.floor(m/60)+'h ago':Math.floor(m/1440)+'d ago'},until=s=>{const m=Math.max(0,Math.round((s*1000-Date.now()-offset)/60000));return m<60?m+'m':m<1440?Math.floor(m/60)+'h '+m%60+'m':Math.floor(m/1440)+'d '+Math.floor(m%1440/60)+'h'},groups=a=>Object.values(a.reduce((o,x)=>{(o[x.source]??={source:x.source,items:[]}).items.push(x);return o},{}));
 const titleTranslations={
   '请在 Mac 上确认':'Confirm this request on your Mac.',
   '请在 Mac 上确认。':'Confirm this request on your Mac.',
@@ -608,7 +620,10 @@ function drawRun(grouped,now){
  if(pageTop>0)document.body.scrollTop=pageTop;
 }
 function windowLabel(s,secondary=false){if(s==='每周')return secondary?'Weekly':'Week';if(s==='每月')return secondary?'Monthly':'Month';const hours=String(s||'').match(/^(\d+)\s*小时$/);if(hours)return hours[1]+' hours';return english(s,'Limit')}
-function usageSelection(src,windows){if(src==='cursor')return{window:windows[0],label:'Monthly'};const weekly=windows.find(x=>/week|每周/i.test(String(x?.label||'')));if(weekly)return{window:weekly,label:'Weekly'};const monthly=windows.find(x=>/month|每月/i.test(String(x?.label||'')));if(monthly)return{window:monthly,label:'Monthly'};const p=windows[0];return{window:p,label:windowLabel(p?.label,true)}}
+function usageSelection(src,windows){if(src==='cursor')return{window:windows.find(w=>/^cursor models/i.test(w.label))||windows[0],label:'Monthly'};
+ const preferred=windows.find(w=>src==='antigravity'?/^gemini.*weekly$/i.test(w.label):/^(weekly|每周)$/i.test(w.label));
+ if(preferred)return{window:preferred,label:'Weekly'};
+ const weekly=windows.find(x=>/week|每周/i.test(String(x?.label||'')));if(weekly)return{window:weekly,label:'Weekly'};const monthly=windows.find(x=>/month|每月/i.test(String(x?.label||'')));if(monthly)return{window:monthly,label:'Monthly'};const p=windows[0];return{window:p,label:windowLabel(p?.label,true)}}
 function usageProblem(d,source){if(source==='grok'){const status=d.usageStatus?.grok;if(status==='account_mismatch')return 'Accounts do not match';if(status==='missing')return 'Login unavailable';}return ({auth_required:'Sign in to Claude Code',token_expired:'Expired · open Claude Code to refresh',access_denied:'Account access denied',keychain:'Allow Keychain access for Cursor on this Mac',rate_limited:'Rate limited · retrying',timeout:'Refresh timed out',error:'Refresh failed',nodata:'Quota unavailable'})[d.usageStatus?.[source]]||''}
 function usageFreshness(d,source,rec){if(!rec?.windows?.length)return 'missing';const status=d.usageStatus?.[source];return !rec.updatedAt||d.now-rec.updatedAt>900000||(status&&status!=='ok')?'cached':'fresh'}
 function connectionRows(d,permission,soundOn){
@@ -623,7 +638,7 @@ function connectionRows(d,permission,soundOn){
 }
 // Claude states its reset as a clock time, so show the same: 24h, in this device's time zone.
 function claudeReset(resetsAt,now,stale){const at=new Date(resetsAt*1000),time=at.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}),clock=at.toDateString()===new Date(now).toDateString()?time:at.toLocaleDateString('en-GB',{weekday:'short'})+' '+time;return resetsAt*1000<=now?'Reset '+clock+(stale?'':' · updating'):'Resets '+clock+' · '+until(resetsAt)}
-// Show each reported limit on its own row.
+// Subscription totals include only the current plan.
 function monthlyPrice(cents,currency){
  return new Intl.NumberFormat('en-US',{style:'currency',currency,minimumFractionDigits:cents%100?2:0}).format(cents/100)+'/mo';
 }
@@ -633,15 +648,16 @@ function monthlyTotal(billing){
  return [...totals].map(([currency,cents])=>monthlyPrice(cents,currency)).join(' + ');
 }
 function showSubscription(lab,sub,now){
- const line=el('div','cost-info');
- line.append(el('strong',null,sub.plan+' · '+monthlyPrice(sub.cents,sub.currency)));
+ const line=el('span','cost-info');
+ line.append(el('strong',null,monthlyPrice(sub.cents,sub.currency)));
  if(sub.renewal){
   const date=new Date(sub.renewal+'T00:00:00');
   const day=date.toLocaleDateString('en-US',{month:'short',day:'numeric',...(date.getFullYear()!==new Date(now).getFullYear()?{year:'numeric'}:{})});
   const next=sub.next;
-  if(next)line.append(el('div',null,day+' → '+next.plan+' '+monthlyPrice(next.cents,sub.currency)));
-  else line.append(' · Renewal '+day);
+  if(next)line.append(' · '+day+' → '+next.plan+' '+monthlyPrice(next.cents,sub.currency));
+  else line.append(' · Renews '+day);
  }
+ line.title=line.textContent;
  lab.append(line);
 }
 function toCents(text){
@@ -701,7 +717,12 @@ function setupBilling(){
 }
 function usageHeading(lab,d,rec,src,name){
  lab.append(mark(src,true),el('span','usage-name',name));
- if(d.billing?.[src])return showSubscription(lab,d.billing[src],d.now);
+ if(d.billing?.[src]){
+  const plan=el('span','window-status','· '+d.billing[src].plan);
+  plan.title=d.billing[src].plan;
+  lab.append(plan);
+  return;
+ }
  if(usageFreshness(d,src,rec)!=='fresh')return;
  const grok=d.usage?.grok;
  const plan=src==='cursor'&&usageFreshness(d,'grok',grok)==='fresh'?grok.cursorPlan:rec.plan;
@@ -714,17 +735,24 @@ function usageHeading(lab,d,rec,src,name){
  }
  if(details.length)lab.append(el('span','window-status',details.join(' · ')));
 }
+function usageBar(d,rec,w,src,name,stale){
+ const label=windowLabel(w.label,true),pct=Math.round(w.usedPercent),bar=el('div','bar'),fill=el('i');
+ fill.style.width=Math.min(100,Math.max(0,pct))+'%';
+ bar.classList.toggle('old',!!stale||d.now-(w.updatedAt??rec.updatedAt)>900000||!!w.resetsAt&&w.resetsAt*1000<=d.now);
+ bar.classList.toggle('warn',pct>=80&&pct<95);
+ bar.classList.toggle('high',pct>=95);
+ for(const [k,v] of [['role','progressbar'],['aria-label',(src==='cursor'?'Cursor: '+label:name+' '+label)+' usage'],['aria-valuemin','0'],['aria-valuemax','100'],['aria-valuenow',String(pct)]])bar.setAttribute(k,v);
+ bar.appendChild(fill);
+ return bar;
+}
 function multiUsage(d,rec,src,name){
  const cursor=src==='cursor',shared=cursor&&rec.windows.every(w=>w.resetsAt===rec.windows[0].resetsAt);
- const item=el('div','usage-item multi '+src),lab=el('div','usage-label'),list=el('div','usage-windows'),stale=usageProblem(d,src)||(usageFreshness(d,src,rec)==='cached'?'Cached · '+ago(d.now-rec.updatedAt):'');
- usageHeading(lab,d,rec,src,name);item.title='Updated '+ago(d.now-rec.updatedAt);
+ const list=el('div','usage-windows'),stale=usageProblem(d,src)||(usageFreshness(d,src,rec)==='cached'?'Cached · '+ago(d.now-rec.updatedAt):'');
  for(const w of rec.windows){
-  const label=windowLabel(w.label,true),pct=Math.round(w.usedPercent),bar=el('div','bar'),fill=el('i');
-  fill.style.width=pct+'%';bar.classList.toggle('old',!!stale||d.now-(w.updatedAt??rec.updatedAt)>900000||!!w.resetsAt&&w.resetsAt*1000<=d.now);bar.classList.toggle('warn',pct>=80&&pct<95);bar.classList.toggle('high',pct>=95);
-  for(const [k,v] of [['role','progressbar'],['aria-label',(cursor?'Cursor: '+label:name+' '+label)+' usage'],['aria-valuemin','0'],['aria-valuemax','100'],['aria-valuenow',String(pct)]])bar.setAttribute(k,v);
+  const label=windowLabel(w.label,true),pct=Math.round(w.usedPercent),bar=usageBar(d,rec,w,src,name,stale);
   const rowName=el('span','window-name',cursor?label.replace(/ models$/i,''):label);
   if(cursor&&rowName.textContent!==label)rowName.append(el('span','models-suffix',' models'));
-  bar.appendChild(fill);const row=el('div','usage-limit');
+  const row=el('div','usage-limit');
   row.append(rowName,bar,el('strong',null,pct+'%'));list.append(row);
   if(!shared||w===rec.windows.at(-1)){
    let reset='No reset time';
@@ -734,7 +762,53 @@ function multiUsage(d,rec,src,name){
   }
  }
  if(stale)list.append(el('span','window-status',stale));
- item.append(lab,list);return item;
+ return list;
+}
+function providerUsage(d,src,name,open){
+ const rec=d.usage?.[src],fresh=usageFreshness(d,src,rec);
+ let windows=rec?.windows||[];
+ if(src==='antigravity')windows=fresh==='fresh'?windows.filter(w=>!w.resetsAt||w.resetsAt*1000>d.now):[];
+ const item=el('div','usage-item '+src),more=windows.length>1;
+ const summary=el(more?'button':'div','usage-summary'),lab=el('span','usage-label');
+ usageHeading(lab,d,rec,src,name);
+ summary.append(lab);
+ item.append(summary);
+ const problem=usageProblem(d,src)||(fresh==='cached'?'Cached · '+ago(d.now-rec.updatedAt):'');
+ if(windows.length){
+  const w=usageSelection(src,windows).window, pct=Math.round(w.usedPercent);
+  const label=windowLabel(w.label,true);
+  const period=/week|每周/i.test(label)?'wk':/month|每月/i.test(label)?'mo':src==='cursor'?'':/5 hours|5h/i.test(label)?'5h':label;
+  const countdown=w.resetsAt?(w.resetsAt*1000<=d.now?'Reset due':'Resets in '+until(w.resetsAt)):'';
+  const hint=[countdown==='Reset due'?'Due':countdown.replace('Resets in ','').split(' ')[0],period].filter(Boolean).join(' · ');
+  const bar=usageBar(d,rec,w,src,name,problem);
+  const windowHint=el('span','usage-window',hint);
+  if(src==='antigravity'&&label.includes(' · ')){
+   const pool=el('span','usage-pool',label.split(' · ')[0]+' ');
+   windowHint.prepend(pool);
+  }
+  windowHint.title=[label,countdown].filter(Boolean).join(' · ');
+  summary.append(windowHint,bar,el('strong','usage-pct',pct+'%'));
+  if(problem)summary.append(el('span','usage-foot',[problem,countdown].filter(Boolean).join(' · ')));
+  if(src==='cursor'&&/other/i.test(label))summary.append(el('span','usage-foot',label));
+ }else summary.append(el('span','usage-foot',problem||'Usage unavailable'));
+ if(d.billing?.[src])showSubscription(summary,d.billing[src],d.now);
+ if(more){
+  const details=el('div','usage-details'),arrow=el('i','ri-arrow-right-s-line');
+  details.id='limits-'+src;
+  details.append(multiUsage(d,{...rec,windows},src,name));
+  item.append(details);
+  arrow.setAttribute('aria-hidden','true');
+  summary.append(arrow);
+  summary.setAttribute('aria-controls',details.id);
+  function toggle(expanded){
+   summary.setAttribute('aria-expanded',String(expanded));
+   details.setAttribute('aria-hidden',String(!expanded));
+   details.inert=!expanded;
+  }
+  toggle(open);
+  summary.onclick=()=>toggle(summary.getAttribute('aria-expanded')!=='true');
+ }
+ return item;
 }
 function renderUsage(d){
  const edit=$('edit-cost');
@@ -745,21 +819,17 @@ function renderUsage(d){
   edit.setAttribute('aria-label',total?'Edit monthly costs, total '+total:edit.textContent);
  }
  const box=$('usage'),top=box.scrollTop;
- box.replaceChildren();
- [['claude','Claude'],['antigravity','Antigravity'],['codex','Codex'],['cursor','Cursor'],['grok','Grok Bot']].forEach(([src,name])=>{
-  const rec=d.usage?.[src];
-  if(src==='antigravity'){
-   const windows=usageFreshness(d,src,rec)==='fresh'?rec.windows.filter(w=>!w.resetsAt||w.resetsAt*1000>d.now):[];
-   if(windows.length)box.appendChild(multiUsage(d,{...rec,windows},src,name));
-   else{
-    const item=el('div','usage-item antigravity'),lab=el('div','usage-label');
-    usageHeading(lab,d,rec,src,name);
-    item.append(lab,el('span','usage-foot','Usage unavailable'));
-    box.appendChild(item);
-   }
-   return;
+ const providers=[['claude','Claude'],['antigravity','Antigravity'],['codex','Codex'],['cursor','Cursor'],['grok','Grok Bot']];
+ providers.forEach(([src,name],i)=>{
+  const old=box.children[i],button=old?.querySelector('button');
+  const item=providerUsage(d,src,name,button?.getAttribute('aria-expanded')==='true');
+  if(!old)box.append(item);
+  else if(!old.isEqualNode(item)){
+   const focused=button&&button===box.ownerDocument.activeElement;
+   old.replaceWith(item);
+   if(focused)item.querySelector('button')?.focus({preventScroll:true});
   }
-  if((src==='claude'&&rec?.windows?.length)||(src==='cursor'&&rec?.windows?.length>1)){box.appendChild(multiUsage(d,rec,src,name));return}const item=el('div','usage-item'),selection=rec?.windows?.length?usageSelection(src,rec.windows):null,lab=el('div','usage-label');usageHeading(lab,d,rec,src,name);if(selection)lab.append(el('span','usage-window',selection.label));item.appendChild(lab);if(selection?.window){const p=selection.window,pct=Math.round(p.usedPercent),main=el('div','usage-main');main.append(el('strong',null,pct+'% used'));const bar=el('div','bar'),fill=el('i');fill.style.width=Math.min(100,Math.max(0,pct))+'%';bar.classList.toggle('warn',pct>=80&&pct<95);bar.classList.toggle('high',pct>=95);bar.setAttribute('role','progressbar');bar.setAttribute('aria-label',name+' '+selection.label+' usage');bar.setAttribute('aria-valuemin','0');bar.setAttribute('aria-valuemax','100');bar.setAttribute('aria-valuenow',String(pct));bar.appendChild(fill);const cached=usageFreshness(d,src,rec)==='cached';item.classList.toggle('cached',cached);const pool=src==='cursor'&&/other/i.test(p.label)?'Other models · ':'';const problem=usageProblem(d,src),resetText=p.resetsAt?'Resets in '+until(p.resetsAt):'';const foot=problem?(resetText?problem+' · '+resetText:problem):(cached?'Cached · '+ago(d.now-rec.updatedAt):pool+(resetText||'Updated '+ago(d.now-rec.updatedAt)));item.title=cached?'Last known usage. This source has not refreshed recently.':pool+'Updated '+ago(d.now-rec.updatedAt);const footEl=el('div','usage-foot'),split=String(foot).match(/^(.*?\s)(\d+[dhm](?: \d+[dhm])*)$/);if(split)footEl.append(split[1],el('span','nw',split[2]));else footEl.textContent=foot;item.append(main,bar,footEl)}else{item.classList.add('unavailable');const main=el('div','usage-main');main.append(el('strong',null,'—'));const bar=el('div','bar');bar.setAttribute('aria-hidden','true');item.append(main,bar,el('div','usage-foot',usageProblem(d,src)||'Usage unavailable'))}box.appendChild(item)})
+ });
  if(top)box.scrollTop=top;
 }
 let latest=null,pendingReadySource=null,lastSyncAt=0,offlineReason='',userPickedTab=false;

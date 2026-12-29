@@ -16,7 +16,7 @@ Object.assign(c,{
  el:(tag,cls,text)=>Object.assign(doc.createElement(tag),{className:cls||'',textContent:text??''}),
  until:t=>Math.round((t*1000-now)/60000)+'m'
 });
-for(const name of ['usageHeading','multiUsage','renderUsage'])vm.runInContext(extract(name),c);
+for(const name of ['usageHeading','usageBar','multiUsage','providerUsage','renderUsage','claudeReset'])vm.runInContext(extract(name),c);
 const reset=now/1000+3600;
 const first={label:'Cursor models',usedPercent:75,resetsAt:reset};
 const second={label:'Other models',usedPercent:100,resetsAt:reset};
@@ -31,8 +31,27 @@ function cursorCard(windows,updatedAt=now,status='ok'){
  c.renderUsage({now,usage:{cursor:{updatedAt,windows}},usageStatus:{cursor:status}});
  return doc.querySelectorAll('.usage-item')[3];
 }
+const claudeWindows=['5 hours','Weekly Sonnet','Weekly'].map((label,i)=>({label,usedPercent:[23,100,86][i]}));
+c.renderUsage({now,usage:{claude:{updatedAt:now,windows:claudeWindows}}});
+assert.equal(doc.querySelector('.claude .usage-pct').textContent,'86%');
+assert.equal(doc.querySelectorAll('.claude .usage-details .bar').length,3);
+assert.equal(doc.querySelector('.claude .usage-details').getAttribute('aria-hidden'),'true');
+assert.equal(doc.querySelectorAll('.grok .bar').length,0);
+assert.equal(cursorCard([second,first]).querySelector('.usage-pct').textContent,'75%');
 const dual=cursorCard([first,second]);
-const bars=card=>[...card.querySelectorAll('[role=progressbar]')];
+const bars=card=>[...card.querySelectorAll('.usage-details [role=progressbar]')];
+const toggle=dual.querySelector('button');
+assert.equal(toggle.getAttribute('aria-expanded'),'false');
+assert.equal(toggle.querySelector('.usage-pct').textContent,'75%');
+toggle.click();
+assert.equal(dual.querySelector('.usage-details').getAttribute('aria-hidden'),'false');
+assert.equal(cursorCard([first,second]).querySelector('button').getAttribute('aria-expanded'),'true');
+toggle.focus();
+const changed=cursorCard([{...first,usedPercent:77},second]).querySelector('button');
+assert.equal(doc.activeElement,changed);
+assert.equal(changed.getAttribute('aria-expanded'),'true');
+changed.click();
+assert.equal(changed.getAttribute('aria-expanded'),'false');
 assert.deepEqual(bars(dual).map(b=>b.getAttribute('aria-valuenow')),['75','100']);
 assert.deepEqual(bars(dual).map(b=>b.getAttribute('aria-label')),['Cursor: Cursor models usage','Cursor: Other models usage']);
 assert.deepEqual(bars(dual).map(b=>b.className),['bar','bar high']);
@@ -49,10 +68,10 @@ assert.deepEqual(bars(expired).map(b=>b.classList.contains('old')),[true,false])
 assert(expired.textContent.includes('Reset due')&&expired.textContent.includes('No reset time'));
 for(const w of [first,second,{label:'Monthly',usedPercent:29}]){
  const single=cursorCard([w]);
- assert.equal(bars(single).length,1);
- assert.equal(single.querySelector('.usage-window').textContent,'Monthly');
+ assert.equal(single.querySelectorAll('.bar').length,1);assert(!single.querySelector('button'));
+ assert(single.querySelector('.usage-window').title.includes(w.label));
  if(w===second)assert(single.textContent.includes('Other models'));
- assert(single.textContent.includes(w.usedPercent+'% used'));
+ assert(single.textContent.includes(w.usedPercent+'%'));
 }
 assert(cursorCard([]).textContent.includes('Usage unavailable'));
 const rows=c.connectionRows({now,sessions:[],chatTracking:{status:'permission_required'},usage:{claude:old}},'denied',false);
