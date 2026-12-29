@@ -2,7 +2,7 @@
 const assert=require('assert'),fs=require('fs'),os=require('os'),path=require('path');
 const {spawn}=require('child_process');
 const dir=fs.mkdtempSync(path.join(os.tmpdir(),'approval-state-')),port=19600+Math.floor(Math.random()*300),base='http://127.0.0.1:'+port,key='isolated';
-for(const f of ['server.js','approve.js','codex-watch.js', 'chat-watch.js','cursor-usage.js','claude-usage.js','grok-usage.js','grok-watch.js'])fs.copyFileSync(path.join(__dirname,f),path.join(dir,f));fs.writeFileSync(path.join(dir,'token.txt'),key);
+for(const f of ['server.js','approve.js','monitor-url.js','codex-watch.js', 'chat-watch.js','cursor-usage.js','claude-usage.js','grok-usage.js','grok-watch.js'])fs.copyFileSync(path.join(__dirname,f),path.join(dir,f));fs.writeFileSync(path.join(dir,'token.txt'),key);
 const child=spawn(process.execPath,[path.join(dir,'server.js')],{env:{...process.env,PORT:String(port),APPROVAL_WAIT_SEC:'1',CHAT_WATCH:'off',CODEX_WATCH:'off',CODEX_USAGE:'off',CURSOR_USAGE:'off',GROK_WATCH:'off',GROK_USAGE:'off',CLAUDE_USAGE:'off',MONITOR_NOTIFICATIONS:'off'},stdio:'ignore'});
 const pause=ms=>new Promise(r=>setTimeout(r,ms));
 const call=(route,body,token=key)=>fetch(base+route,{method:body?'POST':'GET',headers:{'x-key':token,'content-type':'application/json'},body:body?JSON.stringify(body):undefined});

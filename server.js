@@ -30,6 +30,7 @@ const STATUSES = ['running', 'needs_action', 'done', 'unobserved'];
 // How long a sent decision waits for the hook's receipt (kept below the Dashboard's 8 s request limit).
 const ACK_WAIT_MS = Math.max(1, Math.min(7000, Number(process.env.APPROVAL_ACK_MS) || 4000));
 const SHUTDOWN_MS = Math.max(1, Math.min(10000, Number(process.env.SHUTDOWN_TIMEOUT_MS) || 3000)); // hard limit for a graceful stop
+const STATE_SAVE_MS = Math.max(10, Math.min(60000, Number(process.env.STATE_SAVE_MS) || 5000)); // coalesce disk writes, always flushed on shutdown
 const CLAUDE_REFRESH_MIN_MS = 60 * 1000; // one Claude usage attempt per minute, scheduled or manual
 let closing = false; // set once on SIGTERM/SIGINT
 
@@ -60,6 +61,17 @@ function recordMap(x) {
   if (isRecord(x)) for (const [k, v] of Object.entries(x)) if (isRecord(v)) out[k] = v;
   return out;
 }
+// Remove temp files left behind by an earlier interrupted save (SIGKILL / power loss).
+function cleanTempFiles(dir) {
+  let names;
+  try { names = fs.readdirSync(dir); } catch (_) { return; }
+  for (const name of names) {
+    if (!/^(state|usage|reports)\.json\.\d+\.tmp$/.test(name)) continue;
+    try { fs.unlinkSync(path.join(dir, name)); } catch (_) {}
+  }
+}
+cleanTempFiles(__dirname);
+
 const writers = Object.create(null);
 function writeJson(file, data) {
   // ok: result of the last completed write; idle: callbacks waiting for the queue to empty.
@@ -83,6 +95,11 @@ function writeJson(file, data) {
     if (err) return failed(err);
     fs.rename(tmp, file, (e) => { if (e) return failed(e); w.ok = true; next(); });
   });
+}
+// Names of the files whose latest write failed, for the dashboard's "Not saving" warning.
+function saveError() {
+  const failed = Object.keys(writers).filter((f) => writers[f].ok === false).map((f) => path.basename(f));
+  return failed.length ? `Could not save ${failed.join(', ')}` : undefined;
 }
 // Resolves once every queued write has finished, with the names of files whose
 // latest write failed. Uses the same queues, so the newest snapshot is the one on disk.
@@ -179,12 +196,13 @@ function notificationReaderStatus() {
     return out;
   } catch (_) { return { present: false }; }
 }
-const notificationStatus = {status:process.env.MONITOR_NOTIFICATIONS === 'off' ? 'disabled' : 'not_attempted', delivery:'unverified'};
+// macOS notifications (with sound) are opt-in, so a reinstalled LaunchAgent stays quiet.
+const notificationStatus = {status:process.env.MONITOR_NOTIFICATIONS !== 'on' ? 'disabled' : 'not_attempted', delivery:'unverified'};
 const grokActivity = { status: 'starting' };
 const usageStatus = {}; // per source: 'ok' | 'missing' | 'nodata' | 'error' | 'timeout'
 
-function setUsage(source, windows) {
-  const list = (Array.isArray(windows) ? windows : [])
+function usageWindows(windows) {
+  return (Array.isArray(windows) ? windows : [])
     .filter(isRecord)
     .map((w) => {
       let r = Number(w.resetsAt);
@@ -197,10 +215,69 @@ function setUsage(source, windows) {
     .filter((w) => isFinite(w.usedPercent))
     .map((w) => ({ ...w, usedPercent: Math.max(0, Math.min(100, w.usedPercent)) }))
     .slice(0, 8);
+}
+
+function setUsage(source, windows) {
+  const list = usageWindows(windows);
   if (!list.length || closing) return false;
   usage[source] = { windows: list, updatedAt: Date.now() };
   writeJson(USAGE_FILE, JSON.stringify(usage));
   return true;
+}
+
+// Claude Code's status line repeats the numbers from that session's last reply, even when the
+// session has been idle since before a reset. So it is only a fallback: a window may only move
+// forward, and while the account reading (claude-usage.js) is current it may only replace a
+// window whose reset has passed since. Each row keeps its own age: a report about one limit
+// says nothing about the others.
+const CLAUDE_FRESH_MS = 15 * 60 * 1000;
+const RESET_JITTER_SEC = 60;
+const OLD_CLAUDE_LABELS = { '5 小时': '5 hours', '每周': 'Weekly' }; // older status line and saved data
+let claudeAccountAt = 0; // last account reading by this process
+
+function claudeWindowIsNewer(old, w, now) {
+  if (!old) return true;
+  if (w.resetsAt == null) return old.resetsAt == null && w.usedPercent > old.usedPercent;
+  if (old.resetsAt == null) return w.resetsAt * 1000 > now;
+  const ahead = w.resetsAt - old.resetsAt;
+  return ahead > RESET_JITTER_SEC || (ahead >= -RESET_JITTER_SEC && w.usedPercent > old.usedPercent);
+}
+// Folds windows into rows, one per limit. Returns whether any row moved forward.
+function addClaudeWindows(rows, windows, now, mayReplace = () => true) {
+  let changed = false;
+  const repeated = [];
+  for (const raw of windows) {
+    const w = { ...raw, label: OLD_CLAUDE_LABELS[raw.label] || raw.label };
+    const i = rows.findIndex((x) => x.label === w.label), old = rows[i];
+    if (!mayReplace(old, w)) continue;
+    if (claudeWindowIsNewer(old, w, now)) {
+      if (old) rows[i] = w; else rows.push(w);
+      changed = true;
+    } else if (old.usedPercent === w.usedPercent && old.resetsAt === w.resetsAt) repeated.push([old, w]);
+  }
+  // A report that moved one row forward is live, so the rows it repeats are confirmed too.
+  if (changed) for (const [old, w] of repeated) old.updatedAt = w.updatedAt;
+  return changed;
+}
+function addClaudeStatusline(windows) {
+  const now = Date.now();
+  const incoming = usageWindows(windows).map((w) => ({ ...w, updatedAt: now }));
+  if (!incoming.length || closing) return false;
+  const rec = usage.claude;
+  const rows = (rec?.windows || []).map((w) => ({ ...w, updatedAt: w.updatedAt ?? rec.updatedAt }));
+  const accountCurrent = usageStatus.claude === 'ok' && now - claudeAccountAt < CLAUDE_FRESH_MS;
+  const rolledOver = (old, w) => !!old?.resetsAt && old.resetsAt * 1000 <= now && w.resetsAt * 1000 > now;
+  // Nothing new: keep the record as it is, so a repeated reading is not shown as fresh.
+  if (!addClaudeWindows(rows, incoming, now, accountCurrent ? rolledOver : undefined)) return true;
+  usage.claude = { windows: rows.slice(0, 8), updatedAt: now };
+  writeJson(USAGE_FILE, JSON.stringify(usage));
+  return true;
+}
+// Saved data can hold the old labels, or the same limit under both.
+if (usage.claude) {
+  const rows = [], saved = usage.claude.windows;
+  addClaudeWindows(rows, (Array.isArray(saved) ? saved : []).filter(isRecord), Date.now());
+  usage.claude = { ...usage.claude, windows: rows };
 }
 
 // Codex: ask the local app-server for the account's rate-limit windows.
@@ -283,9 +360,9 @@ function writeState() {
 }
 function save() {
   stateDirty = true;
-  clearTimeout(saveTimer);
-  // While shutting down, the final flush writes the latest state once.
-  saveTimer = closing ? null : setTimeout(writeState, 200);
+  // Coalesce bursts: write at most once per STATE_SAVE_MS, and always flush on shutdown.
+  if (closing || saveTimer) return;
+  saveTimer = setTimeout(writeState, STATE_SAVE_MS);
 }
 
 function clip(s, n = 160) {
@@ -391,6 +468,7 @@ function prune() {
       s.status = 'unobserved';
       s.message = 'Not answered here before the 6:00 AM reset · status unknown';
       delete s.approval;
+      delete s.errorType;
       changed = true;
     } else if (s.status === 'running' && s.stateSource !== 'chat-observer' && age > RUNNING_STALE_MS) {
       s.status = 'unobserved';
@@ -423,15 +501,20 @@ function resolvePending(aid, decision) {
 }
 
 function requestsFor(id) { return Object.values(pending).filter(p => p.id === id); }
-function publicSessions() {
+function publicSessions(window = reviewWindow()) {
+  const start = window?.start;
   return Object.values(sessions).flatMap(s => {
     const queue = requestsFor(s.id);
-    return queue.length ? queue.map(p => ({ ...s, id: s.id + ':approval:' + p.approval.aid,
-      parentSessionId: s.id, approval: p.approval, message: p.description, updatedAt: p.createdAt })) : [s];
+    if (queue.length) {
+      return queue.map(p => ({ ...s, id: s.id + ':approval:' + p.approval.aid,
+        parentSessionId: s.id, approval: p.approval, message: p.description, updatedAt: p.createdAt }));
+    }
+    if (s.status === 'done' && Number.isFinite(start) && !(Number(s.updatedAt) >= start)) return [];
+    return [s];
   });
 }
 function notifyAttention(source, approval = false) {
-  if (process.platform !== 'darwin' || process.env.MONITOR_NOTIFICATIONS === 'off') return;
+  if (process.platform !== 'darwin' || process.env.MONITOR_NOTIFICATIONS !== 'on') return;
   const name = {codex:'Codex',claude:'Claude',cursor:'Cursor',grok:'Grok',doctor:'Notification test'}[source] || 'Agent';
   notificationStatus.status = 'sending';
   notificationStatus.lastAttemptAt = Date.now();
@@ -548,8 +631,14 @@ function applyEvent(e) {
   if (status === 'needs_action' && prev && prev.status === 'done' &&
       /waiting for your input/i.test(e.message || '')) return id;
 
+  // Stopped by an error: neither the idle reminder about a minute later nor closing the
+  // session means it recovered. Only new activity (running, resume, Stop) clears it.
+  const stopped = prev && prev.status === 'needs_action' && prev.errorType;
+  if (stopped && status === 'needs_action' && !e.errorType && /waiting for your input/i.test(e.message || '')) return id;
+  if (stopped && status === 'done' && e.event === 'SessionEnd') return id;
+
   // The agent moved on (answered on the Mac, finished, ...): release any held approval.
-  if (status === 'done') for (const p of requestsFor(id)) resolvePending(p.approval.aid, 'none');
+  if (status === 'done' || e.errorType) for (const p of requestsFor(id)) resolvePending(p.approval.aid, 'none');
 
   const startsNewTask = status === 'running' && (!prev || prev.status === 'done');
   const rec = {
@@ -565,8 +654,9 @@ function applyEvent(e) {
   if(e.progress) rec.progress=e.progress;
   else if(prev?.progress && !startsNewTask) rec.progress=prev.progress;
   for (const field of ['stateSource','taskKind','observationKey']) if(e[field] || prev?.[field]) rec[field] = clip(e[field] || prev[field], 80);
+  if (status === 'needs_action' && e.errorType) rec.errorType = /^[a-z_]{1,40}$/.test(e.errorType) ? e.errorType : 'unknown';
   if (status === 'done') rec.completionReason = clip(e.reason || 'hook', 40);
-  if (status === 'needs_action' && prev && prev.approval) rec.approval = prev.approval;
+  if (status === 'needs_action' && !rec.errorType && prev && prev.approval) rec.approval = prev.approval;
   sessions[id] = rec;
   if (status === 'needs_action' && prev?.status !== 'needs_action') notifyAttention(source, false);
   save();
@@ -623,8 +713,10 @@ async function handleRequest(req, res) {
 
   if (req.method === 'GET' && url === '/state') {
     if (!closing) prune();
-    return send(res, 200, { now: Date.now(), waitSec: WAIT_SEC, local: isLoopback(req), sessions: publicSessions(), usage, usageStatus, chatTracking, notificationStatus,
-      reports, hookConfig, notificationReader: notificationReaderStatus(), grokActivity, reviewWindow: reviewWindow() });
+    const now = Date.now();
+    const window = reviewWindow(now);
+    return send(res, 200, { now, waitSec: WAIT_SEC, local: isLoopback(req), sessions: publicSessions(window), usage, usageStatus, chatTracking, notificationStatus,
+      reports, hookConfig, notificationReader: notificationReaderStatus(), grokActivity, reviewWindow: window, saveError: saveError() });
   }
 
   // For the "Open on iPad" QR code, built on this Mac's own page. The key is never sent:
@@ -678,7 +770,7 @@ async function handleRequest(req, res) {
     if (url === '/usage') {
       const source = e.source == null || e.source === '' ? 'claude' : e.source;
       if (typeof source !== 'string' || !/^[a-z0-9_-]{1,30}$/i.test(source)) return send(res, 400, { ok: false, error: 'bad source' });
-      return setUsage(source, e.windows) ? send(res, 200, { ok: true }) : send(res, 400, { ok: false });
+      return (source === 'claude' ? addClaudeStatusline(e.windows) : setUsage(source, e.windows)) ? send(res, 200, { ok: true }) : send(res, 400, { ok: false });
     }
 
     if (url === '/event') {
@@ -846,7 +938,7 @@ function createRefreshGate(run, minIntervalMs, now = Date.now) {
 const { createClaudePoller } = require('./claude-usage');
 let claudeAttemptStatus = null; // status reported by the current attempt only
 const pollClaude = createClaudePoller({
-  onUsage: windows => setUsage('claude', windows),
+  onUsage: windows => { if (setUsage('claude', windows)) claudeAccountAt = Date.now(); },
   onStatus: status => { usageStatus.claude = status; claudeAttemptStatus = status; },
 });
 const refreshClaude = createRefreshGate(async () => {
@@ -861,6 +953,9 @@ every(scheduledClaude, 5 * 60 * 1000);
 
 after(pollCodex, 1500);
 every(pollCodex, CODEX_POLL_MS);
+
+// A failed save is retried even when no new event arrives, so "Not saving" clears by itself.
+every(() => { if (writers[DATA_FILE]?.ok === false) save(); }, 60 * 1000);
 
 // Graceful stop on SIGTERM/SIGINT: refuse new mutations, release held approvals to the
 // agent app (never approve them), stop background work, then write the latest state

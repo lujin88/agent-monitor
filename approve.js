@@ -18,14 +18,7 @@ const fs = require('fs');
 const path = require('path');
 
 const source = process.argv[2] || 'unknown';
-// The token goes to this address, so only this Mac is accepted; anything else uses the default.
-function localMonitorUrl(value) {
-  try {
-    const u = new URL(value);
-    if (u.protocol === 'http:' && ['127.0.0.1', 'localhost', '[::1]'].includes(u.hostname)) return u;
-  } catch (_) {}
-  return new URL('http://127.0.0.1:7777');
-}
+const { localMonitorUrl } = require('./monitor-url');
 const SERVER = localMonitorUrl(process.env.MONITOR_URL || 'http://127.0.0.1:7777');
 const MAX_WAIT_MS = 5 * 60 * 1000; // hard ceiling; the server's own wait ends sooner
 const ACK_TIMEOUT_MS = 1500;       // the server waits longer than this for the receipt
