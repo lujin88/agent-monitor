@@ -86,6 +86,15 @@ assert(main.querySelector(':scope > .action-grid > .need #need-list'));
 assert(main.querySelector(':scope > .action-grid > .ready #ready-list'));
 assert(main.querySelector(':scope > .usage-section #usage'));
 assert.equal(dashboard.querySelector('.shell > .rule'),null);
+for(const selector of ['.running','.need','.ready','.usage-section']){
+ const section=main.querySelector(selector);
+ const heading=section.querySelector(':scope > :is(.section-head,.running-head)');
+ const body=section.querySelector(':scope > :is(.section-body,.usage)');
+ assert.equal(section.querySelectorAll('h2').length,1);
+ assert(heading.contains(section.querySelector('h2')),'Title outside '+selector);
+ assert(heading.compareDocumentPosition(body)&dashboard.defaultView.Node.DOCUMENT_POSITION_FOLLOWING);
+ if(selector!=='.usage-section')assert(heading.querySelector('.pill,.badge'));
+}
 
 // Model WebKit clearing the scroll offset while the old rows are detached.
 const replace=box.replaceChildren.bind(box);
