@@ -294,6 +294,7 @@ button:disabled{opacity:.4;cursor:default}
  .panel-tabs button span{margin-left:8px;font-size:var(--fs-12)}
  .action-grid,.running{order:2;flex:none;height:clamp(272px,36dvh,390px)}
  .action-grid{display:block}
+ .shell[data-panel=need] .action-grid:has(.batch-bar:not([hidden])){min-height:360px}
  .pane{height:100%}
  .pane.ready,.running,.shell[data-panel=ready] .pane.need,.shell[data-panel=run] .action-grid{display:none}
  .shell[data-panel=ready] .pane.ready,.shell[data-panel=run] .running{display:grid}
@@ -326,6 +327,8 @@ button:disabled{opacity:.4;cursor:default}
 /* A vertical list keeps the running agents aligned with the two inbox cards. */
 @media(min-width:1024px){
  .shell{min-height:710px}
+ /* Reserve space for the pager, batch controls and one wrapped request. */
+ .shell>main:has(.batch-bar:not([hidden])){grid-template-rows:minmax(240px,1.15fr) minmax(384px,1fr)}
  .running>.sub{display:none}
  .usage-section{overflow-y:auto}
 }
