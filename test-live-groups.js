@@ -28,7 +28,7 @@ const groupRows=source=>[...box.querySelectorAll('[data-source="'+source+'"] .li
 const beforeClaude=groupRows('claude'),beforeCursor=groupRows('cursor');
 box.querySelector('[aria-label="Next codex tasks"]').click();assert.equal(groupRows('claude'),beforeClaude);assert.equal(groupRows('cursor'),beforeCursor);
 for(const source of ['codex','claude','cursor']){const ids=new Set();const group=box.querySelector('[data-source="'+source+'"]');const previous=group.querySelector('[aria-label^="Previous"]');while(!previous.disabled)previous.click();for(let i=0;i<10;i++){group.querySelectorAll('.live-row').forEach(r=>ids.add(r.dataset.taskId));const next=group.querySelector('[aria-label^="Next"]');if(next.disabled)break;next.click()}assert.equal(ids.size,6,source+' all tasks reachable');}
-assert(!box.textContent.includes('step details not reported'),'No filler copy when a source reports no step details');assert(box.querySelector('.live-track[role=progressbar]')&&box.textContent.includes('Running'),'Active tasks must not look disconnected: moving track and Running status');
+assert(!box.textContent.includes('step details not reported'),'No filler copy when a source reports no step details');assert(box.querySelector('.live-status .dot[role=progressbar]')&&box.textContent.includes('Running'),'Active tasks must not look disconnected: moving track and Running status');
 for(const width of [1120,1200,1440,1760])for(const height of [180,216,300]){Object.defineProperty(box,'clientWidth',{value:width,configurable:true});Object.defineProperty(box,'clientHeight',{value:height,configurable:true});c.renderRun(multi,now);assert.equal(box.querySelectorAll('.live-group').length,3,width+' by '+height+' panel shows three agents');}
 c.renderRun([],now);assert.equal(box.childElementCount,0,'An empty activity panel must stay blank');
 assert.equal(box.querySelectorAll('dialog').length,0);
@@ -65,3 +65,32 @@ for(const [width,visible,pages] of [[1760,4,1],[1440,4,1],[1200,4,1],[1120,3,2],
  assert.equal(reached.size,4,'All four programs remain reachable at '+width+'px');
 }
 console.log('Four-program layout passed at wide, medium, tablet and phone widths.');
+
+// In the bento layout, agents occupy full-width rows. Height determines pagination.
+box.style.setProperty('--stack-live','1');
+for(const [height,visible] of [[240,3],[340,4]]){
+ Object.defineProperty(box,'clientHeight',{value:height,configurable:true});
+ c.pageIndex.run=0;
+ c.renderRun(fourSources,now);
+ assert.equal(box.querySelectorAll('.live-group').length,visible);
+ assert.equal(box.style.getPropertyValue('--run-rows'),String(visible));
+ assert.equal(box.querySelector('.live-track'),null);
+ assert.equal(box.querySelectorAll('.live-status .dot[role=progressbar]').length,visible);
+ if(visible<4){
+  const seen=new Set([...box.children].map(card=>card.dataset.source));
+  c.pageIndex.run=1;
+  c.renderRun(fourSources,now);
+  assert.equal(box.children.length,1);
+  assert(!seen.has(box.firstChild.dataset.source));
+ }
+}
+console.log('Bento activity rows and page reachability passed.');
+
+// Keep the interactive lists inside their respective panels and the rail independent.
+const dashboard=new JSDOM(html).window.document;
+const main=dashboard.querySelector('.shell > main');
+assert(main.querySelector(':scope > .running #running-list'));
+assert(main.querySelector(':scope > .action-grid > .need #need-list'));
+assert(main.querySelector(':scope > .action-grid > .ready #ready-list'));
+assert(main.querySelector(':scope > .usage-section #usage'));
+assert.equal(dashboard.querySelector('.shell > .rule'),null);

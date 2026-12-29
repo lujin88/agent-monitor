@@ -32,12 +32,13 @@
 /* Agent Monitor design system.
    One stylesheet, built from tokens. Values outside the scales below are not allowed:
    type 11/12/13/15/17/20/24/28 (each with one line height), weights 400/500/600,
-   spacing 4/8/12/16/20/24/32/40, radius 6 (controls) / 10 (cards, dialogs) / 999 (pills).
-   Breakpoints: 1200 (compact desktop), 900 (tabbed tablet), 600 (phone), plus one height
-   query: below 650px tall the tabbed layout is used at any width (matches compactView in JS). */
+   spacing 4/8/12/16/20/24/32/40, radius 6 (controls) / 10 (controls, dialogs) / 20 (panels) / 999 (pills).
+   Breakpoints: 1200 (compact desktop), 1023 (tabbed tablet), 680 (stacked activity), 600 (phone), matching compactView in JS. */
 
 :root{
- --bg:#faf9f7;--paper:#fff;--surface-2:#eef1f4;--ink:#080e1c;--muted:#5e7190;--line:#e6e7eb;
+ --gutter:20px;--panel-pad:24px;--panel-radius:20px;
+ --elevation:0 2px 5px #13274a08;--touch:36px;--primary:#395bc7;
+ --bg:#eff2f7;--paper:#fff;--surface-2:#eef1f4;--ink:#080e1c;--muted:#5e7190;--line:#e6e7eb;
  --need:#e34424;--need-bg:#f8e1da;--need-strong:#c9361b;
  --ready:#1fba86;--ready-bg:#dff3e9;--ready-strong:#159363;
  --run:#4594cc;--run-bg:#e7eef5;--run-strong:#2a7ab3;
@@ -67,7 +68,7 @@ html[data-theme="dark"]{
 html,body{height:100%;height:100dvh;margin:0;overflow:hidden;background:var(--bg)}
 body{padding:max(16px,env(safe-area-inset-top)) max(32px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(32px,env(safe-area-inset-left));
  color:var(--ink);font-family:var(--font);font-size:var(--fs-13);line-height:var(--lh-13);font-weight:400;
- -webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums;background:radial-gradient(ellipse at 25% 0%,var(--glow),transparent 58%),var(--bg)}
+ -webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums;background:var(--bg);overflow-y:auto}
 h1,h2,h3,h4,p,ul{margin:0}
 button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;transition:background .18s,color .18s,border-color .18s}
 button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
@@ -76,7 +77,7 @@ button:disabled{opacity:.4;cursor:default}
 .skip-link{position:fixed;left:16px;top:-80px;z-index:10;padding:12px 16px;border-radius:var(--r-ctl);background:var(--ink);color:var(--paper)}
 .skip-link:focus{top:12px}
 
-/* Page frame: header, then one grid that always fits the viewport */
+/* Page frame: active work on the left and provider limits on the right. */
 .shell{height:100%;max-width:1760px;margin:0 auto;display:flex;flex-direction:column;min-height:0}
 .mast{flex:none;min-height:48px;display:flex;align-items:center;justify-content:space-between;gap:16px}
 .mast h1{font-size:var(--fs-28);line-height:var(--lh-28);font-weight:600;letter-spacing:var(--ls-tight);white-space:nowrap}
@@ -90,16 +91,28 @@ button:disabled{opacity:.4;cursor:default}
 .chat-status[data-state="ok"]{color:var(--ready)}
 .chat-status[data-state="permission_required"],.chat-status[data-state="unavailable"],.chat-status[data-state="not_installed"]{color:var(--need)}
 #open-device svg{font-size:var(--fs-17)}
-.rule{flex:none;height:1px;background:var(--line);position:relative;left:50%;width:100vw;transform:translateX(-50%)}
-
-.shell>main{flex:1;min-height:0;display:grid;grid-template-rows:minmax(0,1fr) minmax(0,1.4fr) auto;gap:24px;padding-top:20px}
+.shell>main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.86fr) minmax(0,1fr);grid-template-rows:minmax(320px,1.15fr) minmax(300px,1fr);gap:var(--gutter);padding-block:var(--gutter)}
 .panel-tabs{display:none}
-.action-grid{min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.action-grid{grid-area:2/1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
 .pane,.running,.usage-section{min-height:0;min-width:0;display:flex;flex-direction:column}
 
 /* Desktop: heading, count, explanation and pager share one line; the content fills the rest */
 .pane,.running,.usage-section{display:grid;grid-template-columns:max-content max-content minmax(0,1fr) max-content;justify-content:stretch;grid-template-rows:auto auto minmax(0,1fr);column-gap:8px;align-content:stretch}
-.usage-section{grid-template-rows:auto auto}
+.running{grid-area:1/1}
+.usage-section{grid-area:1/2/3/3;display:flex;flex-direction:column}
+.usage-section .usage-heading{display:flex}
+.pane,.running,.usage-item{padding:var(--panel-pad);border-radius:var(--panel-radius);background:var(--paper);box-shadow:var(--elevation)}
+.usage-section>.sub,.pane>.sub{display:none}
+.pager:empty{display:none}
+.pane .pager:not(:empty){grid-column:1/-1;grid-row:2}
+.pane:has(.pager:not(:empty)) .batch-bar{grid-row:3}
+.pane:has(.pager:not(:empty)) :is(.need-list,.ready-list){grid-row:4}
+.pane:has(.pager:not(:empty)){grid-template-rows:auto auto auto minmax(0,1fr)}
+.pane .row-actions{grid-column:1/-1;grid-row:4;flex-direction:row;margin-top:8px;flex-wrap:wrap}
+.pane .ask-row .live-detail,.pane .ask-row .live-meta{grid-column:1/-1}
+.pane .action.primary{background:var(--primary);border-color:var(--primary);min-height:var(--touch)}
+.pane .action.primary:hover{filter:brightness(.92)}
+
 .section-head,.running-head{display:contents}
 .section-head h2,.running-head h2{grid-row:1;grid-column:1;align-self:center}
 .section-head .badge,.running-head .pill{grid-row:1;grid-column:2;align-self:center}
@@ -111,7 +124,7 @@ button:disabled{opacity:.4;cursor:default}
 .usage-section>.sub{margin-left:0}
 /* Section heading: title, count badge, pager on the right */
 .section-head,.running-head{flex:none;min-height:30px;align-items:center;gap:8px}
-.section-head h2,.running-head h2{font-size:var(--fs-24);line-height:var(--lh-24);font-weight:600;letter-spacing:var(--ls-tight);white-space:nowrap}
+.section-head h2,.running-head h2{font-size:var(--fs-20);line-height:var(--lh-20);font-weight:600;letter-spacing:var(--ls-tight);white-space:nowrap}
 .sub{flex:none;margin-top:4px;color:var(--muted);font-size:var(--fs-13);line-height:var(--lh-13)}
 
 /* Badge: one shape for every count */
@@ -124,7 +137,6 @@ button:disabled{opacity:.4;cursor:default}
 /* Pager: one component for sections and for each agent card */
 .pager,.live-pager{flex:none;display:flex;align-items:center;gap:4px;margin-left:auto;color:var(--muted);font-size:var(--fs-12);line-height:var(--lh-12)}
 .section-head .pager,.running-head .pager{min-width:104px;justify-content:flex-end}
-.pager:empty{visibility:hidden}
 .pager>span,.live-pager>span{min-width:32px;padding:0 4px;text-align:center;white-space:nowrap}
 .pager button,.live-pager button{width:28px;height:28px;padding:0;display:grid;place-items:center;border:1px solid var(--line);border-radius:var(--r-ctl);background:var(--paper);color:var(--ink);font-size:var(--fs-17)}
 .pager button:hover:not(:disabled),.live-pager button:hover:not(:disabled){background:var(--surface-2)}
@@ -136,12 +148,8 @@ button:disabled{opacity:.4;cursor:default}
 .running-grid[data-count="1"]{grid-template-columns:minmax(0,calc(50% - 8px))}
 
 /* Agent card: the same component in Needs your action, Ready to review and Live activity */
-.live-group{position:relative;flex:none;min-width:0;max-height:100%;display:flex;flex-direction:column;padding:0 16px;
- border:1px solid var(--line);border-radius:var(--r-card);background:var(--paper);overflow:hidden;container-type:inline-size}
-.live-group:before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--run)}
-.live-group.ask-group:before{background:var(--need)}
-.live-group.done-group:before{background:var(--ready)}
-.live-group-head{flex:none;height:48px;display:flex;align-items:center;gap:12px;min-width:0}
+.live-group{flex:none;min-width:0;max-height:100%;display:flex;flex-direction:column;overflow:hidden;container-type:inline-size}
+.live-group-head{flex:none;height:36px;display:flex;align-items:center;gap:12px;min-width:0}
 .live-agent{min-width:0;display:flex;align-items:baseline;font-size:var(--fs-15);line-height:var(--lh-15);font-weight:500;white-space:nowrap}
 .live-count{margin-left:8px;color:var(--muted);font-size:var(--fs-12);line-height:var(--lh-12);font-weight:400}
 .live-count:before{content:"·";margin-right:8px}
@@ -153,7 +161,7 @@ button:disabled{opacity:.4;cursor:default}
 .measuring .live-group{max-height:none}.measuring .live-rows{overflow:visible}
 
 /* Task row */
-.live-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;align-items:start;padding:12px 0;border-top:1px solid var(--line)}
+.live-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;align-items:start;padding:8px 0}
 .live-copy{display:contents}
 .live-title{grid-column:1/-1;font-size:var(--fs-15);line-height:var(--lh-15);font-weight:500;overflow-wrap:anywhere}
 .live-detail{grid-column:1/-1;color:var(--muted);font-size:var(--fs-12);line-height:var(--lh-12);overflow-wrap:anywhere}
@@ -166,17 +174,16 @@ button:disabled{opacity:.4;cursor:default}
 /* Live activity rows: title, activity line, time and status */
 .live-row:not(.task-row) .live-title{grid-row:1}
 .live-progress{grid-column:1/-1;grid-row:2;min-width:0;display:flex;align-items:center;gap:8px}
-.live-progress:not(:has(.live-track)):not(:has(.live-progress-copy:not(:empty))){display:none}
-.live-track{flex:none;width:64px;height:4px;border-radius:var(--r-pill);background:var(--track);overflow:hidden}
-.live-track i{display:block;width:28%;height:100%;border-radius:inherit;background:var(--run);animation:live-sweep 2.4s ease-in-out infinite}
+.live-progress:not(:has(.live-progress-copy:not(:empty))){display:none}
+.running-grid .live-status:not(.unknown){padding:4px 12px;border-radius:var(--r-pill);background:var(--run-bg);color:var(--run-strong)}
+.shell:not(.is-offline) .running-grid .dot[role=progressbar]{animation:running-pulse 2s ease-in-out infinite}
+@keyframes running-pulse{50%{opacity:.42}}
 .live-progress-copy{min-width:0;color:var(--muted);font-size:var(--fs-12);line-height:var(--lh-12);overflow-wrap:anywhere}
 .live-progress-copy:empty{display:none}
 .live-progress.paused{display:block}
 .live-row:not(.task-row) .live-meta,.live-row:not(.task-row) .live-status{grid-row:3}
 .live-dismiss{grid-column:2;grid-row:4;justify-self:end;padding:4px 8px;border:0;border-radius:var(--r-ctl);background:transparent;color:var(--muted);font-size:var(--fs-12);line-height:var(--lh-12)}
 .live-dismiss:hover{color:var(--ink);background:var(--surface-2)}
-@keyframes live-sweep{0%,100%{transform:translateX(-110%)}50%{transform:translateX(360%)}}
-
 /* Needs your action / Ready to review rows: text on the left, status and actions on the right */
 .task-row .live-title,.task-row .live-detail,.task-row .live-meta{grid-column:1}
 .task-row .live-title{grid-row:1}.task-row .live-detail{grid-row:2}.task-row .live-meta{grid-row:3}
@@ -205,38 +212,23 @@ button:disabled{opacity:.4;cursor:default}
 .batch-pick span{min-width:0;overflow-wrap:anywhere}
 .live-command{font-family:var(--mono);font-size:var(--fs-11);line-height:var(--lh-11);color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
-/* Usage: one layout everywhere. Account on the left; amount, bar and reset on the right. */
-.usage{flex:none;margin-top:12px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:1px solid var(--line);border-radius:var(--r-card);background:var(--paper);overflow:hidden}
-.usage-item{position:relative;min-width:0;padding:12px 16px;display:grid;grid-template-columns:104px minmax(0,1fr);grid-template-rows:auto auto auto;column-gap:12px;align-content:center}
-.usage-item+.usage-item:before{content:"";position:absolute;left:0;top:12px;bottom:12px;width:1px;background:var(--line)}
-.usage-label{grid-column:1;grid-row:1/4;align-self:center;min-width:0;display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto auto;column-gap:8px;align-items:center}
-.usage-label .mark{grid-row:1/3}
-.usage-name{grid-column:2;font-size:var(--fs-13);line-height:var(--lh-13);font-weight:500;white-space:nowrap;overflow-wrap:anywhere}
-.usage-window{grid-column:2;color:var(--muted);font-size:var(--fs-11);line-height:var(--lh-11);font-weight:500;letter-spacing:var(--ls-caps);text-transform:uppercase;white-space:nowrap}
-.usage-main{grid-column:2;grid-row:1;margin-bottom:4px}
-.usage-main strong{font-size:var(--fs-24);line-height:var(--lh-24);font-weight:500;letter-spacing:var(--ls-tight);white-space:nowrap}
-.bar{grid-column:2;grid-row:2;height:6px;border-radius:var(--r-pill);background:var(--track);overflow:hidden}
+/* Provider rail. Each window keeps its own label, value and reset together. */
+.usage{display:grid;gap:12px;margin-top:12px;flex:1;grid-template-rows:repeat(4,minmax(min-content,auto))}
+.usage-item,.usage-windows{display:grid;align-content:center;gap:12px;min-width:0}
+.usage-item{padding:16px var(--gutter);grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.usage-label{display:flex;align-items:center;gap:8px;grid-column:1/-1;font-size:var(--fs-15);font-weight:500}
+.usage-window,.usage-foot,.window-reset,.window-status{font-size:var(--fs-12);line-height:var(--lh-12);color:var(--muted);font-weight:400;overflow-wrap:anywhere}
+.usage-window{margin-left:auto}
+.usage-main{grid-area:2/2;text-align:right}
+.usage-foot{grid-area:2/1;align-self:center}
+.usage-windows,.bar{grid-column:1/-1}
+.usage-limit{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 8px;align-items:baseline}
+.usage-limit strong{grid-area:1/3}
+.window-reset{grid-area:1/2;text-align:right}
+.window-name{overflow-wrap:anywhere}
+.bar{height:6px;border-radius:var(--r-pill);background:var(--track);overflow:hidden}
 .bar i{display:block;height:100%;border-radius:inherit;background:var(--run)}
-.usage-foot{grid-column:2;grid-row:3;margin-top:4px;color:var(--muted);font-size:var(--fs-12);line-height:var(--lh-12)}
-.usage-foot .nw{white-space:nowrap}
 .usage-item.cached .bar i,.bar.old i{opacity:.45}
-/* Claude: one row per limit. The reset sits under its row, or beside it when there is room. */
-.usage-item.multi{display:flex;flex-direction:column;align-items:stretch;justify-content:center;gap:4px}
-.multi .usage-label{align-self:stretch}
-.usage-name:last-child{grid-row:1/3}
-.usage-windows{flex:1;min-width:0;display:grid;grid-template-columns:max-content minmax(0,1fr) max-content;column-gap:8px;align-items:center;align-content:center;font-size:var(--fs-12);line-height:var(--lh-12);white-space:nowrap}
-.usage-windows .bar{grid-row:auto}
-.usage-windows strong{font-weight:500;text-align:right}
-.window-reset,.window-status{grid-column:1/-1;color:var(--muted)}
-.window-status{white-space:normal}
-.window-reset:not(:last-child){margin-bottom:4px}
-@media(min-width:1280px) and (min-height:651px){
- .usage:has(.multi){grid-template-columns:minmax(0,1fr) minmax(0,1.8fr) minmax(0,1fr) minmax(0,1fr)}
- .usage-item.multi{flex-direction:row;align-items:center;gap:12px}
- .multi .usage-label{flex:none;align-self:center;width:104px}
- .usage-windows{grid-template-columns:max-content minmax(0,1fr) max-content max-content;row-gap:4px}
- .window-reset,.window-reset:not(:last-child){grid-column:auto;margin-bottom:0}
-}
 .usage-item.unavailable .usage-main strong{color:var(--muted)}
 
 /* Dialogs */
@@ -256,7 +248,7 @@ button:disabled{opacity:.4;cursor:default}
 .minor:hover{background:var(--need-bg);color:var(--need)}
 .approval-time{font-variant-numeric:tabular-nums}
 .connection-table{width:100%;margin:16px 0 0;border-collapse:collapse;font-size:var(--fs-13);line-height:var(--lh-13)}
-.connection-table th,.connection-table td{padding:8px 0;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
+.connection-table th,.connection-table td{padding:8px 0;text-align:left;vertical-align:top;border-bottom:0}
 .connection-table th{width:35%;padding-right:16px;font-weight:500}
 .connection-table td{color:var(--muted)}
 .device-network{margin-top:16px;display:flex;align-items:center;gap:8px;color:var(--muted);font-size:var(--fs-13);line-height:var(--lh-13)}
@@ -281,40 +273,26 @@ button:disabled{opacity:.4;cursor:default}
  .conn span{display:none}
  /* Half-width panels: the explanation moves under its heading instead of squeezing beside it */
  .pane>.sub{grid-row:2;grid-column:1/-1;margin:4px 0 0}
- .usage-item{grid-template-columns:92px minmax(0,1fr)}
- .usage-main strong{font-size:var(--fs-20);line-height:var(--lh-20)}
 }
 
-/* ≤900 wide or ≤650 tall: one panel at a time behind tabs; usage sits under the header */
-@media(max-width:900px),(max-height:650px){
+/* Compact: one panel at a time behind tabs, then usage */
+@media(max-width:1023px){
  body{padding:max(12px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
  .mast{min-height:40px}
  .mast .sound{width:36px;height:36px}
  .mast h1{font-size:var(--fs-24);line-height:var(--lh-24)}
  .notice{padding:2px 12px;font-size:var(--fs-12);line-height:var(--lh-12)}
  .conn{display:none}
- .shell>main{display:flex;flex-direction:column;gap:12px;padding-top:12px}
- .usage-section{order:0;flex:none}
- .usage-section .running-head{min-height:0}
- .usage-section h2{font-size:var(--fs-15);line-height:var(--lh-15)}
+ .shell>main{display:flex;flex:none;flex-direction:column;gap:12px;padding-top:12px}
+ .usage-section{order:3;flex:none;padding-bottom:16px}
+ .usage{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto}
  .usage-section .sub{display:none}
- .usage{margin-top:8px}
- /* Two rows per cell: account + period on one line, then amount, full-width bar and reset */
- .usage-item{padding:8px 12px;display:flex;flex-direction:column;align-items:stretch;justify-content:center}
- .usage-label{align-self:stretch;display:flex;align-items:center;gap:8px;margin-bottom:4px}
- .usage-window{font-weight:400}
- .usage-label .mark{width:20px;height:20px}
- .usage-name{font-size:var(--fs-12);line-height:var(--lh-12)}
- .usage-main{margin-bottom:4px}
- .usage-main strong{font-size:var(--fs-17);line-height:var(--lh-17)}
- .usage-foot,.usage-windows{font-size:var(--fs-11);line-height:var(--lh-11)}
- .usage-windows{flex:none}
- .multi .usage-label{margin-bottom:0}
+ .pane>.sub{display:block}
  .panel-tabs{order:1;flex:none;height:44px;display:flex;gap:4px;padding:4px;border-radius:var(--r-card);background:var(--surface-2)}
  .panel-tabs button{flex:1;min-width:0;border:0;border-radius:var(--r-ctl);background:transparent;color:var(--muted);font-size:var(--fs-13);line-height:var(--lh-13)}
  .panel-tabs button[aria-selected=true]{background:var(--paper);color:var(--ink);font-weight:500}
  .panel-tabs button span{margin-left:8px;font-size:var(--fs-12)}
- .action-grid,.running{order:2;flex:1;min-height:0}
+ .action-grid,.running{order:2;flex:none;height:clamp(272px,36dvh,390px)}
  .action-grid{display:block}
  .pane{height:100%}
  .pane.ready,.running,.shell[data-panel=ready] .pane.need,.shell[data-panel=run] .action-grid{display:none}
@@ -337,16 +315,56 @@ button:disabled{opacity:.4;cursor:default}
  .mast:has(.notice:not([hidden])) h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
  .mast:has(.notice:not([hidden])){gap:8px}
  .mast:has(.notice:not([hidden]))>div:first-child{display:contents}
- .usage{grid-template-columns:repeat(2,minmax(0,1fr))}
- .usage-item+.usage-item:before{display:none}
- .usage-item:nth-child(even):before{display:block}
- .usage-item:nth-child(n+3){border-top:1px solid var(--line)}
- .live-group{padding:0 12px}
+ .usage{grid-template-columns:minmax(0,1fr)}
  .ask-row .live-title,.ask-row .live-detail,.ask-row .live-meta{grid-column:1/-1}
  .ask-row .live-status{grid-column:2;grid-row:3}
- .ask-row .live-meta{grid-column:1}
+ .pane .ask-row .live-meta{grid-column:1}
  .row-actions{grid-column:1/-1;grid-row:4;flex-direction:row;margin-top:4px}
  .row-actions .action{flex:1}
+}
+
+/* A vertical list keeps the running agents aligned with the two inbox cards. */
+@media(min-width:1024px){
+ .shell{min-height:710px}
+ .running>.sub{display:none}
+ .usage-section{overflow-y:auto}
+}
+@media(min-width:680px){
+ .running-grid,.running-grid[data-count="1"]{--stack-live:1;grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(var(--run-rows),minmax(0,1fr));gap:0;align-items:stretch;overflow-y:auto}
+ .running-grid .live-group{display:grid;grid-template-columns:25% minmax(0,1fr);align-items:center;gap:12px}
+ .running-grid .live-group-head{height:auto;flex-wrap:wrap;gap:4px 8px}
+ .running-grid .live-pager{margin:0}
+ .running-grid .live-pager span{display:none}
+ .running-grid .live-title{font-size:var(--fs-17);line-height:var(--lh-17)}
+ .running-grid .live-count{display:none}
+ .running-grid .live-rows{max-height:100%}
+ .running-grid .live-row{grid-template-columns:minmax(0,1fr) auto auto;align-items:center}
+ .running-grid .live-title{grid-column:1}
+ .running-grid .live-row .live-status{grid-row:1;grid-column:2}
+ .running-grid .live-row .live-meta{grid-row:1;grid-column:3;min-width:40px;text-align:right}
+ .running-grid .live-row:has(.unknown) .live-meta,.running-grid .live-row.is-quiet .live-meta{grid-area:2/1/3/3;text-align:left}
+ .running-grid .live-row:has(.unknown,.quiet) .live-progress{grid-row:3}
+ .running-grid .live-progress{grid-column:1/-1}
+ .running-grid .live-dismiss{grid-row:2;grid-column:3}
+ .running-grid .live-row:has(.live-dismiss) .live-progress{grid-column:1/3}
+}
+@media(max-width:1023px){
+ .shell{height:auto}
+ button,.batch-pick{min-height:var(--touch);min-width:var(--touch)}
+ .pane:has(.pager:not(:empty)) .pager{grid-column:4;grid-row:1}
+ .panel-tabs{background:var(--track)}
+ .panel-tabs button{padding:0 2px}
+ .pane .pager:not(:empty){min-width:0}
+}
+@media(max-width:1200px){
+ .usage-limit{grid-template-columns:minmax(0,1fr) auto}
+ .usage-limit strong{grid-column:2}
+ .window-reset{grid-area:3/1/4/3;text-align:left}
+}
+@media(min-width:1024px) and (max-width:1200px){
+ :root{--gutter:16px;--panel-pad:16px}
+ .usage-item{padding-block:12px}
+ .section-head h2{font-size:var(--fs-17)}
 }
 
 /* Trouble display: header status strip, offline dim, quiet/stopped states, quota warning tones */
@@ -358,16 +376,14 @@ button.trouble-pill{border:1px solid transparent}
 button.trouble-pill.is-need{border-color:var(--need)}
 button.trouble-pill.is-warn{border-color:var(--estimate-line)}
 button.trouble-pill:hover{filter:brightness(1.08)}
-.status-strip{flex:none;position:relative;left:50%;width:100vw;transform:translateX(-50%);padding:8px max(32px,env(safe-area-inset-right)) 8px max(32px,env(safe-area-inset-left));border-bottom:1px solid var(--line);background:var(--paper)}
+.status-strip{flex:none;position:relative;left:50%;width:100vw;transform:translateX(-50%);padding:8px max(32px,env(safe-area-inset-right)) 8px max(32px,env(safe-area-inset-left));border-bottom:0;background:var(--paper)}
 .status-strip-inner{max-width:1760px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .status-chips{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
 .status-meta{color:var(--muted);font-size:var(--fs-12);line-height:var(--lh-12);white-space:nowrap}
 .strip-action{height:24px;padding:0 8px;border:1px solid var(--need);border-radius:var(--r-pill);background:transparent;color:var(--need);font-size:var(--fs-12);line-height:var(--lh-12);font-weight:500}
 .strip-action:hover{background:var(--need-bg)}
 .shell.has-strip .conn{display:none}
-.shell.is-offline .live-track i{animation:none!important;transform:none;width:100%;background:var(--line)}
 .shell.is-offline .ready-list .live-group,.shell.is-offline .usage{opacity:.55}
-.shell.is-offline .ready-list .live-group:before,.shell.is-offline .running-grid .live-group:before{background:var(--line)}
 .shell.is-offline .ready-list .live-status{color:var(--muted)}
 .shell.is-offline .running-grid .live-group-head,.shell.is-offline .need-list .live-group,.shell.is-offline .batch-bar{opacity:.72}
 .shell.is-offline .running-grid .live-row:not(.is-quiet){opacity:.5}
@@ -379,7 +395,7 @@ button.trouble-pill:hover{filter:brightness(1.08)}
 .bar.warn i{background:var(--estimate)}
 .bar.high i{background:var(--need)}
 @media(max-width:1200px){.status-strip{padding-left:max(24px,env(safe-area-inset-left));padding-right:max(24px,env(safe-area-inset-right))}}
-@media(max-width:900px),(max-height:650px){.status-strip{padding:8px max(16px,env(safe-area-inset-right)) 8px max(16px,env(safe-area-inset-left))}}
+@media(max-width:1023px){.status-strip{padding:8px max(16px,env(safe-area-inset-right)) 8px max(16px,env(safe-area-inset-left))}}
 @media(max-width:600px){.status-strip{padding:8px max(12px,env(safe-area-inset-right)) 8px max(12px,env(safe-area-inset-left))}.status-meta{display:none}}
 
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -387,7 +403,6 @@ button.trouble-pill:hover{filter:brightness(1.08)}
 </head>
 <body><a class="skip-link" href="#main">Skip to content</a><div class="shell">
 <header class="mast"><div><h1>Action center</h1></div><div class="head-right"><div class="conn" id="conn"><i></i><span>Monitor online</span></div><button class="sound chat-status" id="chat-status" title="Chat tracking" aria-label="Chat tracking status"><i class="ri-radar-line"></i></button><button class="sound" id="open-device" hidden aria-label="Open dashboard on iPad or phone" title="Open on iPad or phone"><!-- Remix Icon 4.9.1 qr-code-line --><svg viewBox="0 0 24 24" width="1em" height="1em" fill="currentColor" aria-hidden="true"><path d="M16 17V16H13V13H16V15H18V17H17V19H15V21H13V18H15V17H16ZM21 21H17V19H19V17H21V21ZM3 3H11V11H3V3ZM5 5V9H9V5H5ZM13 3H21V11H13V3ZM15 5V9H19V5H15ZM3 13H11V21H3V13ZM5 15V19H9V15H5ZM18 13H21V15H18V13ZM6 6H8V8H6V6ZM6 16H8V18H6V16ZM16 6H18V8H16V6Z"/></svg></button><button class="sound" id="sound" aria-pressed="false" aria-label="Enable sound" title="Enable sound"><i class="ri-volume-mute-line"></i></button></div></header>
-<div class="rule"></div>
 <div class="status-strip" id="status-strip" role="status" aria-live="polite" hidden></div>
 <main id="main"><div class="action-grid">
 <section class="pane need"><div class="section-head"><h2>Needs your action</h2><span class="badge" id="need-count">0</span></div><p class="sub">Requests waiting for your decision.</p><div class="batch-bar" id="batch-bar" role="group" aria-label="Approve several requests" hidden></div><div class="need-list" id="need-list"></div></section>
@@ -521,13 +536,16 @@ function liveRow(s,now){
  const elapsed=Math.max(0,Math.floor((now-(s.progress?.startedAt||s.startedAt||now))/60000));
  const elapsedText=elapsed<1?'Just started':elapsed<60?elapsed+'m elapsed':Math.floor(elapsed/60)+'h'+(elapsed%60?' '+elapsed%60+'m':'')+' elapsed';
  const meta=((p,t)=>{String(t).split(' · ').forEach((x,i)=>{if(i)p.append(' · ');p.append(el('span',null,x))});return p})(el('p','live-meta'),(s.taskKind==='chat'?'Chat · ':'')+(s.status==='unobserved'?'Last observed '+ago(now-s.updatedAt):elapsedText+(quiet?'':' · Updated '+ago(now-s.updatedAt))));
+ if(!quiet&&s.status==='running'){
+  meta.title=meta.textContent;
+  meta.textContent=elapsedText.replace(' elapsed','');
+ }
  copy.append(title,meta);
  const status=el('span','live-status'+(s.status==='unobserved'?' unknown':quiet?' quiet':''));
  status.append(el('i','dot'),document.createTextNode(s.status==='unobserved'?'Status unknown':quiet?'Quiet '+quietMin+'m':'Running'));
- const progress=el('div','live-progress'+(s.status==='unobserved'?' paused':quiet?' quiet paused':'')),track=el('div','live-track');
+ const progress=el('div','live-progress'+(s.status==='unobserved'?' paused':quiet?' quiet paused':'')),dot=status.firstChild;
  if(s.status!=='unobserved'&&!quiet){
-  track.setAttribute('role','progressbar');track.setAttribute('aria-label','Task active; completion percentage unavailable');
-  track.append(el('i'));progress.append(track);
+  dot.setAttribute('role','progressbar');dot.setAttribute('aria-label','Task active; completion percentage unavailable');
  }
  const baseCopy=activityCopy(s);
  progress.append(el('span','live-progress-copy',baseCopy));
@@ -540,7 +558,7 @@ function liveRow(s,now){
  }
  return row;
 }
-function drawRun(grouped,now){
+function drawRun(grouped,now,stacked){
  const box=$('running-list');box.replaceChildren();box.dataset.count=String(grouped.length);
  if(!grouped.length)return;
  for(const g of grouped){
@@ -551,7 +569,7 @@ function drawRun(grouped,now){
   const body=el('ul','live-rows');card.append(head,body);box.append(card);
   const rows=g.items.map(s=>liveRow(s,now));body.append(...rows);
   const heights=new Map(rows.map((row,i)=>[g.items[i].id,Math.ceil(row.getBoundingClientRect().height)]));
-  const available=Math.max(1,box.clientHeight-head.getBoundingClientRect().height-2);
+  const available=Math.max(1,stacked?box.clientHeight/grouped.length-2:box.clientHeight-head.getBoundingClientRect().height-2);
   const pages=partition(g.items,available,item=>heights.get(item.id));
   let page=Math.min(runGroupPage.get(g.source)||0,pages.length-1);
   runGroupPage.set(g.source,page);
@@ -565,7 +583,7 @@ function drawRun(grouped,now){
  }
 }
 function windowLabel(s,secondary=false){if(s==='每周')return secondary?'Weekly':'Week';if(s==='每月')return secondary?'Monthly':'Month';const hours=String(s||'').match(/^(\d+)\s*小时$/);if(hours)return hours[1]+' hours';return english(s,'Limit')}
-function usageSelection(src,windows){if(src==='cursor'){let index=0;if(Number(windows[0]?.usedPercent)>=98&&windows[1])index=1;return{window:windows[index],label:'Monthly'}}const weekly=windows.find(x=>/week|每周/i.test(String(x?.label||'')));if(weekly)return{window:weekly,label:'Weekly'};const monthly=windows.find(x=>/month|每月/i.test(String(x?.label||'')));if(monthly)return{window:monthly,label:'Monthly'};const p=windows[0];return{window:p,label:windowLabel(p?.label,true)}}
+function usageSelection(src,windows){if(src==='cursor')return{window:windows[0],label:'Monthly'};const weekly=windows.find(x=>/week|每周/i.test(String(x?.label||'')));if(weekly)return{window:weekly,label:'Weekly'};const monthly=windows.find(x=>/month|每月/i.test(String(x?.label||'')));if(monthly)return{window:monthly,label:'Monthly'};const p=windows[0];return{window:p,label:windowLabel(p?.label,true)}}
 function usageProblem(d,source){if(source==='grok'){const status=d.usageStatus?.grok;if(status==='account_mismatch')return 'Accounts do not match';if(status==='missing')return 'Login unavailable';}return ({auth_required:'Sign in to Claude Code',token_expired:'Expired · open Claude Code to refresh',access_denied:'Account access denied',keychain:'Allow Keychain access for Cursor on this Mac',rate_limited:'Rate limited · retrying',timeout:'Refresh timed out',error:'Refresh failed',nodata:'Quota unavailable'})[d.usageStatus?.[source]]||''}
 function usageFreshness(d,source,rec){if(!rec?.windows?.length)return 'missing';const status=d.usageStatus?.[source];return !rec.updatedAt||d.now-rec.updatedAt>900000||(status&&status!=='ok')?'cached':'fresh'}
 function connectionRows(d,permission,soundOn){
@@ -580,36 +598,46 @@ function connectionRows(d,permission,soundOn){
 }
 // Claude states its reset as a clock time, so show the same: 24h, in this device's time zone.
 function claudeReset(resetsAt,now,stale){const at=new Date(resetsAt*1000),time=at.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}),clock=at.toDateString()===new Date(now).toDateString()?time:at.toLocaleDateString('en-GB',{weekday:'short'})+' '+time;return resetsAt*1000<=now?'Reset '+clock+(stale?'':' · updating'):'Resets '+clock+' · '+until(resetsAt)}
-// Every limit Claude reports, one row each. Class names on the cells are for layout only.
-function claudeUsage(d,rec,name){
- const item=el('div','usage-item multi'),lab=el('div','usage-label'),list=el('div','usage-windows'),stale=usageProblem(d,'claude')||(usageFreshness(d,'claude',rec)==='cached'?'Cached · '+ago(d.now-rec.updatedAt):'');
- lab.append(mark('claude',true),el('span','usage-name',name));item.title='Updated '+ago(d.now-rec.updatedAt);
+// Show each reported limit on its own row.
+function multiUsage(d,rec,src,name){
+ const cursor=src==='cursor',shared=cursor&&rec.windows.every(w=>w.resetsAt===rec.windows[0].resetsAt);
+ const item=el('div',cursor?'usage-item multi cursor':'usage-item multi'),lab=el('div','usage-label'),list=el('div','usage-windows'),stale=usageProblem(d,src)||(usageFreshness(d,src,rec)==='cached'?'Cached · '+ago(d.now-rec.updatedAt):'');
+ lab.append(mark(src,true),el('span','usage-name',name));item.title='Updated '+ago(d.now-rec.updatedAt);
  for(const w of rec.windows){
   const label=windowLabel(w.label,true),pct=Math.round(w.usedPercent),bar=el('div','bar'),fill=el('i');
   fill.style.width=pct+'%';bar.classList.toggle('old',!!stale||d.now-(w.updatedAt??rec.updatedAt)>900000||!!w.resetsAt&&w.resetsAt*1000<=d.now);bar.classList.toggle('warn',pct>=80&&pct<95);bar.classList.toggle('high',pct>=95);
-  for(const [k,v] of [['role','progressbar'],['aria-label',name+' '+label+' usage'],['aria-valuemin','0'],['aria-valuemax','100'],['aria-valuenow',String(pct)]])bar.setAttribute(k,v);
-  bar.appendChild(fill);list.append(el('span','window-name',label),bar,el('strong',null,pct+'%'),el('span','window-reset',w.resetsAt?claudeReset(w.resetsAt,d.now,stale):'No reset time'));
+  for(const [k,v] of [['role','progressbar'],['aria-label',(cursor?'Cursor: '+label:name+' '+label)+' usage'],['aria-valuemin','0'],['aria-valuemax','100'],['aria-valuenow',String(pct)]])bar.setAttribute(k,v);
+  const rowName=el('span','window-name',cursor?label.replace(/ models$/i,''):label);
+  if(cursor&&rowName.textContent!==label)rowName.append(el('span','models-suffix',' models'));
+  bar.appendChild(fill);const row=el('div','usage-limit');
+  row.append(rowName,bar,el('strong',null,pct+'%'));list.append(row);
+  if(!shared||w===rec.windows.at(-1)){
+   let reset='No reset time';
+   if(w.resetsAt)reset=cursor?(w.resetsAt*1000<=d.now?'Reset due':'Resets in '+until(w.resetsAt)):claudeReset(w.resetsAt,d.now,stale);
+   row.append(el('span','window-reset',reset));
+  }
  }
  if(stale)list.append(el('span','window-status',stale));
  item.append(lab,list);return item;
 }
-function renderUsage(d){const box=$('usage');box.replaceChildren();[['codex','Codex'],['claude','Claude'],['cursor','Cursor'],['grok','Grok Bot']].forEach(([src,name])=>{const rec=(d.usage||{})[src];if(src==='claude'&&rec?.windows?.length){box.appendChild(claudeUsage(d,rec,name));return}const item=el('div','usage-item'),selection=rec?.windows?.length?usageSelection(src,rec.windows):null,lab=el('div','usage-label');lab.append(mark(src,true),el('span','usage-name',name));if(selection)lab.append(el('span','usage-window',selection.label));item.appendChild(lab);if(selection?.window){const p=selection.window,pct=Math.round(p.usedPercent),main=el('div','usage-main');main.append(el('strong',null,pct+'% used'));const bar=el('div','bar'),fill=el('i');fill.style.width=Math.min(100,Math.max(0,pct))+'%';bar.classList.toggle('warn',pct>=80&&pct<95);bar.classList.toggle('high',pct>=95);bar.setAttribute('role','progressbar');bar.setAttribute('aria-label',name+' '+selection.label+' usage');bar.setAttribute('aria-valuemin','0');bar.setAttribute('aria-valuemax','100');bar.setAttribute('aria-valuenow',String(pct));bar.appendChild(fill);const cached=usageFreshness(d,src,rec)==='cached';item.classList.toggle('cached',cached);const pool=src==='cursor'&&/other/i.test(p.label)?'Other models · ':'';const problem=usageProblem(d,src),resetText=p.resetsAt?'Resets in '+until(p.resetsAt):'';const foot=problem?(resetText?problem+' · '+resetText:problem):(cached?'Cached · '+ago(d.now-rec.updatedAt):pool+(resetText||'Updated '+ago(d.now-rec.updatedAt)));item.title=cached?'Last known usage. This source has not refreshed recently.':pool+'Updated '+ago(d.now-rec.updatedAt);const footEl=el('div','usage-foot'),split=String(foot).match(/^(.*?\s)(\d+[dhm](?: \d+[dhm])*)$/);if(split)footEl.append(split[1],el('span','nw',split[2]));else footEl.textContent=foot;item.append(main,bar,footEl)}else{item.classList.add('unavailable');const main=el('div','usage-main');main.append(el('strong',null,'—'));const bar=el('div','bar');bar.setAttribute('aria-hidden','true');item.append(main,bar,el('div','usage-foot',usageProblem(d,src)||'Usage unavailable'))}box.appendChild(item)})}
+function renderUsage(d){const box=$('usage');box.replaceChildren();[['codex','Codex'],['claude','Claude'],['cursor','Cursor'],['grok','Grok Bot']].forEach(([src,name])=>{const rec=(d.usage||{})[src];if((src==='claude'&&rec?.windows?.length)||(src==='cursor'&&rec?.windows?.length>1)){box.appendChild(multiUsage(d,rec,src,name));return}const item=el('div','usage-item'),selection=rec?.windows?.length?usageSelection(src,rec.windows):null,lab=el('div','usage-label');lab.append(mark(src,true),el('span','usage-name',name));if(selection)lab.append(el('span','usage-window',selection.label));item.appendChild(lab);if(selection?.window){const p=selection.window,pct=Math.round(p.usedPercent),main=el('div','usage-main');main.append(el('strong',null,pct+'% used'));const bar=el('div','bar'),fill=el('i');fill.style.width=Math.min(100,Math.max(0,pct))+'%';bar.classList.toggle('warn',pct>=80&&pct<95);bar.classList.toggle('high',pct>=95);bar.setAttribute('role','progressbar');bar.setAttribute('aria-label',name+' '+selection.label+' usage');bar.setAttribute('aria-valuemin','0');bar.setAttribute('aria-valuemax','100');bar.setAttribute('aria-valuenow',String(pct));bar.appendChild(fill);const cached=usageFreshness(d,src,rec)==='cached';item.classList.toggle('cached',cached);const pool=src==='cursor'&&/other/i.test(p.label)?'Other models · ':'';const problem=usageProblem(d,src),resetText=p.resetsAt?'Resets in '+until(p.resetsAt):'';const foot=problem?(resetText?problem+' · '+resetText:problem):(cached?'Cached · '+ago(d.now-rec.updatedAt):pool+(resetText||'Updated '+ago(d.now-rec.updatedAt)));item.title=cached?'Last known usage. This source has not refreshed recently.':pool+'Updated '+ago(d.now-rec.updatedAt);const footEl=el('div','usage-foot'),split=String(foot).match(/^(.*?\s)(\d+[dhm](?: \d+[dhm])*)$/);if(split)footEl.append(split[1],el('span','nw',split[2]));else footEl.textContent=foot;item.append(main,bar,footEl)}else{item.classList.add('unavailable');const main=el('div','usage-main');main.append(el('strong',null,'—'));const bar=el('div','bar');bar.setAttribute('aria-hidden','true');item.append(main,bar,el('div','usage-foot',usageProblem(d,src)||'Usage unavailable'))}box.appendChild(item)})}
 let latest=null,pendingReadySource=null,lastSyncAt=0,offlineReason='',userPickedTab=false;
 const pageIndex={need:0,ready:0,run:0},panelCache={};
-const compactView=()=>matchMedia('(max-width:900px),(max-height:650px)').matches;
+const compactView=()=>matchMedia('(max-width:1023px)').matches;
 function partition(list,budget,cost){const pages=[];let page=[],used=0;for(const item of list){let size=cost(item,page);if(page.length&&used+size>budget){pages.push(page);page=[];used=0;size=cost(item,page)}page.push(item);used+=size}if(page.length)pages.push(page);return pages.length?pages:[[]]}
 function pager(kind,count){const box=$(kind+'-pager');box.replaceChildren();if(count<2)return;const previous=el('button'),next=el('button');previous.innerHTML='<i class="ri-arrow-right-s-line previous-arrow"></i>';next.innerHTML='<i class="ri-arrow-right-s-line"></i>';previous.disabled=pageIndex[kind]===0;next.disabled=pageIndex[kind]===count-1;previous.setAttribute('aria-label','Previous '+kind+' page');next.setAttribute('aria-label','Next '+kind+' page');previous.onclick=()=>{pageIndex[kind]--;render(latest)};next.onclick=()=>{pageIndex[kind]++;render(latest)};const position=el('span',null,(pageIndex[kind]+1)+' / '+count);position.setAttribute('aria-label','Page '+(pageIndex[kind]+1)+' of '+count);box.append(previous,position,next)}
 function renderNeed(list){const box=$('need-list');if(!box.clientHeight)return;const now=latest?.now||Date.now(),signature=JSON.stringify([list.map(s=>[s.id,s.title,s.project,s.message,s.status,s.errorType||'',s.approval?.aid,ago(now-s.updatedAt)]),batchMode,batchSending,pageIndex.need,box.clientWidth,box.clientHeight]);if(panelCache.need===signature)return;const pages=stackedPages('need',list,needRow);pageIndex.need=Math.min(pageIndex.need,pages.length-1);drawNeed(pages[pageIndex.need]);pager('need',pages.length);panelCache.need=signature}
 function renderReady(list){const box=$('ready-list');if(!box.clientHeight)return;const now=latest?.now||Date.now(),signature=JSON.stringify([list.map(s=>[s.id,s.title,s.project,s.message,s.completionReason,ago(now-s.updatedAt)]),pageIndex.ready,box.clientWidth,box.clientHeight]);if(panelCache.ready===signature)return;const pages=stackedPages('ready',list,readyRow);pageIndex.ready=Math.min(pageIndex.ready,pages.length-1);drawReady(pages[pageIndex.ready]);pager('ready',pages.length);panelCache.ready=signature}
 function renderRun(list,now){
  const box=$('running-list');if(!box.clientHeight)return;
- const grouped=liveGroups(list,now),minimumWidth=290,columns=Math.max(1,Math.min(4,Math.floor((box.clientWidth+12)/minimumWidth))),pages=[];
+ const stacked=box.ownerDocument.defaultView.getComputedStyle(box).getPropertyValue('--stack-live').trim()==='1';
+ const grouped=liveGroups(list,now),minimumWidth=290,columns=stacked?Math.max(1,Math.min(4,Math.floor(box.clientHeight/74))):Math.max(1,Math.min(4,Math.floor((box.clientWidth+12)/minimumWidth))),pages=[];
  for(let i=0;i<grouped.length;i+=columns)pages.push(grouped.slice(i,i+columns));if(!pages.length)pages.push([]);
  pageIndex.run=Math.min(pageIndex.run,pages.length-1);
- box.style.setProperty('--run-columns',Math.max(1,Math.min(columns,grouped.length)));box.style.setProperty('--run-rows','1');
+ box.style.setProperty('--run-columns',Math.max(1,Math.min(columns,grouped.length)));box.style.setProperty('--run-rows',stacked?Math.max(1,pages[pageIndex.run].length):1);
  const isQ=s=>s.status==='running'&&Number.isFinite(s.updatedAt)&&now-s.updatedAt>600000;
- const signature=JSON.stringify([grouped.map(g=>[g.source,g.items.map(s=>[s.id,s.title,s.project,s.status,s.taskKind,s.startedAt,s.progress,isQ(s),ago(now-s.updatedAt)])]),pageIndex.run,box.clientWidth,box.clientHeight]);
- if(panelCache.run!==signature){drawRun(pages[pageIndex.run],now);pager('run',pages.length);panelCache.run=signature}
+ const signature=JSON.stringify([stacked,grouped.map(g=>[g.source,g.items.map(s=>[s.id,s.title,s.project,s.status,s.taskKind,s.startedAt,s.progress,isQ(s),ago(now-s.updatedAt)])]),pageIndex.run,box.clientWidth,box.clientHeight]);
+ if(panelCache.run!==signature){drawRun(pages[pageIndex.run],now,stacked);pager('run',pages.length);panelCache.run=signature}
  const quietCount=list.filter(isQ).length,activeCount=list.filter(s=>s.status==='running'&&!isQ(s)).length,unknownCount=list.filter(s=>s.status==='unobserved').length;
  $('running-pill').textContent=quietCount?(activeCount+' active · '+quietCount+' quiet'+(unknownCount?' · '+unknownCount+' unknown':'')):(list.length+(list.length===1?' task':' tasks')+' · '+grouped.length+(grouped.length===1?' agent':' agents'));
 }
