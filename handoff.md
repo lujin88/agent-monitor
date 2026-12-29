@@ -12,7 +12,7 @@
 - 设计 PR 由 Lu 合并；代码 PR 可以直接合并。
 
 ## 最近做完
-- #7 待 Lu 验收：Cursor 双额度同时显示，共用 Claude 的 80% 黄、95% 红规则。相同重置时间只显示一次，单项沿用原卡片。WebKit 已核对 390、768、1440px。
+- #7 待 Lu 验收：Cursor 双额度同时显示，共用 Claude 的 80% 黄、95% 红规则。相同重置时间只显示一次，单项沿用原卡片。已修复双额度时桌面四栏挤压，WebKit 验证 1280–1366px 每个宽度和 1440px，两侧 100% 用量未越界。
 - 非视觉加固批次（PR #22）：
   - `index.html`：`poll()` 增加 5 秒超时中止和单并发保护；Dismiss / Approve / 刷新用量后会取消在途的旧请求并立刻重新拉取，慢网络下卡片不再晚消失。
   - `setup-claude.js`：补齐 `Interrupt`（上报 `done`）和 `PostToolUseFailure`（上报 `resume`）。

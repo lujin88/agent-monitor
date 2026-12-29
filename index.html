@@ -236,7 +236,10 @@ button:disabled{opacity:.4;cursor:default}
  .usage:has(.cursor){--cursor-col:1.25fr}
  .usage-item.multi{flex-direction:row;align-items:center;gap:12px}
  .multi .usage-label{flex:none;align-self:center;width:104px}
- .multi.cursor .usage-label{width:80px}
+ /* Reserve space for 100% used and the longest Claude limit alongside both Cursor rows. */
+ .usage:has(.cursor) .usage-item{padding-inline:12px;grid-template-columns:88px minmax(0,1fr);column-gap:8px}
+ .usage:has(.cursor) .multi .usage-label{width:80px}
+ .usage:has(.cursor) .usage-windows{column-gap:6px}
  .usage-windows{grid-template-columns:max-content minmax(0,1fr) max-content max-content;row-gap:4px}
  .window-reset,.window-reset:not(:last-child){grid-column:auto;margin-bottom:0}
 }
