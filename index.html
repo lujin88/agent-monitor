@@ -200,7 +200,7 @@ button:disabled{opacity:.4;cursor:default}
 .live-command{font-family:var(--mono);font-size:var(--fs-11);line-height:var(--lh-11);color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 /* Provider rail. Each window keeps its own label, value and reset together. */
-.usage{justify-content:space-between;gap:24px}
+.usage{gap:28px}
 .usage-item,.usage-windows{display:grid;align-content:center;gap:12px;min-width:0}
 .usage-item{flex:none;grid-template-columns:minmax(0,1fr) auto;gap:8px}
 .usage-label{display:flex;align-items:center;gap:8px;grid-column:1/-1;font-size:var(--fs-15);font-weight:500}
@@ -308,7 +308,6 @@ button:disabled{opacity:.4;cursor:default}
  .shell{min-height:710px}
  /* Reserve space for the pager, batch controls and one wrapped request. */
  .shell>main:has(.batch-bar:not([hidden])){grid-template-rows:minmax(240px,1.15fr) minmax(384px,1fr)}
- .running .section-body{padding-block:var(--gutter)}
  .usage{overflow-y:auto}
 }
 @media(min-width:680px){
@@ -342,9 +341,11 @@ button:disabled{opacity:.4;cursor:default}
  .usage-limit strong{grid-column:2}
  .window-reset{grid-area:3/1/4/3;text-align:left}
 }
+@media(min-width:1024px) and (max-height:800px){
+ :root{--panel-pad:var(--gutter)}
+}
 @media(min-width:1024px) and (max-width:1200px){
  :root{--gutter:16px;--panel-pad:16px}
- .usage{gap:16px}
  .section-head .pager>span{min-width:0;padding:0}
 }
 
@@ -575,10 +576,24 @@ function connectionRows(d,permission,soundOn){
 // Claude states its reset as a clock time, so show the same: 24h, in this device's time zone.
 function claudeReset(resetsAt,now,stale){const at=new Date(resetsAt*1000),time=at.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}),clock=at.toDateString()===new Date(now).toDateString()?time:at.toLocaleDateString('en-GB',{weekday:'short'})+' '+time;return resetsAt*1000<=now?'Reset '+clock+(stale?'':' · updating'):'Resets '+clock+' · '+until(resetsAt)}
 // Show each reported limit on its own row.
+function usageHeading(lab,d,rec,src,name){
+ lab.append(mark(src,true),el('span','usage-name',name));
+ if(usageFreshness(d,src,rec)!=='fresh')return;
+ const grok=d.usage?.grok;
+ const plan=src==='cursor'&&usageFreshness(d,'grok',grok)==='fresh'?grok.cursorPlan:rec.plan;
+ const details=[];
+ if(plan)details.push(plan.replaceAll('_',' ').replace(/^[a-z]/,c=>c.toUpperCase()));
+ const end=src==='cursor'?rec.cycleEnd:rec.trialEnd;
+ if(end*1000>d.now){
+  const date=new Date(end*1000).toLocaleDateString('en-US',{month:'short',day:'numeric'});
+  details.push((src==='cursor'?'Cycle ends ':'Trial ends ')+date);
+ }
+ if(details.length)lab.append(el('span','window-status',details.join(' · ')));
+}
 function multiUsage(d,rec,src,name){
  const cursor=src==='cursor',shared=cursor&&rec.windows.every(w=>w.resetsAt===rec.windows[0].resetsAt);
  const item=el('div',cursor?'usage-item multi cursor':'usage-item multi'),lab=el('div','usage-label'),list=el('div','usage-windows'),stale=usageProblem(d,src)||(usageFreshness(d,src,rec)==='cached'?'Cached · '+ago(d.now-rec.updatedAt):'');
- lab.append(mark(src,true),el('span','usage-name',name));item.title='Updated '+ago(d.now-rec.updatedAt);
+ usageHeading(lab,d,rec,src,name);item.title='Updated '+ago(d.now-rec.updatedAt);
  for(const w of rec.windows){
   const label=windowLabel(w.label,true),pct=Math.round(w.usedPercent),bar=el('div','bar'),fill=el('i');
   fill.style.width=pct+'%';bar.classList.toggle('old',!!stale||d.now-(w.updatedAt??rec.updatedAt)>900000||!!w.resetsAt&&w.resetsAt*1000<=d.now);bar.classList.toggle('warn',pct>=80&&pct<95);bar.classList.toggle('high',pct>=95);
@@ -596,7 +611,7 @@ function multiUsage(d,rec,src,name){
  if(stale)list.append(el('span','window-status',stale));
  item.append(lab,list);return item;
 }
-function renderUsage(d){const box=$('usage');box.replaceChildren();[['codex','Codex'],['claude','Claude'],['cursor','Cursor'],['grok','Grok Bot']].forEach(([src,name])=>{const rec=(d.usage||{})[src];if((src==='claude'&&rec?.windows?.length)||(src==='cursor'&&rec?.windows?.length>1)){box.appendChild(multiUsage(d,rec,src,name));return}const item=el('div','usage-item'),selection=rec?.windows?.length?usageSelection(src,rec.windows):null,lab=el('div','usage-label');lab.append(mark(src,true),el('span','usage-name',name));if(selection)lab.append(el('span','usage-window',selection.label));item.appendChild(lab);if(selection?.window){const p=selection.window,pct=Math.round(p.usedPercent),main=el('div','usage-main');main.append(el('strong',null,pct+'% used'));const bar=el('div','bar'),fill=el('i');fill.style.width=Math.min(100,Math.max(0,pct))+'%';bar.classList.toggle('warn',pct>=80&&pct<95);bar.classList.toggle('high',pct>=95);bar.setAttribute('role','progressbar');bar.setAttribute('aria-label',name+' '+selection.label+' usage');bar.setAttribute('aria-valuemin','0');bar.setAttribute('aria-valuemax','100');bar.setAttribute('aria-valuenow',String(pct));bar.appendChild(fill);const cached=usageFreshness(d,src,rec)==='cached';item.classList.toggle('cached',cached);const pool=src==='cursor'&&/other/i.test(p.label)?'Other models · ':'';const problem=usageProblem(d,src),resetText=p.resetsAt?'Resets in '+until(p.resetsAt):'';const foot=problem?(resetText?problem+' · '+resetText:problem):(cached?'Cached · '+ago(d.now-rec.updatedAt):pool+(resetText||'Updated '+ago(d.now-rec.updatedAt)));item.title=cached?'Last known usage. This source has not refreshed recently.':pool+'Updated '+ago(d.now-rec.updatedAt);const footEl=el('div','usage-foot'),split=String(foot).match(/^(.*?\s)(\d+[dhm](?: \d+[dhm])*)$/);if(split)footEl.append(split[1],el('span','nw',split[2]));else footEl.textContent=foot;item.append(main,bar,footEl)}else{item.classList.add('unavailable');const main=el('div','usage-main');main.append(el('strong',null,'—'));const bar=el('div','bar');bar.setAttribute('aria-hidden','true');item.append(main,bar,el('div','usage-foot',usageProblem(d,src)||'Usage unavailable'))}box.appendChild(item)})}
+function renderUsage(d){const box=$('usage');box.replaceChildren();[['codex','Codex'],['claude','Claude'],['cursor','Cursor'],['grok','Grok Bot']].forEach(([src,name])=>{const rec=(d.usage||{})[src];if((src==='claude'&&rec?.windows?.length)||(src==='cursor'&&rec?.windows?.length>1)){box.appendChild(multiUsage(d,rec,src,name));return}const item=el('div','usage-item'),selection=rec?.windows?.length?usageSelection(src,rec.windows):null,lab=el('div','usage-label');usageHeading(lab,d,rec,src,name);if(selection)lab.append(el('span','usage-window',selection.label));item.appendChild(lab);if(selection?.window){const p=selection.window,pct=Math.round(p.usedPercent),main=el('div','usage-main');main.append(el('strong',null,pct+'% used'));const bar=el('div','bar'),fill=el('i');fill.style.width=Math.min(100,Math.max(0,pct))+'%';bar.classList.toggle('warn',pct>=80&&pct<95);bar.classList.toggle('high',pct>=95);bar.setAttribute('role','progressbar');bar.setAttribute('aria-label',name+' '+selection.label+' usage');bar.setAttribute('aria-valuemin','0');bar.setAttribute('aria-valuemax','100');bar.setAttribute('aria-valuenow',String(pct));bar.appendChild(fill);const cached=usageFreshness(d,src,rec)==='cached';item.classList.toggle('cached',cached);const pool=src==='cursor'&&/other/i.test(p.label)?'Other models · ':'';const problem=usageProblem(d,src),resetText=p.resetsAt?'Resets in '+until(p.resetsAt):'';const foot=problem?(resetText?problem+' · '+resetText:problem):(cached?'Cached · '+ago(d.now-rec.updatedAt):pool+(resetText||'Updated '+ago(d.now-rec.updatedAt)));item.title=cached?'Last known usage. This source has not refreshed recently.':pool+'Updated '+ago(d.now-rec.updatedAt);const footEl=el('div','usage-foot'),split=String(foot).match(/^(.*?\s)(\d+[dhm](?: \d+[dhm])*)$/);if(split)footEl.append(split[1],el('span','nw',split[2]));else footEl.textContent=foot;item.append(main,bar,footEl)}else{item.classList.add('unavailable');const main=el('div','usage-main');main.append(el('strong',null,'—'));const bar=el('div','bar');bar.setAttribute('aria-hidden','true');item.append(main,bar,el('div','usage-foot',usageProblem(d,src)||'Usage unavailable'))}box.appendChild(item)})}
 let latest=null,pendingReadySource=null,lastSyncAt=0,offlineReason='',userPickedTab=false;
 const pageIndex={need:0,ready:0},panelCache={};
 const compactView=()=>matchMedia('(max-width:1023px)').matches;

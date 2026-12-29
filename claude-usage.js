@@ -52,15 +52,16 @@ function claudeWindows(data){
  });
 }
 async function readClaudeUsage({readCredentials:read=readCredentials,request=requestUsage}={}){
- const token=credentialToken(await read());
+ const credentials=await read();
+ const token=credentialToken(credentials);
  const data=await request(ENDPOINT,{method:'GET',headers:{Authorization:`Bearer ${token}`,'anthropic-beta':'oauth-2025-04-20','Accept':'application/json'}});
- return claudeWindows(data);
+ return {windows:claudeWindows(data),plan:credentials.claudeAiOauth.subscriptionType};
 }
 function createClaudePoller({onUsage,onStatus,readUsage=readClaudeUsage}){
  let busy=false;
  return async function pollClaude(){
   if(busy||process.env.CLAUDE_USAGE==='off')return;busy=true;
-  try{const windows=await readUsage();if(windows.length){onUsage(windows);onStatus('ok')}else onStatus('nodata')}
+  try{const {windows,plan}=await readUsage();if(windows.length){onUsage(windows,plan);onStatus('ok')}else onStatus('nodata')}
   catch(e){onStatus(['auth_required','token_expired','access_denied','timeout','rate_limited'].includes(e.status)?e.status:'error')}
   finally{busy=false}
  };

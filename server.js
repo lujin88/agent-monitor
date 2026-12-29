@@ -217,10 +217,18 @@ function usageWindows(windows) {
     .slice(0, 8);
 }
 
-function setUsage(source, windows) {
+function planLabel(plan) {
+  return typeof plan === 'string' && /^[a-z][a-z0-9_ +.-]{0,39}$/i.test(plan) && !/^unknown$/i.test(plan);
+}
+function setUsage(source, windows, {plan, cycleEnd, cursorPlan, trialEnd} = {}) {
   const list = usageWindows(windows);
   if (!list.length || closing) return false;
-  usage[source] = { windows: list, updatedAt: Date.now() };
+  const rec = { windows: list, updatedAt: Date.now() };
+  if (planLabel(plan)) rec.plan = plan;
+  if (planLabel(cursorPlan)) rec.cursorPlan = cursorPlan;
+  if (Number.isSafeInteger(trialEnd) && trialEnd > 0 && trialEnd < 1e11) rec.trialEnd = trialEnd;
+  if (Number.isSafeInteger(cycleEnd) && cycleEnd > 0 && cycleEnd < 1e11) rec.cycleEnd = cycleEnd;
+  usage[source] = rec;
   writeJson(USAGE_FILE, JSON.stringify(usage));
   return true;
 }
@@ -269,7 +277,7 @@ function addClaudeStatusline(windows) {
   const rolledOver = (old, w) => !!old?.resetsAt && old.resetsAt * 1000 <= now && w.resetsAt * 1000 > now;
   // Nothing new: keep the record as it is, so a repeated reading is not shown as fresh.
   if (!addClaudeWindows(rows, incoming, now, accountCurrent ? rolledOver : undefined)) return true;
-  usage.claude = { windows: rows.slice(0, 8), updatedAt: now };
+  usage.claude = { ...(accountCurrent && rec?.plan ? {plan: rec.plan} : {}), windows: rows.slice(0, 8), updatedAt: now };
   writeJson(USAGE_FILE, JSON.stringify(usage));
   return true;
 }
@@ -342,7 +350,7 @@ function pollCodex() {
         step = 2;
         if (m.error) return finish('error');
         const r = m.result && (m.result.rateLimits || m.result);
-        if (setUsage('codex', codexWindows(r))) finish('ok'); else finish('nodata');
+        if (setUsage('codex', codexWindows(r), {plan: r?.planType})) finish('ok'); else finish('nodata');
       }
     }
     if (buf.length > 1024 * 1024) finish('error'); // unterminated output; don't grow without bound
@@ -893,7 +901,8 @@ if (CHAT_WATCH_ON) {
 
 const { createCursorPoller } = require('./cursor-usage');
 const pollCursor = createCursorPoller({
-  onUsage: windows => setUsage('cursor', windows),
+  // Cursor's own poller derives every reset from billingCycleEnd. Hook resets are not billing dates.
+  onUsage: windows => setUsage('cursor', windows, {cycleEnd: windows[0]?.resetsAt}),
   onStatus: status => { usageStatus.cursor = status; },
 });
 after(pollCursor, 1000);
@@ -911,7 +920,7 @@ const stopGrokWatch = createGrokWatcher({
 
 const { createGrokPoller } = require('./grok-usage');
 const pollGrok = createGrokPoller({
-  onUsage: windows => setUsage('grok', windows),
+  onUsage: (windows, details) => setUsage('grok', windows, details),
   onStatus: status => { usageStatus.grok = status; },
 });
 after(pollGrok, 2500);
@@ -938,7 +947,7 @@ function createRefreshGate(run, minIntervalMs, now = Date.now) {
 const { createClaudePoller } = require('./claude-usage');
 let claudeAttemptStatus = null; // status reported by the current attempt only
 const pollClaude = createClaudePoller({
-  onUsage: windows => { if (setUsage('claude', windows)) claudeAccountAt = Date.now(); },
+  onUsage: (windows, plan) => { if (setUsage('claude', windows, {plan})) claudeAccountAt = Date.now(); },
   onStatus: status => { usageStatus.claude = status; claudeAttemptStatus = status; },
 });
 const refreshClaude = createRefreshGate(async () => {

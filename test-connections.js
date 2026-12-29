@@ -16,10 +16,17 @@ Object.assign(c,{
  el:(tag,cls,text)=>Object.assign(doc.createElement(tag),{className:cls||'',textContent:text??''}),
  until:t=>Math.round((t*1000-now)/60000)+'m'
 });
-for(const name of ['multiUsage','renderUsage'])vm.runInContext(extract(name),c);
+for(const name of ['usageHeading','multiUsage','renderUsage'])vm.runInContext(extract(name),c);
 const reset=now/1000+3600;
 const first={label:'Cursor models',usedPercent:75,resetsAt:reset};
 const second={label:'Other models',usedPercent:100,resetsAt:reset};
+c.renderUsage({now,usage:{codex:{...fresh,plan:'plus'},claude:{...fresh,plan:'max'},cursor:{updatedAt:now,windows:[first,second],cycleEnd:reset}}});
+assert.deepEqual([...doc.querySelectorAll('.usage-label .window-status')].map(x=>x.textContent),['Plus','Max','Cycle ends '+new Date(reset*1000).toLocaleDateString('en-US',{month:'short',day:'numeric'})]);
+c.renderUsage({now,usage:{grok:{...fresh,plan:'Test Tier',cursorPlan:'Test',trialEnd:reset},cursor:fresh}});
+assert(doc.querySelectorAll('.usage-label')[3].textContent.includes('Test Tier · Trial ends'));
+assert(doc.querySelectorAll('.usage-label')[2].textContent.includes('Test'));
+c.renderUsage({now,usageStatus:{grok:'account_mismatch'},usage:{grok:{...fresh,plan:'Test Tier',cursorPlan:'Test'},codex:{...old,plan:'plus'},cursor:{updatedAt:now,windows:[first,second]}}});
+assert(!doc.querySelector('.usage-label .window-status'),'no stale plan or billing date inferred from quota resets');
 function cursorCard(windows,updatedAt=now,status='ok'){
  c.renderUsage({now,usage:{cursor:{updatedAt,windows}},usageStatus:{cursor:status}});
  return doc.querySelectorAll('.usage-item')[2];
