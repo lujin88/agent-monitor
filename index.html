@@ -570,6 +570,7 @@ function liveRow(s,now){
 function drawRun(grouped,now){
  const box=$('running-list');
  const scrollTop=Math.max(0,box.scrollTop);
+ const pageTop=document.body.scrollTop; // The body scrolls on narrow screens.
  const cards=grouped.map(g=>{
   const card=el('section','live-group'),head=el('header','live-group-head'),heading=el('h3','live-agent',agentName(g));
   card.dataset.source=g.source;card.setAttribute('aria-label',agentName(g)+' live tasks');
@@ -583,6 +584,7 @@ function drawRun(grouped,now){
  box.replaceChildren(...cards);
  // WebKit can reset the offset while detaching the previous rows.
  if(scrollTop)box.scrollTop=Math.min(scrollTop,Math.max(0,box.scrollHeight-box.clientHeight));
+ if(pageTop>0)document.body.scrollTop=pageTop;
 }
 function windowLabel(s,secondary=false){if(s==='每周')return secondary?'Weekly':'Week';if(s==='每月')return secondary?'Monthly':'Month';const hours=String(s||'').match(/^(\d+)\s*小时$/);if(hours)return hours[1]+' hours';return english(s,'Limit')}
 function usageSelection(src,windows){if(src==='cursor')return{window:windows[0],label:'Monthly'};const weekly=windows.find(x=>/week|每周/i.test(String(x?.label||'')));if(weekly)return{window:weekly,label:'Weekly'};const monthly=windows.find(x=>/month|每月/i.test(String(x?.label||'')));if(monthly)return{window:monthly,label:'Monthly'};const p=windows[0];return{window:p,label:windowLabel(p?.label,true)}}

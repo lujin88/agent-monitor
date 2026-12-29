@@ -100,3 +100,13 @@ refresh(tasks.slice(0,7));
 assert.equal(box.scrollTop,420-box.clientHeight,'Shorter lists clamp at their new bottom');
 refresh([]);
 assert.equal(box.scrollTop,0,'Empty lists return to the top');
+
+// Narrow screens scroll the body while the live list expands to its content.
+refresh(tasks);
+const page=w.document.body;
+const rebuild=box.replaceChildren.bind(box);
+box.replaceChildren=(...cards)=>{rebuild(...cards);page.scrollTop=0};
+page.scrollTop=344;
+refresh(tasks.map(t=>({...t,project:'Portrait update'})));
+assert.equal(page.scrollTop,344,'A live update must not jump the portrait page to the top');
+assert.equal(box.scrollTop,0,'The expanded list has no independent offset');
