@@ -1,5 +1,5 @@
 # 交接摘要
-更新日期：2026-12-27
+更新日期：2026-12-29
 
 ## 项目
 本地看板，监控 Claude Code、Cursor、Grok、Codex 的状态和用量。服务跑在 Mac 上，MacBook 和 iPad 用浏览器看。
@@ -12,6 +12,7 @@
 - 设计 PR 由 Lu 合并；代码 PR 可以直接合并。
 
 ## 最近做完
+- #9 待 Lu 验收：宽 ≤900px 或高 ≤650px 时，顶部图标和分区标签点击尺寸从 32px 增至 36px。WebKit 8 种尺寸通过，38 个测试文件全过。
 - 非视觉加固批次（PR #22）：
   - `index.html`：`poll()` 增加 5 秒超时中止和单并发保护；Dismiss / Approve / 刷新用量后会取消在途的旧请求并立刻重新拉取，慢网络下卡片不再晚消失。
   - `setup-claude.js`：补齐 `Interrupt`（上报 `done`）和 `PostToolUseFailure`（上报 `resume`）。
@@ -30,5 +31,5 @@
 - 未用文件清理（`claude-usage-renewal.js`、`claude-watch.js`、`apply-theme.js`）待 Lu 确认。
 
 ## 下一步
-- 先合并 PR #22，再合并 PR #23，然后更新 `~/agent-monitor` 并重启 `com.lu.agent-monitor`。
+- PR #22、#23 已合入，待确认是否已更新 `~/agent-monitor` 并重启 `com.lu.agent-monitor`。
 - 用新密钥在 Mac / iPad 重新打开看板；在 Codex 里用 `/hooks` 复核信任状态，并重开 Codex、Cursor、Claude Code 各跑一个小任务确认实时上报。
