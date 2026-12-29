@@ -86,6 +86,9 @@ assert.equal(readyBox.querySelectorAll('.task-group.done-group.live-group').leng
 assert(readyBox.textContent.includes('Finished 2m ago · hook report'));
 assert(readyBox.textContent.includes('Finished 9m ago · Codex local log'));
 assert(readyBox.querySelector('.notification-estimate .live-status').textContent.startsWith('Estimated'));
+assert(!readyBox.querySelector('.live-status .dot,.ri-check-line'));
+assert.equal(readyBox.querySelectorAll('button.reviewed-btn .ri-close-line[aria-hidden="true"]').length,ready.length);
+assert.equal(readyBox.querySelector('.done-row:not(.notification-estimate) .live-status').textContent,'');
 readyBox.querySelector('[aria-label="Mark Ship the settings page reviewed"]').click(); assert.equal(c.dismissed, 'codex:r1');
 
 // Empty panels are blank: no card, no placeholder text.

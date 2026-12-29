@@ -89,7 +89,8 @@ assert.equal(dashboard.querySelector('.shell > .rule'),null);
 for(const selector of ['.running','.need','.ready','.usage-section']){
  const section=main.querySelector(selector);
  const heading=section.querySelector(':scope > :is(.section-head,.running-head)');
- const body=section.querySelector(':scope > :is(.section-body,.usage)');
+ assert.equal(section.querySelectorAll(':scope > .section-body').length,1);
+ const body=section.querySelector(':scope > .section-body');
  assert.equal(section.querySelectorAll('h2').length,1);
  assert(heading.contains(section.querySelector('h2')),'Title outside '+selector);
  assert(heading.compareDocumentPosition(body)&dashboard.defaultView.Node.DOCUMENT_POSITION_FOLLOWING);
