@@ -86,3 +86,17 @@ assert(main.querySelector(':scope > .action-grid > .need #need-list'));
 assert(main.querySelector(':scope > .action-grid > .ready #ready-list'));
 assert(main.querySelector(':scope > .usage-section #usage'));
 assert.equal(dashboard.querySelector('.shell > .rule'),null);
+
+// Model WebKit clearing the scroll offset while the old rows are detached.
+const replace=box.replaceChildren.bind(box);
+box.replaceChildren=(...cards)=>{replace(...cards);box.scrollTop=0};
+Object.defineProperty(box,'scrollHeight',{get:()=>box.querySelectorAll('.live-row').length*60});
+const refresh=rows=>c.drawRun(c.liveGroups(rows,now),now);
+refresh(tasks);
+box.scrollTop=480;
+refresh(tasks.map(t=>({...t,project:'Updated workspace'})));
+assert.equal(box.scrollTop,480,'A live update keeps the reader at the same offset');
+refresh(tasks.slice(0,7));
+assert.equal(box.scrollTop,420-box.clientHeight,'Shorter lists clamp at their new bottom');
+refresh([]);
+assert.equal(box.scrollTop,0,'Empty lists return to the top');
