@@ -199,6 +199,26 @@ button:disabled{opacity:.4;cursor:default}
 .batch-pick span{min-width:0;overflow-wrap:anywhere}
 .live-command{font-family:var(--mono);font-size:var(--fs-11);line-height:var(--lh-11);color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
+.usage-name,.usage-window{white-space:nowrap}
+.usage-label{flex-wrap:wrap}
+.cost-info{order:1;flex-basis:100%;color:var(--muted);font-size:var(--fs-13);font-weight:400;overflow-wrap:anywhere;line-height:var(--lh-13)}
+.cost-info strong{color:var(--ink);font-weight:500}
+#edit-cost{margin:-3px 0 -3px auto;min-height:var(--touch);padding:0 4px;border:0;border-radius:var(--r-ctl);background:transparent;font-size:var(--fs-13);color:var(--primary);text-align:right;overflow-wrap:anywhere}
+#edit-cost:hover{background:var(--surface-2)}
+#cost-dialog{width:min(440px,calc(100vw - 32px));border-radius:var(--panel-radius);padding:var(--panel-pad)}
+#cost-title,#cost-form p{margin:0}
+#cost-form{display:grid;gap:16px}
+#cost-form .minor{width:var(--touch);height:var(--touch)}
+#cost-form label{display:grid;gap:6px;min-width:0;font-size:var(--fs-13);font-weight:500}
+#cost-form input:not([type=checkbox]),#cost-form select{min-width:0;width:100%;height:40px;padding:0 8px;border:1px solid var(--line);border-radius:var(--r-ctl);background:var(--bg);font:inherit;font-size:16px;color:var(--ink)}
+#cost-form .cost-change{display:flex;align-items:center;min-height:var(--touch);gap:8px}
+.cost-change input{width:18px;height:18px;accent-color:var(--primary)}
+.cost-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;min-width:0;border:0;padding:0;margin:0}
+.cost-pair[hidden],#cost-error:empty,#cost-form button[hidden]{display:none}
+#cost-form #cost-error{color:var(--need)}
+#cost-form footer{display:flex;gap:8px;justify-content:space-between}
+#cost-form .action{height:40px}
+#cost-form .primary{background:var(--primary);border-color:var(--primary);margin-left:auto;min-width:100px}
 /* Provider rail. Each window keeps its own label, value and reset together. */
 .usage{gap:28px}
 .usage-item,.usage-windows{display:grid;align-content:center;gap:12px;min-width:0}
@@ -391,7 +411,27 @@ button.trouble-pill:hover{filter:brightness(1.08)}
 <section class="pane ready"><div class="section-head"><h2>Ready to review</h2><span class="badge" id="ready-count">0</span></div><div class="section-body"><p class="sub">Clears daily at 6:00 AM · Mac time.</p><div class="ready-list" id="ready-list"></div></div></section>
 </div>
 <section class="running"><div class="running-head"><h2>Live activity</h2><span class="pill" id="running-pill">0 tasks · 0 live</span></div><div class="section-body"><p class="sub">Reported activity only. Untracked sources may still be working.</p><div class="running-grid" id="running-list" tabindex="0" role="region" aria-label="Live tasks by agent"></div></div></section>
-<section class="usage-section"><div class="running-head usage-heading"><h2>Usage &amp; limits</h2></div><p class="sub">Across connected accounts.</p><div class="section-body usage" id="usage"></div></section></main></div>
+<section class="usage-section"><div class="running-head usage-heading"><h2>Usage &amp; limits</h2><button id="edit-cost" disabled aria-haspopup="dialog">Set monthly costs</button></div><p class="sub">Across connected accounts.</p><div class="section-body usage" id="usage"></div></section></main></div>
+<dialog id="cost-dialog" class="task-dialog" aria-labelledby="cost-title">
+ <form id="cost-form">
+  <header><h2 id="cost-title">Monthly costs</h2><button class="minor" type="button" aria-label="Close" id="cost-close">×</button></header>
+  <p>Saved on this Mac and visible on paired devices. Editing here won’t change your subscription.</p>
+  <label>Provider<select name="provider"><option value="codex">Codex</option><option value="claude">Claude</option><option value="cursor">Cursor</option><option value="grok">Grok Bot</option></select></label>
+  <label>Current plan<input name="plan" maxlength="48" required pattern=".*\S.*"></label>
+  <div class="cost-pair">
+   <label>Monthly cost<input name="price" required inputmode="decimal" pattern="[0-9]{1,6}([.,][0-9]{1,2})?"></label>
+   <label>Currency<select name="currency"><option>USD</option><option>EUR</option><option>GBP</option><option>CAD</option><option>AUD</option><option>CHF</option><option>CNY</option></select></label>
+  </div>
+  <label>Next renewal<input name="renewal" type="date" min="0001-01-01" max="9999-12-31"></label>
+  <label class="cost-change"><input name="change" type="checkbox">Plan changes at renewal</label>
+  <fieldset class="cost-pair" disabled hidden>
+   <label>Next plan<input required name="nextPlan" maxlength="48" pattern=".*\S.*"></label>
+   <label>New monthly cost<input required name="nextPrice" inputmode="decimal" pattern="[0-9]{1,6}([.,][0-9]{1,2})?"></label>
+  </fieldset>
+  <p id="cost-error" role="alert"></p>
+  <footer><button class="action quiet" type="button" id="cost-remove">Remove</button><button class="action primary" type="submit">Save</button></footer>
+ </form>
+</dialog>
 <script src="/vendor-qrcode.js"></script>
 <script>
 (()=>{const N={claude:'Claude',cursor:'Cursor',gpt:'GPT',codex:'Codex',grok:'Grok Bot'},BRANDS={"codex": "data:image/svg+xml;base64,CjxzdmcgaWQ9IkxheWVyXzEiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyIgdmVyc2lvbj0iMS4xIiB2aWV3Qm94PSIwIDAgMTU4LjcxMjggMTU3LjI5NiI+CiAgCiAgPHBhdGggZD0iTTYwLjg3MzQsNTcuMjU1NnYtMTQuOTQzMmMwLTEuMjU4Ni40NzIyLTIuMjAyOSwxLjU3MjgtMi44MzE0bDMwLjA0NDMtMTcuMzAyM2M0LjA4OTktMi4zNTkzLDguOTY2Mi0zLjQ1OTksMTMuOTk4OC0zLjQ1OTksMTguODc1OSwwLDMwLjgzMDcsMTQuNjI4OSwzMC44MzA3LDMwLjIwMDYsMCwxLjEwMDcsMCwyLjM1OTMtLjE1OCwzLjYxNzhsLTMxLjE0NDYtMTguMjQ2N2MtMS44ODcyLTEuMTAwNi0zLjc3NTQtMS4xMDA2LTUuNjYyOSwwbC0zOS40ODEyLDIyLjk2NTFaTTEzMS4wMjc2LDExNS40NTYxdi0zNS43MDc0YzAtMi4yMDI4LS45NDQ2LTMuNzc1Ni0yLjgzMTgtNC44NzYzbC0zOS40ODEtMjIuOTY1MSwxMi44OTgyLTcuMzkzNGMxLjEwMDctLjYyODUsMi4wNDUzLS42Mjg1LDMuMTQ1OCwwbDMwLjA0NDEsMTcuMzAyNGM4LjY1MjMsNS4wMzQxLDE0LjQ3MDgsMTUuNzI5NiwxNC40NzA4LDI2LjExMDcsMCwxMS45NTM5LTcuMDc2OSwyMi45NjUtMTguMjQ2MSwyNy41Mjd2LjAwMjFaTTUxLjU5Myw4My45OTY0bC0xMi44OTgyLTcuNTQ5N2MtMS4xMDA3LS42Mjg1LTEuNTcyOC0xLjU3MjgtMS41NzI4LTIuODMxNHYtMzQuNjA0OGMwLTE2LjgzMDMsMTIuODk4Mi0yOS41NzIyLDMwLjM1ODUtMjkuNTcyMiw2LjYwNywwLDEyLjc0MDMsMi4yMDI5LDE3LjkzMjQsNi4xMzQ5bC0zMC45ODcsMTcuOTMyNGMtMS44ODcxLDEuMTAwNy0yLjgzMTQsMi42NzM1LTIuODMxNCw0Ljg3NjR2NDUuNjE1OWwtLjAwMTQtLjAwMTVaTTc5LjM1NjIsMTAwLjA0MDNsLTE4LjQ4MjktMTAuMzgxMXYtMjIuMDIwOWwxOC40ODI5LTEwLjM4MTEsMTguNDgxMiwxMC4zODExdjIyLjAyMDlsLTE4LjQ4MTIsMTAuMzgxMVpNOTEuMjMxOSwxNDcuODU5MWMtNi42MDcsMC0xMi43NDAzLTIuMjAzMS0xNy45MzI0LTYuMTM0NGwzMC45ODY2LTE3LjkzMzNjMS44ODcyLTEuMTAwNSwyLjgzMTgtMi42NzI4LDIuODMxOC00Ljg3NTl2LTQ1LjYxNmwxMy4wNTY0LDcuNTQ5OGMxLjEwMDUuNjI4NSwxLjU3MjMsMS41NzI4LDEuNTcyMywyLjgzMTR2MzQuNjA1MWMwLDE2LjgyOTctMTMuMDU2NCwyOS41NzIzLTMwLjUxNDcsMjkuNTcyM3YuMDAxWk01My45NTIyLDExMi43ODIybC0zMC4wNDQzLTE3LjMwMjRjLTguNjUyLTUuMDM0My0xNC40NzEtMTUuNzI5Ni0xNC40NzEtMjYuMTEwNywwLTEyLjExMTksNy4yMzU2LTIyLjk2NTIsMTguNDAzLTI3LjUyNzJ2MzUuODYzNGMwLDIuMjAyOC45NDQzLDMuNzc1NiwyLjgzMTQsNC44NzYzbDM5LjMyNDgsMjIuODA2OC0xMi44OTgyLDcuMzkzOGMtMS4xMDA3LjYyODctMi4wNDUuNjI4Ny0zLjE0NTYsMFpNNTIuMjIyOSwxMzguNTc5MWMtMTcuNzc0NSwwLTMwLjgzMDYtMTMuMzcxMy0zMC44MzA2LTI5Ljg4NzEsMC0xLjI1ODUuMTU3OC0yLjUxNjkuMzE0My0zLjc3NTRsMzAuOTg3LDE3LjkzMjNjMS44ODcxLDEuMTAwNSwzLjc3NTcsMS4xMDA1LDUuNjYyOCwwbDM5LjQ4MTEtMjIuODA3djE0Ljk0MzVjMCwxLjI1ODUtLjQ3MjEsMi4yMDIxLTEuNTcyOCwyLjgzMDhsLTMwLjA0NDMsMTcuMzAyNWMtNC4wODk4LDIuMzU5LTguOTY2MiwzLjQ2MDUtMTMuOTk4OSwzLjQ2MDVoLjAwMTRaTTkxLjIzMTksMTU3LjI5NmMxOS4wMzI3LDAsMzQuOTE4OC0xMy41MjcyLDM4LjUzODMtMzEuNDU5NCwxNy42MTY0LTQuNTYyLDI4Ljk0MjUtMjEuMDc3OSwyOC45NDI1LTM3LjkwOCwwLTExLjAxMTItNC43MTktMjEuNzA2Ni0xMy4yMTMzLTI5LjQxNDMuNzg2Ny0zLjMwMzUsMS4yNTk1LTYuNjA3LDEuMjU5NS05LjkwOSwwLTIyLjQ5MjktMTguMjQ3MS0zOS4zMjQ3LTM5LjMyNTEtMzkuMzI0Ny00LjI0NjEsMC04LjMzNjMuNjI4NS0xMi40MjYyLDIuMDQ1LTcuMDc5Mi02LjkyMTMtMTYuODMxOC0xMS4zMjU0LTI3LjUyNzEtMTEuMzI1NC0xOS4wMzMxLDAtMzQuOTE5MSwxMy41MjY4LTM4LjUzODQsMzEuNDU5MUMxMS4zMjU1LDM2LjAyMTIsMCw1Mi41MzczLDAsNjkuMzY3NWMwLDExLjAxMTIsNC43MTg0LDIxLjcwNjUsMTMuMjEyNSwyOS40MTQyLS43ODY1LDMuMzAzNS0xLjI1ODYsNi42MDY3LTEuMjU4Niw5LjkwOTIsMCwyMi40OTIzLDE4LjI0NjYsMzkuMzI0MSwzOS4zMjQ4LDM5LjMyNDEsNC4yNDYyLDAsOC4zMzYyLS42Mjc3LDEyLjQyNi0yLjA0NDEsNy4wNzc2LDYuOTIxLDE2LjgzMDIsMTEuMzI1MSwyNy41MjcxLDExLjMyNTFaIi8+Cjwvc3ZnPg==", "gpt": "data:image/svg+xml;base64,CjxzdmcgaWQ9IkxheWVyXzEiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyIgdmVyc2lvbj0iMS4xIiB2aWV3Qm94PSIwIDAgMTU4LjcxMjggMTU3LjI5NiI+CiAgCiAgPHBhdGggZD0iTTYwLjg3MzQsNTcuMjU1NnYtMTQuOTQzMmMwLTEuMjU4Ni40NzIyLTIuMjAyOSwxLjU3MjgtMi44MzE0bDMwLjA0NDMtMTcuMzAyM2M0LjA4OTktMi4zNTkzLDguOTY2Mi0zLjQ1OTksMTMuOTk4OC0zLjQ1OTksMTguODc1OSwwLDMwLjgzMDcsMTQuNjI4OSwzMC44MzA3LDMwLjIwMDYsMCwxLjEwMDcsMCwyLjM1OTMtLjE1OCwzLjYxNzhsLTMxLjE0NDYtMTguMjQ2N2MtMS44ODcyLTEuMTAwNi0zLjc3NTQtMS4xMDA2LTUuNjYyOSwwbC0zOS40ODEyLDIyLjk2NTFaTTEzMS4wMjc2LDExNS40NTYxdi0zNS43MDc0YzAtMi4yMDI4LS45NDQ2LTMuNzc1Ni0yLjgzMTgtNC44NzYzbC0zOS40ODEtMjIuOTY1MSwxMi44OTgyLTcuMzkzNGMxLjEwMDctLjYyODUsMi4wNDUzLS42Mjg1LDMuMTQ1OCwwbDMwLjA0NDEsMTcuMzAyNGM4LjY1MjMsNS4wMzQxLDE0LjQ3MDgsMTUuNzI5NiwxNC40NzA4LDI2LjExMDcsMCwxMS45NTM5LTcuMDc2OSwyMi45NjUtMTguMjQ2MSwyNy41Mjd2LjAwMjFaTTUxLjU5Myw4My45OTY0bC0xMi44OTgyLTcuNTQ5N2MtMS4xMDA3LS42Mjg1LTEuNTcyOC0xLjU3MjgtMS41NzI4LTIuODMxNHYtMzQuNjA0OGMwLTE2LjgzMDMsMTIuODk4Mi0yOS41NzIyLDMwLjM1ODUtMjkuNTcyMiw2LjYwNywwLDEyLjc0MDMsMi4yMDI5LDE3LjkzMjQsNi4xMzQ5bC0zMC45ODcsMTcuOTMyNGMtMS44ODcxLDEuMTAwNy0yLjgzMTQsMi42NzM1LTIuODMxNCw0Ljg3NjR2NDUuNjE1OWwtLjAwMTQtLjAwMTVaTTc5LjM1NjIsMTAwLjA0MDNsLTE4LjQ4MjktMTAuMzgxMXYtMjIuMDIwOWwxOC40ODI5LTEwLjM4MTEsMTguNDgxMiwxMC4zODExdjIyLjAyMDlsLTE4LjQ4MTIsMTAuMzgxMVpNOTEuMjMxOSwxNDcuODU5MWMtNi42MDcsMC0xMi43NDAzLTIuMjAzMS0xNy45MzI0LTYuMTM0NGwzMC45ODY2LTE3LjkzMzNjMS44ODcyLTEuMTAwNSwyLjgzMTgtMi42NzI4LDIuODMxOC00Ljg3NTl2LTQ1LjYxNmwxMy4wNTY0LDcuNTQ5OGMxLjEwMDUuNjI4NSwxLjU3MjMsMS41NzI4LDEuNTcyMywyLjgzMTR2MzQuNjA1MWMwLDE2LjgyOTctMTMuMDU2NCwyOS41NzIzLTMwLjUxNDcsMjkuNTcyM3YuMDAxWk01My45NTIyLDExMi43ODIybC0zMC4wNDQzLTE3LjMwMjRjLTguNjUyLTUuMDM0My0xNC40NzEtMTUuNzI5Ni0xNC40NzEtMjYuMTEwNywwLTEyLjExMTksNy4yMzU2LTIyLjk2NTIsMTguNDAzLTI3LjUyNzJ2MzUuODYzNGMwLDIuMjAyOC45NDQzLDMuNzc1NiwyLjgzMTQsNC44NzYzbDM5LjMyNDgsMjIuODA2OC0xMi44OTgyLDcuMzkzOGMtMS4xMDA3LjYyODctMi4wNDUuNjI4Ny0zLjE0NTYsMFpNNTIuMjIyOSwxMzguNTc5MWMtMTcuNzc0NSwwLTMwLjgzMDYtMTMuMzcxMy0zMC44MzA2LTI5Ljg4NzEsMC0xLjI1ODUuMTU3OC0yLjUxNjkuMzE0My0zLjc3NTRsMzAuOTg3LDE3LjkzMjNjMS44ODcxLDEuMTAwNSwzLjc3NTcsMS4xMDA1LDUuNjYyOCwwbDM5LjQ4MTEtMjIuODA3djE0Ljk0MzVjMCwxLjI1ODUtLjQ3MjEsMi4yMDIxLTEuNTcyOCwyLjgzMDhsLTMwLjA0NDMsMTcuMzAyNWMtNC4wODk4LDIuMzU5LTguOTY2MiwzLjQ2MDUtMTMuOTk4OSwzLjQ2MDVoLjAwMTRaTTkxLjIzMTksMTU3LjI5NmMxOS4wMzI3LDAsMzQuOTE4OC0xMy41MjcyLDM4LjUzODMtMzEuNDU5NCwxNy42MTY0LTQuNTYyLDI4Ljk0MjUtMjEuMDc3OSwyOC45NDI1LTM3LjkwOCwwLTExLjAxMTItNC43MTktMjEuNzA2Ni0xMy4yMTMzLTI5LjQxNDMuNzg2Ny0zLjMwMzUsMS4yNTk1LTYuNjA3LDEuMjU5NS05LjkwOSwwLTIyLjQ5MjktMTguMjQ3MS0zOS4zMjQ3LTM5LjMyNTEtMzkuMzI0Ny00LjI0NjEsMC04LjMzNjMuNjI4NS0xMi40MjYyLDIuMDQ1LTcuMDc5Mi02LjkyMTMtMTYuODMxOC0xMS4zMjU0LTI3LjUyNzEtMTEuMzI1NC0xOS4wMzMxLDAtMzQuOTE5MSwxMy41MjY4LTM4LjUzODQsMzEuNDU5MUMxMS4zMjU1LDM2LjAyMTIsMCw1Mi41MzczLDAsNjkuMzY3NWMwLDExLjAxMTIsNC43MTg0LDIxLjcwNjUsMTMuMjEyNSwyOS40MTQyLS43ODY1LDMuMzAzNS0xLjI1ODYsNi42MDY3LTEuMjU4Niw5LjkwOTIsMCwyMi40OTIzLDE4LjI0NjYsMzkuMzI0MSwzOS4zMjQ4LDM5LjMyNDEsNC4yNDYyLDAsOC4zMzYyLS42Mjc3LDEyLjQyNi0yLjA0NDEsNy4wNzc2LDYuOTIxLDE2LjgzMDIsMTEuMzI1MSwyNy41MjcxLDExLjMyNTFaIi8+Cjwvc3ZnPg==", "claude": "data:image/svg+xml;base64,PHN2ZyBmaWxsLXJ1bGU9ImV2ZW5vZGQiIGhlaWdodD0iMWVtIiBzdHlsZT0iZmxleDpub25lO2xpbmUtaGVpZ2h0OjEiIHZpZXdCb3g9IjAgMCAyNCAyNCIgd2lkdGg9IjFlbSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cGF0aCBkPSJtNC43MDkgMTUuOTU1IDQuNzItMi42NDcuMDgtLjIzLS4wOC0uMTI4SDkuMmwtLjc5LS4wNDgtMi42OTgtLjA3My0yLjMzOS0uMDk3LTIuMjY2LS4xMjItLjU3MS0uMTIxTDAgMTEuNzg0bC4wNTUtLjM1Mi40OC0uMzIxLjY4Ni4wNiAxLjUyLjEwMyAyLjI3OC4xNTggMS42NTIuMDk3IDIuNDQ5LjI1NWguMzg5bC4wNTUtLjE1Ny0uMTM0LS4wOTgtLjEwMy0uMDk3LTIuMzU4LTEuNTk2LTIuNTUyLTEuNjg4LTEuMzM2LS45NzItLjcyNC0uNDkxLS4zNjQtLjQ2Mi0uMTU4LTEuMDA4LjY1Ni0uNzIyLjg4MS4wNi4yMjUuMDYxLjg5My42ODYgMS45MDggMS40NzYgMi40OTEgMS44MzMuMzY1LjMwNC4xNDUtLjEwMy4wMTktLjA3My0uMTY0LS4yNzQtMS4zNTUtMi40NDYtMS40NDYtMi40OS0uNjQ0LTEuMDMyLS4xNy0uNjE5YTIuOTcgMi45NyAwIDAgMS0uMTA0LS43MjlMNi4yODMuMTM0IDYuNjk2IDBsLjk5Ni4xMzQuNDIuMzY0LjYyIDEuNDE0IDEuMDAyIDIuMjI5IDEuNTU1IDMuMDMuNDU2Ljg5OC4yNDMuODMyLjA5MS4yNTVoLjE1OFY5LjAxbC4xMjgtMS43MDYuMjM3LTIuMDk1LjIzLTIuNjk1LjA4LS43Ni4zNzYtLjkxLjc0Ny0uNDkyLjU4NC4yOC40OC42ODUtLjA2Ny40NDQtLjI4NiAxLjg1MS0uNTU5IDIuOTAzLS4zNjQgMS45NDJoLjIxMmwuMjQzLS4yNDIuOTg1LTEuMzA2IDEuNjUyLTIuMDY0LjczLS44Mi44NS0uOTA0LjU0Ny0uNDMxaDEuMDMzbC43NiAxLjEyOS0uMzQgMS4xNjYtMS4wNjQgMS4zNDctLjg4MSAxLjE0Mi0xLjI2NCAxLjctLjc5IDEuMzYuMDczLjExLjE4OC0uMDIgMi44NTYtLjYwNiAxLjU0My0uMjggMS44NDEtLjMxNS44MzMuMzg4LjA5MS4zOTUtLjMyOC44MDctMS45NjkuNDg2LTIuMzA5LjQ2Mi0zLjQzOS44MTMtLjA0Mi4wMy4wNDkuMDYxIDEuNTQ5LjE0Ni42NjIuMDM2aDEuNjIybDMuMDIuMjI1Ljc5LjUyMi40NzQuNjM4LS4wNzkuNDg1LTEuMjE1LjYyLTEuNjQtLjM4OS0zLjgyOS0uOTEtMS4zMTItLjMyOWgtLjE4MnYuMTFsMS4wOTMgMS4wNjggMi4wMDYgMS44MSAyLjUwOSAyLjMzLjEyNy41NzgtLjMyMi40NTUtLjM0LS4wNDktMi4yMDUtMS42NTctLjg1MS0uNzQ3LTEuOTI2LTEuNjJoLS4xMjh2LjE3bC40NDQuNjQ5IDIuMzQ1IDMuNTIxLjEyMiAxLjA4LS4xNy4zNTMtLjYwOC4yMTMtLjY2OC0uMTIyLTEuMzc0LTEuOTI1LTEuNDE1LTIuMTY3LTEuMTQzLTEuOTQzLS4xNC4wOC0uNjc0IDcuMjU0LS4zMTYuMzctLjcyOS4yOC0uNjA3LS40NjEtLjMyMi0uNzQ3LjMyMi0xLjQ3Ni4zODktMS45MjQuMzE1LTEuNTMuMjg2LTEuOS4xNy0uNjMyLS4wMTItLjA0Mi0uMTQuMDE4LTEuNDM0IDEuOTY3LTIuMTggMi45NDUtMS43MjYgMS44NDUtLjQxNC4xNjQtLjcxNy0uMzcuMDY3LS42NjIuNDAxLS41ODkgMi4zODgtMy4wMzYgMS40NC0xLjg4Mi45My0xLjA4Ni0uMDA2LS4xNThoLS4wNTVMNC4xMzIgMTguNTZsLTEuMTMuMTQ2LS40ODctLjQ1Ni4wNjEtLjc0Ni4yMzEtLjI0MyAxLjkwOC0xLjMxMi0uMDA2LjAwNnoiLz48L3N2Zz4=", "cursor": "data:image/svg+xml;base64,PHN2ZyBoZWlnaHQ9IjFlbSIgc3R5bGU9ImZsZXg6bm9uZTtsaW5lLWhlaWdodDoxIiB2aWV3Qm94PSIwIDAgMjQgMjQiIHdpZHRoPSIxZW0iIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PHRpdGxlPkN1cnNvcjwvdGl0bGU+PHBhdGggZD0iTTExLjkyNSAyNGwxMC40MjUtNi0xMC40MjUtNkwxLjUgMThsMTAuNDI1IDZ6IiBmaWxsPSJ1cmwoI2xvYmUtaWNvbnMtY3Vyc29ydW5kZWZpbmVkLWZpbGwtMCkiPjwvcGF0aD48cGF0aCBkPSJNMjIuMzUgMThWNkwxMS45MjUgMHYxMmwxMC40MjUgNnoiIGZpbGw9InVybCgjbG9iZS1pY29ucy1jdXJzb3J1bmRlZmluZWQtZmlsbC0xKSI+PC9wYXRoPjxwYXRoIGQ9Ik0xMS45MjUgMEwxLjUgNnYxMmwxMC40MjUtNlYweiIgZmlsbD0idXJsKCNsb2JlLWljb25zLWN1cnNvcnVuZGVmaW5lZC1maWxsLTIpIj48L3BhdGg+PHBhdGggZD0iTTIyLjM1IDZMMTEuOTI1IDI0VjEyTDIyLjM1IDZ6IiBmaWxsPSIjZDlkOWQ5Ij48L3BhdGg+PHBhdGggZD0iTTIyLjM1IDZsLTEwLjQyNSA2TDEuNSA2aDIwLjg1eiIgZmlsbD0iI2ZmZiI+PC9wYXRoPjxkZWZzPjxsaW5lYXJHcmFkaWVudCBncmFkaWVudFVuaXRzPSJ1c2VyU3BhY2VPblVzZSIgaWQ9ImxvYmUtaWNvbnMtY3Vyc29ydW5kZWZpbmVkLWZpbGwtMCIgeDE9IjExLjkyNSIgeDI9IjExLjkyNSIgeTE9IjEyIiB5Mj0iMjQiPjxzdG9wIG9mZnNldD0iLjE2IiBzdG9wLWNvbG9yPSIjMDAwIiBzdG9wLW9wYWNpdHk9Ii4zOSI+PC9zdG9wPjxzdG9wIG9mZnNldD0iLjY1OCIgc3RvcC1jb2xvcj0iIzAwMCIgc3RvcC1vcGFjaXR5PSIuOCI+PC9zdG9wPjwvbGluZWFyR3JhZGllbnQ+PGxpbmVhckdyYWRpZW50IGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIiBpZD0ibG9iZS1pY29ucy1jdXJzb3J1bmRlZmluZWQtZmlsbC0xIiB4MT0iMjIuMzUiIHgyPSIxMS45MjUiIHkxPSI2LjAzNyIgeTI9IjEyLjE1Ij48c3RvcCBvZmZzZXQ9Ii4xODIiIHN0b3AtY29sb3I9IiMwMDAiIHN0b3Atb3BhY2l0eT0iLjk0Ij48L3N0b3A+PHN0b3Agb2Zmc2V0PSIuNzE1IiBzdG9wLWNvbG9yPSIjMDAwIiBzdG9wLW9wYWNpdHk9Ii43MiI+PC9zdG9wPjwvbGluZWFyR3JhZGllbnQ+PGxpbmVhckdyYWRpZW50IGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIiBpZD0ibG9iZS1pY29ucy1jdXJzb3J1bmRlZmluZWQtZmlsbC0yIiB4MT0iMTEuOTI1IiB4Mj0iMS41IiB5MT0iMCIgeTI9IjE4Ij48c3RvcCBzdG9wLWNvbG9yPSIjMDAwIiBzdG9wLW9wYWNpdHk9Ii4xMiI+PC9zdG9wPjxzdG9wIG9mZnNldD0iLjY2NyIgc3RvcC1jb2xvcj0iIzAwMCIgc3RvcC1vcGFjaXR5PSIuNjUiPjwvc3RvcD48L2xpbmVhckdyYWRpZW50PjwvZGVmcz48L3N2Zz4=", "grok": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PGRlZnM+PHJhZGlhbEdyYWRpZW50IGlkPSJib2R5IiBjeD0iNzAlIiBjeT0iMjUlIiByPSI4MCUiPjxzdG9wIHN0b3AtY29sb3I9IiNmZmYiLz48c3RvcCBvZmZzZXQ9Ii40OCIgc3RvcC1jb2xvcj0iI2Y1ZjVmMyIvPjxzdG9wIG9mZnNldD0iLjc3IiBzdG9wLWNvbG9yPSIjY2NjIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjODQ4NDg0Ii8+PC9yYWRpYWxHcmFkaWVudD48cmFkaWFsR3JhZGllbnQgaWQ9InNoaW5lIiBjeD0iNjAlIiBjeT0iMjAlIiByPSI3NSUiPjxzdG9wIHN0b3AtY29sb3I9IiNmZmYiIHN0b3Atb3BhY2l0eT0iLjgiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiNmZmYiIHN0b3Atb3BhY2l0eT0iMCIvPjwvcmFkaWFsR3JhZGllbnQ+PC9kZWZzPjxlbGxpcHNlIGN4PSIzMSIgY3k9IjU3IiByeD0iMjAiIHJ5PSIzIiBmaWxsPSIjMDAwIiBvcGFjaXR5PSIuMDciLz48cGF0aCBkPSJNMzEgM0MxMyAzIDMgMTUgMyAzM2MwIDE5IDEyIDI4IDMwIDI4IDE3IDAgMjgtOSAyOC0yOEM2MSAxNCA1MSAzIDMxIDNaIiBmaWxsPSJ1cmwoI2JvZHkpIiBzdHJva2U9IiNjMmMzYzQiIHN0cm9rZS13aWR0aD0iLjgiLz48ZWxsaXBzZSBjeD0iMzQiIGN5PSIyMiIgcng9IjIxIiByeT0iMTgiIGZpbGw9InVybCgjc2hpbmUpIi8+PGcgZmlsbD0iIzExMSIgdHJhbnNmb3JtPSJyb3RhdGUoLTI0IDM0IDMwKSI+PHJlY3QgeD0iMjMiIHk9IjIxIiB3aWR0aD0iOCIgaGVpZ2h0PSIyMCIgcng9IjQiLz48cmVjdCB4PSI0MyIgeT0iMjAiIHdpZHRoPSI3IiBoZWlnaHQ9IjE3IiByeD0iMy41Ii8+PC9nPjwvc3ZnPgo="},$=id=>document.getElementById(id);let key='',sound=false,audio=null,seen=null,hold=false,offset=0;try{const u=new URL(location.href),q=u.searchParams.get('key');if(q){key=q;localStorage.setItem('amkey',q);u.searchParams.delete('key');history.replaceState(null,'',u.pathname+u.search+u.hash)}else key=localStorage.getItem('amkey')||''}catch(_){}
@@ -576,8 +616,84 @@ function connectionRows(d,permission,soundOn){
 // Claude states its reset as a clock time, so show the same: 24h, in this device's time zone.
 function claudeReset(resetsAt,now,stale){const at=new Date(resetsAt*1000),time=at.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}),clock=at.toDateString()===new Date(now).toDateString()?time:at.toLocaleDateString('en-GB',{weekday:'short'})+' '+time;return resetsAt*1000<=now?'Reset '+clock+(stale?'':' · updating'):'Resets '+clock+' · '+until(resetsAt)}
 // Show each reported limit on its own row.
+function monthlyPrice(cents,currency){
+ return new Intl.NumberFormat('en-US',{style:'currency',currency,minimumFractionDigits:cents%100?2:0}).format(cents/100)+'/mo';
+}
+function monthlyTotal(billing){
+ const totals=new Map();
+ for(const {currency,cents} of Object.values(billing))totals.set(currency,(totals.get(currency)||0)+cents);
+ return [...totals].map(([currency,cents])=>monthlyPrice(cents,currency)).join(' + ');
+}
+function showSubscription(lab,sub,now){
+ const line=el('div','cost-info');
+ line.append(el('strong',null,sub.plan+' · '+monthlyPrice(sub.cents,sub.currency)));
+ if(sub.renewal){
+  const date=new Date(sub.renewal+'T00:00:00');
+  const day=date.toLocaleDateString('en-US',{month:'short',day:'numeric',...(date.getFullYear()!==new Date(now).getFullYear()?{year:'numeric'}:{})});
+  const next=sub.next;
+  if(next)line.append(el('div',null,day+' → '+next.plan+' '+monthlyPrice(next.cents,sub.currency)));
+  else line.append(' · Renewal '+day);
+ }
+ lab.append(line);
+}
+function toCents(text){
+ const [units,decimal='']=text.split(/[.,]/);
+ return Number(units)*100+Number(decimal.padEnd(2,'0'));
+}
+function setupBilling(){
+ const dialog=$('cost-dialog'),form=$('cost-form'),f=form.elements,remove=$('cost-remove'),error=$('cost-error');
+ const fields=form.querySelector('fieldset');
+ function toggleChange(){
+  fields.hidden=fields.disabled=!f.change.checked;
+  f.renewal.required=f.change.checked;
+ }
+ function fill(){
+  const sub=latest?.billing?.[f.provider.value];
+  f.plan.value=sub?.plan||'';
+  f.price.value=sub?String(sub.cents/100):'';
+  f.currency.value=sub?.currency||'USD';
+  f.renewal.value=sub?.renewal||'';
+  f.change.checked=!!sub?.next;
+  f.nextPlan.value=sub?.next?.plan||'';
+  f.nextPrice.value=sub?.next?String(sub.next.cents/100):'';
+  remove.hidden=!sub;
+  remove.textContent='Remove';
+  error.textContent='';
+  toggleChange();
+ }
+ async function save(subscription){
+  const provider=f.provider.value;
+  const buttons=[...form.querySelectorAll('button'),f.provider];
+  buttons.forEach(b=>b.disabled=true);
+  try{
+   const response=await api('/billing',{provider,subscription},AbortSignal.timeout(8000));
+   if(!response.ok)throw Error();
+   latest.billing=(await response.json()).billing;
+   renderUsage(latest);
+   dialog.close();
+   poll(true);
+  }catch{error.textContent='Could not save. Check the amount and date, then try again.'}
+  finally{buttons.forEach(b=>b.disabled=false)}
+ }
+ $('edit-cost').onclick=()=>{fill();dialog.showModal()};
+ $('cost-close').onclick=()=>dialog.close();
+ f.provider.onchange=fill;
+ f.change.onchange=toggleChange;
+ remove.onclick=()=>{
+  if(remove.textContent==='Remove'){remove.textContent='Confirm removal';return}
+  save(null);
+ };
+ form.onsubmit=e=>{
+  e.preventDefault();
+  const sub={plan:f.plan.value.trim(),cents:toCents(f.price.value),currency:f.currency.value};
+  if(f.renewal.value)sub.renewal=f.renewal.value;
+  if(f.change.checked)sub.next={plan:f.nextPlan.value.trim(),cents:toCents(f.nextPrice.value)};
+  save(sub);
+ };
+}
 function usageHeading(lab,d,rec,src,name){
  lab.append(mark(src,true),el('span','usage-name',name));
+ if(d.billing?.[src])return showSubscription(lab,d.billing[src],d.now);
  if(usageFreshness(d,src,rec)!=='fresh')return;
  const grok=d.usage?.grok;
  const plan=src==='cursor'&&usageFreshness(d,'grok',grok)==='fresh'?grok.cursorPlan:rec.plan;
@@ -611,7 +727,19 @@ function multiUsage(d,rec,src,name){
  if(stale)list.append(el('span','window-status',stale));
  item.append(lab,list);return item;
 }
-function renderUsage(d){const box=$('usage');box.replaceChildren();[['codex','Codex'],['claude','Claude'],['cursor','Cursor'],['grok','Grok Bot']].forEach(([src,name])=>{const rec=(d.usage||{})[src];if((src==='claude'&&rec?.windows?.length)||(src==='cursor'&&rec?.windows?.length>1)){box.appendChild(multiUsage(d,rec,src,name));return}const item=el('div','usage-item'),selection=rec?.windows?.length?usageSelection(src,rec.windows):null,lab=el('div','usage-label');usageHeading(lab,d,rec,src,name);if(selection)lab.append(el('span','usage-window',selection.label));item.appendChild(lab);if(selection?.window){const p=selection.window,pct=Math.round(p.usedPercent),main=el('div','usage-main');main.append(el('strong',null,pct+'% used'));const bar=el('div','bar'),fill=el('i');fill.style.width=Math.min(100,Math.max(0,pct))+'%';bar.classList.toggle('warn',pct>=80&&pct<95);bar.classList.toggle('high',pct>=95);bar.setAttribute('role','progressbar');bar.setAttribute('aria-label',name+' '+selection.label+' usage');bar.setAttribute('aria-valuemin','0');bar.setAttribute('aria-valuemax','100');bar.setAttribute('aria-valuenow',String(pct));bar.appendChild(fill);const cached=usageFreshness(d,src,rec)==='cached';item.classList.toggle('cached',cached);const pool=src==='cursor'&&/other/i.test(p.label)?'Other models · ':'';const problem=usageProblem(d,src),resetText=p.resetsAt?'Resets in '+until(p.resetsAt):'';const foot=problem?(resetText?problem+' · '+resetText:problem):(cached?'Cached · '+ago(d.now-rec.updatedAt):pool+(resetText||'Updated '+ago(d.now-rec.updatedAt)));item.title=cached?'Last known usage. This source has not refreshed recently.':pool+'Updated '+ago(d.now-rec.updatedAt);const footEl=el('div','usage-foot'),split=String(foot).match(/^(.*?\s)(\d+[dhm](?: \d+[dhm])*)$/);if(split)footEl.append(split[1],el('span','nw',split[2]));else footEl.textContent=foot;item.append(main,bar,footEl)}else{item.classList.add('unavailable');const main=el('div','usage-main');main.append(el('strong',null,'—'));const bar=el('div','bar');bar.setAttribute('aria-hidden','true');item.append(main,bar,el('div','usage-foot',usageProblem(d,src)||'Usage unavailable'))}box.appendChild(item)})}
+function renderUsage(d){
+ const edit=$('edit-cost');
+ if(edit){
+  edit.disabled=false;
+  const total=monthlyTotal(d.billing||{});
+  edit.textContent=total?total+' · Edit':'Set monthly costs';
+  edit.setAttribute('aria-label',total?'Edit monthly costs, total '+total:edit.textContent);
+ }
+ const box=$('usage'),top=box.scrollTop;
+ box.replaceChildren();
+ [['codex','Codex'],['claude','Claude'],['cursor','Cursor'],['grok','Grok Bot']].forEach(([src,name])=>{const rec=(d.usage||{})[src];if((src==='claude'&&rec?.windows?.length)||(src==='cursor'&&rec?.windows?.length>1)){box.appendChild(multiUsage(d,rec,src,name));return}const item=el('div','usage-item'),selection=rec?.windows?.length?usageSelection(src,rec.windows):null,lab=el('div','usage-label');usageHeading(lab,d,rec,src,name);if(selection)lab.append(el('span','usage-window',selection.label));item.appendChild(lab);if(selection?.window){const p=selection.window,pct=Math.round(p.usedPercent),main=el('div','usage-main');main.append(el('strong',null,pct+'% used'));const bar=el('div','bar'),fill=el('i');fill.style.width=Math.min(100,Math.max(0,pct))+'%';bar.classList.toggle('warn',pct>=80&&pct<95);bar.classList.toggle('high',pct>=95);bar.setAttribute('role','progressbar');bar.setAttribute('aria-label',name+' '+selection.label+' usage');bar.setAttribute('aria-valuemin','0');bar.setAttribute('aria-valuemax','100');bar.setAttribute('aria-valuenow',String(pct));bar.appendChild(fill);const cached=usageFreshness(d,src,rec)==='cached';item.classList.toggle('cached',cached);const pool=src==='cursor'&&/other/i.test(p.label)?'Other models · ':'';const problem=usageProblem(d,src),resetText=p.resetsAt?'Resets in '+until(p.resetsAt):'';const foot=problem?(resetText?problem+' · '+resetText:problem):(cached?'Cached · '+ago(d.now-rec.updatedAt):pool+(resetText||'Updated '+ago(d.now-rec.updatedAt)));item.title=cached?'Last known usage. This source has not refreshed recently.':pool+'Updated '+ago(d.now-rec.updatedAt);const footEl=el('div','usage-foot'),split=String(foot).match(/^(.*?\s)(\d+[dhm](?: \d+[dhm])*)$/);if(split)footEl.append(split[1],el('span','nw',split[2]));else footEl.textContent=foot;item.append(main,bar,footEl)}else{item.classList.add('unavailable');const main=el('div','usage-main');main.append(el('strong',null,'—'));const bar=el('div','bar');bar.setAttribute('aria-hidden','true');item.append(main,bar,el('div','usage-foot',usageProblem(d,src)||'Usage unavailable'))}box.appendChild(item)})
+ if(top)box.scrollTop=top;
+}
 let latest=null,pendingReadySource=null,lastSyncAt=0,offlineReason='',userPickedTab=false;
 const pageIndex={need:0,ready:0},panelCache={};
 const compactView=()=>matchMedia('(max-width:1023px)').matches;
@@ -694,6 +822,7 @@ function renderHealthStrip(){
 function render(d){if(latest?.reviewWindow?.start!==d.reviewWindow?.start)pageIndex.ready=0;latest=d;syncDeviceButton(d);offset=d.now-Date.now();const all=trackedSessions(d),sort=(a,b)=>b.updatedAt-a.updatedAt,need=all.filter(x=>x.status==='needs_action').sort(sort),run=all.filter(x=>x.status==='running').sort(sort),unobserved=all.filter(x=>x.status==='unobserved').sort(sort),ready=reviewSessions(d,all).sort(sort),live=new Set(run.map(x=>x.source)).size,keys=new Set(need.map(x=>x.approval?.aid||x.id)),fresh=need.filter(x=>!/^Dashboard (approval ended|restarted)/.test(x.message||'')&&!seen?.has(x.approval?.aid||x.id));if(fresh.length){chime();if(seen)notice(fresh.length===1?'A task needs your attention.':'New tasks need your attention.');if(compactView()){document.querySelector('.shell').dataset.panel='need';document.querySelectorAll('[role=tab]').forEach(b=>b.setAttribute('aria-selected',String(b.id==='tab-need')));pageIndex.need=0;}if(sound&&typeof Notification!=='undefined'&&Notification.permission==='granted'){try{const n=new Notification('Agent Monitor · Action needed',{body:fresh.length+' request'+(fresh.length===1?'':'s')+' waiting in your Dashboard.',tag:'agent-monitor-approval'});n.onclick=()=>{window.focus();$('tab-need').click();n.close()}}catch(_){}}}else if(!userPickedTab&&compactView()&&!need.length&&(run.length+unobserved.length)>0){document.querySelector('.shell').dataset.panel='run';document.querySelectorAll('[role=tab]').forEach(b=>b.setAttribute('aria-selected',String(b.id==='tab-run')))}seen=keys;document.title=need.length?'('+need.length+') Action needed · Agent Monitor':'Agent Monitor';if(hold)return;$('need-count').textContent=need.length;$('ready-count').textContent=ready.length;[['need',need.length],['ready',ready.length],['run',run.length]].forEach(([k,n])=>$("tab-"+k).lastChild.textContent=n);$('tab-need').classList.toggle('has-need',need.length>0);d.needAll=need;d.readyAll=ready;syncApprovalDialog(need);batchMode=batchSending||batchApprovals(need).length>=2;renderUsage(d);renderBatch(need);renderNeed(need);renderReady(ready);renderRun([...run,...unobserved],d.now);const quietCount=run.filter(x=>Number.isFinite(x.updatedAt)&&d.now-x.updatedAt>600000).length;$('running-pill').textContent=quietCount?(run.length-quietCount)+' active · '+quietCount+' quiet'+(unobserved.length?' · '+unobserved.length+' unknown':''):unobserved.length?run.length+' running · '+unobserved.length+' unknown':$('running-pill').textContent;$('tab-run').lastChild.textContent=run.length+unobserved.length;renderChatHealth(d.chatTracking);renderHealthStrip()}
 function syncApprovalDialog(need){const d=document.querySelector('.approval-dialog[open]');if(!d||!d.dataset.aid||approvalsInFlight.has(d.dataset.aid)||need.some(s=>s.approval?.aid===d.dataset.aid))return;d.querySelectorAll('[data-decision]').forEach(b=>b.disabled=true);const f=d.querySelector('.approval-result');if(f){f.textContent='This request is no longer waiting. It was answered in the agent app or expired.';f.style.color='var(--need)'}}
 function renderChatHealth(){const button=$('chat-status');button.dataset.state='untracked';button.title=button.ariaLabel='Connections · Claude Chat and Cowork are untracked'}
+setupBilling();
 $('chat-status').onclick=()=>{const health=latest?.chatTracking,status=health?.status||'unavailable';document.querySelector('.chat-settings')?.remove();const d=el('dialog','task-dialog chat-settings'),head=el('header',null,'Connections'),close=el('button','minor');close.innerHTML='<i class="ri-close-line"></i>';close.ariaLabel='Close connections';close.onclick=()=>d.close();head.append(close);d.append(head,el('h2',null,'Activity sources'),el('p',null,'Configured means the hook is present in the app config. A report time is the only evidence that events actually arrive. Claude Code reports through hooks. Claude Chat and Cowork are untracked: no data does not mean no tasks. A notification is an estimate, not a confirmed task state; viewing a conversation may suppress notifications.'));const table=el('table','connection-table');table.setAttribute('aria-label','Connection status');for(const [name,value] of connectionRows(latest||{},typeof Notification==='undefined'?'unsupported':Notification.permission,sound)){const row=el('tr');row.append(el('th',null,name),el('td',null,value));table.append(row)}d.append(table,el('p',null,'Dashboard approval is available for Codex and Claude Code hook requests. Ordinary chat permissions must be handled in the original app.'));const usageHelp=el('p',null,'Claude usage refreshes every 5 minutes using the Claude Code login on this Mac. To connect, run claude auth login --claudeai in Terminal and sign in to the same Claude account. Accessibility is not needed for usage.');d.append(usageHelp);const refresh=el('button','action','Refresh Claude usage');refresh.onclick=async()=>{refresh.disabled=true;refresh.textContent='Refreshing…';try{const response=await api('/usage/claude/refresh',{});const result=await response.json();await poll(true);const message=result.ok?'Claude usage updated.':result.status==='too_soon'?'Claude usage was checked recently. Try again in '+result.retryAfterSec+'s.':result.status==='disabled'?'Claude usage is turned off on this Mac.':usageProblem({usageStatus:{claude:result.status}},'claude')||'Could not refresh Claude usage.';usageHelp.textContent=message;notice(message,!result.ok)}catch{usageHelp.textContent='Could not reach the monitor.'}finally{refresh.disabled=false;refresh.textContent='Refresh Claude usage'}};d.append(refresh);document.body.append(d);d.addEventListener('close',()=>d.remove());d.showModal()};
 // "Open on iPad or phone": only on this Mac's own dashboard. The QR code carries the key, so
 // it is built here from the key this page already has; the server only lists LAN addresses.

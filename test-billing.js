@@ -1,0 +1,26 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const {JSDOM}=require('jsdom');
+const html=fs.readFileSync(__dirname+'/index.html','utf8');
+const doc=new JSDOM(html).window.document;
+const ctx=vm.createContext({
+ $:id=>doc.getElementById(id),mark:()=>doc.createElement('i'),
+ el:(tag,cls,text)=>Object.assign(doc.createElement(tag),{className:cls||'',textContent:text??''}),
+ ago:()=>'',until:()=>''
+});
+vm.runInContext(html.slice(html.indexOf('function windowLabel('),html.indexOf('\nlet latest')),ctx);
+const a={plan:'<b>Fixture</b>',currency:'USD',cents:101,renewal:'2028-01-10',next:{plan:'Future',cents:200}};
+const billing={codex:a,claude:{...a,cents:20},cursor:{currency:'EUR',plan:'Second',cents:500}};
+assert.equal(ctx.toCents('1,01'),101);
+assert.equal(ctx.toCents('0.2'),20);
+assert.equal(ctx.monthlyTotal(billing),'$1.21/mo + €5/mo');
+const render=billing=>ctx.renderUsage({billing,usage:{},usageStatus:{},now:Date.UTC(2028,0,1)});
+render({});
+assert.equal(ctx.$('edit-cost').textContent,'Set monthly costs');
+render(billing);
+assert.equal(ctx.$('edit-cost').textContent,'$1.21/mo + €5/mo · Edit');
+assert.equal(doc.querySelectorAll('.cost-info').length,3);
+assert.equal(doc.querySelector('.cost-info b'),null);
+assert.match(doc.querySelector('.cost-info').textContent,/Jan 10 → Future \$2\/mo/);
+render({});
+assert.equal(doc.querySelectorAll('.cost-info').length,0);
+console.log('Billing UI: empty state, safe text, mixed currencies, cents and scheduled changes passed.');

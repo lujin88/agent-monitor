@@ -66,7 +66,7 @@ function cleanTempFiles(dir) {
   let names;
   try { names = fs.readdirSync(dir); } catch (_) { return; }
   for (const name of names) {
-    if (!/^(state|usage|reports)\.json\.\d+\.tmp$/.test(name)) continue;
+    if (!/^(state|usage|reports|billing)\.json\.\d+\.tmp$/.test(name)) continue;
     try { fs.unlinkSync(path.join(dir, name)); } catch (_) {}
   }
 }
@@ -128,6 +128,27 @@ const pending = Object.create(null); // approval id -> { res, id, timer, secret 
 const receipts = Object.create(null); // approval id -> decision sent, awaiting the hook's receipt
 
 // Plan usage (percent of the 5-hour / weekly limits), per source.
+// Manual prices are independent of provider usage snapshots. Amounts are integer cents.
+const BILLING_FILE = path.join(__dirname, 'billing.json');
+const billingProviders = ['codex', 'claude', 'cursor', 'grok'];
+function validPrice(p) {
+  return isRecord(p) && typeof p.plan === 'string' && p.plan.trim().length > 0 && p.plan.length <= 48 &&
+    Number.isSafeInteger(p.cents) && p.cents >= 0 && p.cents <= 99999999;
+}
+function validSubscription(s) {
+  if (!validPrice(s) || !['USD','EUR','GBP','CAD','AUD','CHF','CNY'].includes(s.currency)) return false;
+  if (s.renewal !== undefined) {
+    if (typeof s.renewal !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(s.renewal)) return false;
+    const date = new Date(s.renewal);
+    if (!Number.isFinite(+date) || date.toISOString().slice(0,10) !== s.renewal) return false;
+  }
+  return (s.next === undefined || (s.renewal && validPrice(s.next) &&
+    Object.keys(s.next).every(k => ['plan','cents'].includes(k)))) &&
+    Object.keys(s).every(k => ['plan','cents','currency','renewal','next'].includes(k));
+}
+let billing = loadJson(BILLING_FILE, data => isRecord(data) && Object.entries(data).every(
+  ([provider, sub]) => billingProviders.includes(provider) && validSubscription(sub))) || {};
+
 const USAGE_FILE = path.join(__dirname, 'usage.json');
 const usage = recordMap(loadJson(USAGE_FILE));
 // The Accessibility window observer depends on chats being visible on screen, so it is
@@ -723,7 +744,7 @@ async function handleRequest(req, res) {
     if (!closing) prune();
     const now = Date.now();
     const window = reviewWindow(now);
-    return send(res, 200, { now, waitSec: WAIT_SEC, local: isLoopback(req), sessions: publicSessions(window), usage, usageStatus, chatTracking, notificationStatus,
+    return send(res, 200, { now, waitSec: WAIT_SEC, local: isLoopback(req), sessions: publicSessions(window), billing, usage, usageStatus, chatTracking, notificationStatus,
       reports, hookConfig, notificationReader: notificationReaderStatus(), grokActivity, reviewWindow: window, saveError: saveError() });
   }
 
@@ -839,6 +860,29 @@ async function handleRequest(req, res) {
     // Older open dashboards inspect only ok. Never let them claim an unconfirmed
     // decision succeeded; the new page uses delivery to show the terminal warning.
     return send(res, 200, { ok: outcome === 'confirmed' || outcome === 'released', delivery: outcome });
+  }
+
+  if (req.method === 'POST' && url === '/billing') {
+    const { body, error } = await readJson(req);
+    if (error) return sendBodyError(res, error);
+    if (closing) return send(res, 503, { ok: false });
+    const { provider, subscription } = body;
+    if (!billingProviders.includes(provider) || (subscription !== null && !validSubscription(subscription)))
+      return send(res, 400, { ok: false });
+    const updated = { ...billing };
+    if (subscription === null) delete updated[provider];
+    else updated[provider] = subscription;
+    // Small, infrequent manual edits. Acknowledge only after atomic replacement.
+    const tmp = BILLING_FILE + '.' + process.pid + '.tmp';
+    try {
+      fs.writeFileSync(tmp, JSON.stringify(updated), { mode: 0o600, flag: 'wx' });
+      fs.renameSync(tmp, BILLING_FILE);
+    } catch (_) {
+      try { fs.unlinkSync(tmp); } catch (_) {}
+      return send(res, 500, { ok: false });
+    }
+    billing = updated;
+    return send(res, 200, { ok: true, billing });
   }
 
   if (req.method === 'POST' && url === '/dismiss') {
