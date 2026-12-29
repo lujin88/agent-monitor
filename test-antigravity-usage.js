@@ -23,6 +23,14 @@ for(const [elapsed,count] of [[0,2],[62000,1],[901000,0]]){
  ctx.renderUsage({now:now+elapsed,usage:{antigravity:ctx.reading}});
  assert.equal(doc.querySelectorAll('.antigravity .usage-summary .bar').length,Math.min(1,count));
  assert.equal(doc.querySelectorAll('.antigravity .usage-details .bar').length,count>1?count:0);
- if(count===2)assert.equal(doc.querySelector('.antigravity .usage-pct').textContent,'75%');
+ if(count===2){
+  assert.equal(doc.querySelector('.antigravity .usage-pct').textContent,'100%');
+  assert.equal(doc.querySelector('.antigravity .usage-window').textContent,'Claude/GPT 5h');
+  doc.querySelector('.antigravity button').click();
+  ctx.renderUsage({now,usage:{}});
+  assert(!doc.querySelector('.antigravity .bar'));
+  ctx.renderUsage({now,usage:{antigravity:ctx.reading}});
+  assert.equal(doc.querySelector('.antigravity button').getAttribute('aria-expanded'),'true');
+ }
 }
 console.log('Antigravity CLI groups, remaining fractions, invalid readings, reset and freshness passed.');

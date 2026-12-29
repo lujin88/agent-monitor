@@ -227,6 +227,8 @@ button:disabled{opacity:.4;cursor:default}
 .usage-window,.window-reset,.window-status,.usage-foot,.cost-info{font-size:var(--fs-12);line-height:var(--lh-12);color:var(--muted);font-weight:400}
 .window-status,.cost-info,.usage-window{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .usage-window{grid-column:2;text-align:right}
+.usage-summary.critical :is(.usage-window,.usage-pct){color:var(--need-strong);font-weight:600}
+.usage-summary.critical .usage-window{max-width:none}
 .usage-foot,.cost-info{grid-column:1/-1;margin-left:36px}
 .usage-foot{overflow-wrap:anywhere}
 .cost-info strong{font-weight:500;color:var(--ink)}
@@ -620,10 +622,14 @@ function drawRun(grouped,now){
  if(pageTop>0)document.body.scrollTop=pageTop;
 }
 function windowLabel(s,secondary=false){if(s==='每周')return secondary?'Weekly':'Week';if(s==='每月')return secondary?'Monthly':'Month';const hours=String(s||'').match(/^(\d+)\s*小时$/);if(hours)return hours[1]+' hours';return english(s,'Limit')}
-function usageSelection(src,windows){if(src==='cursor')return{window:windows.find(w=>/^cursor models/i.test(w.label))||windows[0],label:'Monthly'};
- const preferred=windows.find(w=>src==='antigravity'?/^gemini.*weekly$/i.test(w.label):/^(weekly|每周)$/i.test(w.label));
- if(preferred)return{window:preferred,label:'Weekly'};
- const weekly=windows.find(x=>/week|每周/i.test(String(x?.label||'')));if(weekly)return{window:weekly,label:'Weekly'};const monthly=windows.find(x=>/month|每月/i.test(String(x?.label||'')));if(monthly)return{window:monthly,label:'Monthly'};const p=windows[0];return{window:p,label:windowLabel(p?.label,true)}}
+function usageSelection(src,windows){
+ const preferred=windows.find(w=>src==='cursor'?/^cursor models/i.test(w.label):
+  src==='antigravity'?/^gemini.*weekly$/i.test(w.label):/^(weekly|每周)$/i.test(w.label));
+ const primary=preferred||windows.find(w=>/week|每周/i.test(w.label))||windows.find(w=>/month|每月/i.test(w.label))||windows[0];
+ // Keep the usual window on ties. A more constrained pool takes precedence at 90%.
+ const headline=windows.reduce((best,w)=>w.usedPercent>=90&&w.usedPercent>best.usedPercent?w:best,primary);
+ return {window:headline,promoted:headline!==primary};
+}
 function usageProblem(d,source){if(source==='grok'){const status=d.usageStatus?.grok;if(status==='account_mismatch')return 'Accounts do not match';if(status==='missing')return 'Login unavailable';}return ({auth_required:'Sign in to Claude Code',token_expired:'Expired · open Claude Code to refresh',access_denied:'Account access denied',keychain:'Allow Keychain access for Cursor on this Mac',rate_limited:'Rate limited · retrying',timeout:'Refresh timed out',error:'Refresh failed',nodata:'Quota unavailable'})[d.usageStatus?.[source]]||''}
 function usageFreshness(d,source,rec){if(!rec?.windows?.length)return 'missing';const status=d.usageStatus?.[source];return !rec.updatedAt||d.now-rec.updatedAt>900000||(status&&status!=='ok')?'cached':'fresh'}
 function connectionRows(d,permission,soundOn){
@@ -735,12 +741,12 @@ function usageHeading(lab,d,rec,src,name){
  }
  if(details.length)lab.append(el('span','window-status',details.join(' · ')));
 }
-function usageBar(d,rec,w,src,name,stale){
+function usageBar(d,rec,w,src,name,stale,promoted=false){
  const label=windowLabel(w.label,true),pct=Math.round(w.usedPercent),bar=el('div','bar'),fill=el('i');
  fill.style.width=Math.min(100,Math.max(0,pct))+'%';
  bar.classList.toggle('old',!!stale||d.now-(w.updatedAt??rec.updatedAt)>900000||!!w.resetsAt&&w.resetsAt*1000<=d.now);
- bar.classList.toggle('warn',pct>=80&&pct<95);
- bar.classList.toggle('high',pct>=95);
+ bar.classList.toggle('warn',!promoted&&pct>=80&&pct<95);
+ bar.classList.toggle('high',promoted||pct>=95);
  for(const [k,v] of [['role','progressbar'],['aria-label',(src==='cursor'?'Cursor: '+label:name+' '+label)+' usage'],['aria-valuemin','0'],['aria-valuemax','100'],['aria-valuenow',String(pct)]])bar.setAttribute(k,v);
  bar.appendChild(fill);
  return bar;
@@ -775,23 +781,28 @@ function providerUsage(d,src,name,open){
  item.append(summary);
  const problem=usageProblem(d,src)||(fresh==='cached'?'Cached · '+ago(d.now-rec.updatedAt):'');
  if(windows.length){
-  const w=usageSelection(src,windows).window, pct=Math.round(w.usedPercent);
+  const {window:w,promoted}=usageSelection(src,windows),pct=Math.round(w.usedPercent);
   const label=windowLabel(w.label,true);
   const period=/week|每周/i.test(label)?'wk':/month|每月/i.test(label)?'mo':src==='cursor'?'':/5 hours|5h/i.test(label)?'5h':label;
   const countdown=w.resetsAt?(w.resetsAt*1000<=d.now?'Reset due':'Resets in '+until(w.resetsAt)):'';
   const hint=[countdown==='Reset due'?'Due':countdown.replace('Resets in ','').split(' ')[0],period].filter(Boolean).join(' · ');
-  const bar=usageBar(d,rec,w,src,name,problem);
+  const bar=usageBar(d,rec,w,src,name,problem,promoted);
   const windowHint=el('span','usage-window',hint);
-  if(src==='antigravity'&&label.includes(' · ')){
+  if(promoted){
+   windowHint.textContent=label.replace(/^weekly +/i,'').replace(/ models$/i,'').replace(' · ',' ').replace(/weekly$/i,'wk').replace(/5 hours/i,'5h');
+   summary.classList.add('critical');
+  }else if(src==='antigravity'&&label.includes(' · ')){
    const pool=el('span','usage-pool',label.split(' · ')[0]+' ');
    windowHint.prepend(pool);
   }
   windowHint.title=[label,countdown].filter(Boolean).join(' · ');
   summary.append(windowHint,bar,el('strong','usage-pct',pct+'%'));
   if(problem)summary.append(el('span','usage-foot',[problem,countdown].filter(Boolean).join(' · ')));
-  if(src==='cursor'&&/other/i.test(label))summary.append(el('span','usage-foot',label));
+  if(!promoted&&src==='cursor'&&/other/i.test(label))summary.append(el('span','usage-foot',label));
  }else summary.append(el('span','usage-foot',problem||'Usage unavailable'));
  if(d.billing?.[src])showSubscription(summary,d.billing[src],d.now);
+ // Preserve the user's disclosure choice even if a poll temporarily removes the button.
+ if(open)item.setAttribute('data-expanded','');
  if(more){
   const details=el('div','usage-details'),arrow=el('i','ri-arrow-right-s-line');
   details.id='limits-'+src;
@@ -801,6 +812,7 @@ function providerUsage(d,src,name,open){
   summary.append(arrow);
   summary.setAttribute('aria-controls',details.id);
   function toggle(expanded){
+   item.toggleAttribute('data-expanded',expanded);
    summary.setAttribute('aria-expanded',String(expanded));
    details.setAttribute('aria-hidden',String(!expanded));
    details.inert=!expanded;
@@ -822,7 +834,7 @@ function renderUsage(d){
  const providers=[['claude','Claude'],['antigravity','Antigravity'],['codex','Codex'],['cursor','Cursor'],['grok','Grok Bot']];
  providers.forEach(([src,name],i)=>{
   const old=box.children[i],button=old?.querySelector('button');
-  const item=providerUsage(d,src,name,button?.getAttribute('aria-expanded')==='true');
+  const item=providerUsage(d,src,name,old?.hasAttribute('data-expanded')||false);
   if(!old)box.append(item);
   else if(!old.isEqualNode(item)){
    const focused=button&&button===box.ownerDocument.activeElement;

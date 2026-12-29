@@ -33,16 +33,30 @@ function cursorCard(windows,updatedAt=now,status='ok'){
 }
 const claudeWindows=['5 hours','Weekly Sonnet','Weekly'].map((label,i)=>({label,usedPercent:[23,100,86][i]}));
 c.renderUsage({now,usage:{claude:{updatedAt:now,windows:claudeWindows}}});
-assert.equal(doc.querySelector('.claude .usage-pct').textContent,'86%');
+assert.equal(doc.querySelector('.claude .usage-pct').textContent,'100%');
+assert.equal(doc.querySelector('.claude .usage-window').textContent,'Sonnet');
+assert(doc.querySelector('.claude .usage-summary .bar.high'));
 assert.equal(doc.querySelectorAll('.claude .usage-details .bar').length,3);
 assert.equal(doc.querySelector('.claude .usage-details').getAttribute('aria-hidden'),'true');
 assert.equal(doc.querySelectorAll('.grok .bar').length,0);
-assert.equal(cursorCard([second,first]).querySelector('.usage-pct').textContent,'75%');
+for(const [short,weekly,expected] of [[100,23,100],[90,23,90],[89,23,23],[91,95,95],[92,92,92]]){
+ const windows=[{label:'5 hours',usedPercent:short},{label:'Weekly',usedPercent:weekly}];
+ c.renderUsage({now,usage:{claude:{updatedAt:now,windows}}});
+ const summary=doc.querySelector('.claude .usage-summary');
+ assert.equal(summary.getAttribute('aria-expanded'),'false');
+ assert.equal(summary.querySelector('.usage-pct').textContent,expected+'%');
+ assert.equal(summary.querySelector('.usage-window').textContent,expected===weekly?'wk':'5h');
+ if(expected!==weekly)assert(summary.querySelector('.bar.high'));
+}
+assert.equal(cursorCard([second,first]).querySelector('.usage-pct').textContent,'100%');
+assert.equal(cursorCard([first,{...second,usedPercent:89}]).querySelector('.usage-pct').textContent,'75%');
 const dual=cursorCard([first,second]);
 const bars=card=>[...card.querySelectorAll('.usage-details [role=progressbar]')];
 const toggle=dual.querySelector('button');
 assert.equal(toggle.getAttribute('aria-expanded'),'false');
-assert.equal(toggle.querySelector('.usage-pct').textContent,'75%');
+assert.equal(toggle.querySelector('.usage-pct').textContent,'100%');
+assert.equal(toggle.querySelector('.usage-window').textContent,'Other');
+assert(toggle.querySelector('.bar.high'));
 toggle.click();
 assert.equal(dual.querySelector('.usage-details').getAttribute('aria-hidden'),'false');
 assert.equal(cursorCard([first,second]).querySelector('button').getAttribute('aria-expanded'),'true');
