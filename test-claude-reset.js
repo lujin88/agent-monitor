@@ -17,7 +17,9 @@ function checkText() {
   const claude = (iso, status = 'ok', fableAge = 0) => {
     now = Date.parse(iso);
     c.renderUsage({ now, usageStatus: { claude: status }, usage: { claude: { updatedAt: now - 60000, windows: [['5 hours', 23, at], ['Weekly', 86, at + 86400], ['Weekly Fable', 0, null]].map(([label, usedPercent, resetsAt]) => ({ label, usedPercent, resetsAt, ...(label === 'Weekly Fable' && { updatedAt: now - fableAge }) })) } } });
-    const cells = box.kids[1].kids[1].kids;
+    const rows = box.kids[1].kids[1].kids;
+    assert.equal(rows.filter(row => row.cls === 'usage-limit').length, 3);
+    const cells = rows.flatMap(row => row.cls === 'usage-limit' ? row.kids : [row]);
     return cells.map(k => k.cls === 'bar' ? (k.classList.set.has('old') ? 'dim' : 'bar') : text(k));
   };
   assert.deepEqual(claude('2026-12-26T10:17:00Z'), ['5 hours', 'bar', '23%', 'Resets 13:00 · 1h 43m', 'Weekly', 'bar', '86%', 'Resets Sun 13:00 · 1d 1h', 'Weekly Fable', 'bar', '0%', 'No reset time'], 'every window, with the clock time Claude gives, local zone, 24h');

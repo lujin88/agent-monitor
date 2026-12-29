@@ -8,7 +8,53 @@ assert.equal(c.usageFreshness({now},'claude',old),'cached');
 assert.equal(c.usageFreshness({now,usageStatus:{cursor:'error'}},'cursor',fresh),'cached');
 assert.equal(c.usageFreshness({now},'codex',fresh),'fresh');
 assert.equal(c.usageFreshness({now},'grok',null),'missing');
-for(const n of [97.99,98,100]){const windows=[{label:'Cursor models',usedPercent:n},{label:'Other models',usedPercent:27}];assert.equal(c.usageSelection('cursor',windows).window.label,n>=98?'Other models':'Cursor models')}
+// Render the actual card so a hidden secondary limit cannot pass a selection-only test.
+const {JSDOM}=require('jsdom');
+const doc=new JSDOM('<div id="usage"></div>').window.document;
+Object.assign(c,{
+ $:id=>doc.getElementById(id),mark:()=>doc.createElement('i'),
+ el:(tag,cls,text)=>Object.assign(doc.createElement(tag),{className:cls||'',textContent:text??''}),
+ until:t=>Math.round((t*1000-now)/60000)+'m'
+});
+for(const name of ['usageHeading','multiUsage','renderUsage'])vm.runInContext(extract(name),c);
+const reset=now/1000+3600;
+const first={label:'Cursor models',usedPercent:75,resetsAt:reset};
+const second={label:'Other models',usedPercent:100,resetsAt:reset};
+c.renderUsage({now,usage:{codex:{...fresh,plan:'plus'},claude:{...fresh,plan:'max'},cursor:{updatedAt:now,windows:[first,second],cycleEnd:reset}}});
+assert.deepEqual([...doc.querySelectorAll('.usage-label .window-status')].map(x=>x.textContent),['Plus','Max','Cycle ends '+new Date(reset*1000).toLocaleDateString('en-US',{month:'short',day:'numeric'})]);
+c.renderUsage({now,usage:{grok:{...fresh,plan:'Test Tier',cursorPlan:'Test',trialEnd:reset},cursor:fresh}});
+assert(doc.querySelectorAll('.usage-label')[3].textContent.includes('Test Tier · Trial ends'));
+assert(doc.querySelectorAll('.usage-label')[2].textContent.includes('Test'));
+c.renderUsage({now,usageStatus:{grok:'account_mismatch'},usage:{grok:{...fresh,plan:'Test Tier',cursorPlan:'Test'},codex:{...old,plan:'plus'},cursor:{updatedAt:now,windows:[first,second]}}});
+assert(!doc.querySelector('.usage-label .window-status'),'no stale plan or billing date inferred from quota resets');
+function cursorCard(windows,updatedAt=now,status='ok'){
+ c.renderUsage({now,usage:{cursor:{updatedAt,windows}},usageStatus:{cursor:status}});
+ return doc.querySelectorAll('.usage-item')[2];
+}
+const dual=cursorCard([first,second]);
+const bars=card=>[...card.querySelectorAll('[role=progressbar]')];
+assert.deepEqual(bars(dual).map(b=>b.getAttribute('aria-valuenow')),['75','100']);
+assert.deepEqual(bars(dual).map(b=>b.getAttribute('aria-label')),['Cursor: Cursor models usage','Cursor: Other models usage']);
+assert.deepEqual(bars(dual).map(b=>b.className),['bar','bar high']);
+assert.deepEqual([...dual.querySelectorAll('.window-reset')].map(n=>n.textContent),['Resets in 60m']);
+const split=cursorCard([{...first,usedPercent:80},{...second,usedPercent:95,resetsAt:reset+3600}]);
+assert.deepEqual(bars(split).map(b=>b.className),['bar warn','bar high']);
+assert.deepEqual([...split.querySelectorAll('.window-reset')].map(n=>n.textContent),['Resets in 60m','Resets in 120m']);
+const cached=cursorCard([first,second],now-960000);
+assert(cached.textContent.includes('Cached · 16 min ago'));
+assert(bars(cached).every(b=>b.classList.contains('old')));
+assert(cursorCard([first,second],now,'error').textContent.includes('Refresh failed'));
+const expired=cursorCard([{...first,resetsAt:reset-7200},{...second,resetsAt:null}]);
+assert.deepEqual(bars(expired).map(b=>b.classList.contains('old')),[true,false]);
+assert(expired.textContent.includes('Reset due')&&expired.textContent.includes('No reset time'));
+for(const w of [first,second,{label:'Monthly',usedPercent:29}]){
+ const single=cursorCard([w]);
+ assert.equal(bars(single).length,1);
+ assert.equal(single.querySelector('.usage-window').textContent,'Monthly');
+ if(w===second)assert(single.textContent.includes('Other models'));
+ assert(single.textContent.includes(w.usedPercent+'% used'));
+}
+assert(cursorCard([]).textContent.includes('Usage unavailable'));
 const rows=c.connectionRows({now,sessions:[],chatTracking:{status:'permission_required'},usage:{claude:old}},'denied',false);
 assert(rows.find(r=>r[0]==='Claude Chat')[1].includes('Untracked'));assert(rows.find(r=>r[0]==='Claude Cowork')[1].includes('Untracked'));
 assert(rows.find(r=>r[0]==='Claude usage')[1].includes('Cached'));
@@ -26,7 +72,7 @@ assert.equal(c.readerLabel({now,notificationReader:{present:true,status:'ready',
 assert.equal(c.readerLabel({now,notificationReader:{present:true,status:'database_open_failed',mode:'watch',checkedAt:now,openError:'No such file or directory'}}),'Database could not be opened · No such file or directory');
 assert(rows.find(r=>r[0]==='Browser alerts')[1].includes('denied'));
 assert(c.connectionRows({now},'granted',false).find(r=>r[0]==='Browser alerts')[1].includes('Paused'));
-console.log('Connection status tests passed: blocked chat access, unobserved events, stale/error usage, browser alerts, and Cursor 98% switch.');
+console.log('Connection status tests passed: blocked chat access, unobserved events, stale/error usage, browser alerts, and Cursor dual and single limits.');
 
 assert.equal(c.usageProblem({usageStatus:{claude:'auth_required'}},'claude'),'Sign in to Claude Code');
 assert(c.connectionRows({now,usageStatus:{claude:'auth_required'},usage:{claude:old}},'denied',false).find(r=>r[0]==='Claude usage')[1].includes('Sign in'));

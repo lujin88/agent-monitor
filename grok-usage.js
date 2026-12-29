@@ -34,7 +34,7 @@ function requestUsage(token) {
       let raw = ''; res.setEncoding('utf8');
       res.on('data', chunk => { raw += chunk; if(raw.length > 1e6) { reject(failure('error')); req.destroy(); } });
       res.on('error', () => reject(failure('error')));
-      res.on('end', () => { try { resolve(grokWindows(JSON.parse(raw))); } catch (_) { reject(failure('error')); } });
+      res.on('end', () => { try { resolve(JSON.parse(raw)); } catch (_) { reject(failure('error')); } });
     });
     timer=setTimeout(()=>{reject(failure('timeout'));req.destroy();},15000);
     req.on('close',()=>clearTimeout(timer));req.on('error',()=>reject(failure('error')));
@@ -45,16 +45,18 @@ function requestUsage(token) {
 async function readGrokUsage({readToken=readAccessToken,readScope=activeScope,request=requestUsage}={}) {
   const token=await readToken(),scope=readScope();
   if(!accountMatches(token,scope))throw failure('account_mismatch');
-  const windows=await request(token);
+  const data=await request(token);
   if(readScope()!==scope)throw failure('account_mismatch');
-  return windows;
+  const trialEnd=typeof data?.sandTrialExpiresAt==='string'?Date.parse(data.sandTrialExpiresAt):NaN;
+  return {windows:grokWindows(data),plan:data?.grokPlanLabel,cursorPlan:data?.cursorPlanName,
+    trialEnd:Number.isFinite(trialEnd)?Math.floor(trialEnd/1000):null};
 }
 function createGrokPoller({onUsage,onStatus,readUsage=readGrokUsage}) {
   let busy=false;
   return async function pollGrok(){
     if(busy||process.env.GROK_USAGE==='off')return;
     busy=true;
-    try { const windows=await readUsage();if(windows.length){onUsage(windows);onStatus('ok');}else onStatus('nodata'); }
+    try { const {windows,...details}=await readUsage();if(windows.length){onUsage(windows,details);onStatus('ok');}else onStatus('nodata'); }
     catch(e){onStatus(['missing','account_mismatch','timeout','rate_limited','keychain'].includes(e.status)?e.status:'error');}
     finally{busy=false;}
   };
