@@ -88,7 +88,12 @@ const confirmed = async () => ({ ok: true, status: 200, json: async () => ({ ok:
   const p3 = page(() => base([old, approval('n', 'aid00000000000n1')]), confirmed);
   await tick(50);
   assert(p3.w.document.getElementById('batch-bar').hidden, 'one live + one expired: no batch');
+  assert(p3.w.document.querySelector('.need.has-deadline'), 'one live deadline prioritizes the approval panel');
   p3.w.close();
+  const p4 = page(() => base([old]), confirmed);
+  await tick(50);
+  assert(!p4.w.document.querySelector('.need.has-deadline'), 'expired approvals never displace usage');
+  p4.w.close();
 
   console.log('Batch approve passed: checkbox per request (checked by default), commands visible, untick survives refresh, only ticked sent, no duplicates, mixed-result summary, expired excluded, hidden below two.');
   process.exit(0);

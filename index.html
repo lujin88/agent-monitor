@@ -309,19 +309,21 @@ button.usage-summary:hover .usage-name{color:var(--primary)}
 #pulse,#today{width:100%;font-size:var(--fs-15)}
 #pulse strong{display:flex;align-items:center;gap:8px}
 #pulse strong:before{content:'';width:8px;height:8px;background:var(--muted);border-radius:50%}
-#pulse.working strong:before{background:var(--ready)}
+.shell.is-offline .running .section-body{opacity:.55}
+.shell:not(.is-offline) #pulse.working strong:before{background:var(--ready)}
 #pulse span{display:inline-flex;align-items:center;gap:8px;margin:10px 16px 0 0;color:var(--muted);font-size:var(--fs-13)}
 #pulse strong:after,#today:after{content:'›';margin-left:auto;color:var(--muted)}
 .running .section-body{justify-content:center;overflow:auto}
 #today{display:flex;align-items:center;gap:8px;color:var(--muted)}
-#week-bars{display:flex;gap:12px;flex:1;align-items:stretch;margin-top:12px}
+#week-bars{container-type:size;min-height:0;display:flex;gap:12px;flex:1;align-items:stretch;margin-top:12px}
 #week-bars span{flex:1;display:flex;flex-direction:column;justify-content:end;align-items:center;gap:4px;font-size:var(--fs-12);color:var(--muted)}
-#week-bars i{width:78%;max-width:36px;background:var(--track);border-radius:4px}
+/* Leave room for the count, weekday and both gaps before scaling every bar. */
+#week-bars i{height:calc(var(--fraction) * min(54px, 100cqh - 2 * var(--lh-12) - 8px));width:78%;max-width:36px;background:var(--track);border-radius:4px}
 #week-bars span:last-child i{background:var(--primary)}
 #activity-dialog,#review-dialog{width:min(780px,94vw);height:min(580px,84dvh);padding:var(--card-pad)}
 #activity-dialog[open],#review-dialog[open]{display:flex;flex-direction:column}
 #review-dialog .ready{flex:1}
-dialog .section-head .minor{margin-left:auto}
+dialog .section-head .minor{margin-left:auto;width:var(--touch);height:var(--touch)}
 @container (max-width:680px){
  .usage-summary{grid-template-columns:minmax(0,1fr) auto 24% 44px 14px;column-gap:4px}
  .usage-summary .cost-info,.windows{grid-area:auto/1/auto/-1;margin-left:36px}
@@ -350,6 +352,7 @@ dialog .section-head .minor{margin-left:auto}
  .running{min-height:160px}
  button,.batch-pick{min-height:var(--touch);min-width:var(--touch)}
 }
+@media(width < 768px){.need.has-deadline{order:-1}}
 @media(max-width:600px){
  body{padding-inline:12px}
  .section-head h2,.running-head h2{font-size:var(--fs-17)}
@@ -439,12 +442,12 @@ button.trouble-pill:hover{filter:brightness(1.08)}
 </section>
 </main></div>
 <dialog id="activity-dialog" class="task-dialog" aria-label="Live tasks">
- <form method="dialog" class="section-head"><h2>Live activity</h2><button class="minor">Close</button></form>
+ <form method="dialog" class="section-head"><h2>Live activity</h2><button class="minor" aria-label="Close">×</button></form>
  <div class="running-grid" id="running-list" tabindex="0" role="region" aria-label="Live tasks by agent"></div>
 </dialog>
 <div id="connection-actions" hidden><button class="minor" id="open-device" hidden>Pair device</button><button class="minor" id="sound" aria-pressed="false">Enable sound</button></div>
 <dialog id="review-dialog" class="task-dialog" aria-label="Review recent completions">
-<section class="pane ready"><form method="dialog" class="section-head"><h2>Ready to review</h2><span class="badge" id="ready-count">0</span><button class="minor">Close</button></form><p>Clears daily at 6:00 AM · Mac time.</p><div class="ready-list" id="ready-list"></div></section>
+<section class="pane ready"><form method="dialog" class="section-head"><h2>Ready to review</h2><span class="badge" id="ready-count">0</span><button class="minor" aria-label="Close">×</button></form><p>Clears daily at 6:00 AM · Mac time.</p><div class="ready-list" id="ready-list"></div></section>
 </dialog>
 <dialog id="cost-dialog" class="task-dialog" aria-labelledby="cost-title">
  <form id="cost-form">
@@ -959,7 +962,7 @@ function renderHistory(d){
   const day=el('span'),bar=el('i'),label=new Date(date+'T12:00:00').toLocaleDateString('en-US',{weekday:'short'});
   day.title=date+' · '+(count==null?'No reading':count+' completed');
   day.setAttribute('aria-label',day.title);
-  bar.style.height=Math.round(54*count/max)+'px';
+  bar.style.setProperty('--fraction',String(count/max));
   day.append(count==null?'–':String(count),bar,label);
   return day;
  }));
@@ -980,7 +983,10 @@ function reviewSessions(d,all){const start=d.reviewWindow?.start;return all.filt
 // approves every checked request. Each one is still sent and confirmed separately.
 const batchSkip=new Set();let batchMode=false,batchSending=false,batchSignature='';
 function batchApprovals(need){const now=Date.now()+offset;return need.filter(s=>s.approval&&!estimatedNotification(s)&&!approvalsInFlight.has(s.approval.aid)&&Number(s.approval.expiresAt)>now)}
-function renderBatch(need){const bar=$('batch-bar'),list=batchApprovals(need);for(const aid of [...batchSkip])if(!list.some(s=>s.approval.aid===aid))batchSkip.delete(aid);
+function prioritizeApproval(pending){
+ $('need-list').closest('.need').classList.toggle('has-deadline',pending.length>0);
+}
+function renderBatch(need){const bar=$('batch-bar'),list=batchApprovals(need);prioritizeApproval(list);for(const aid of [...batchSkip])if(!list.some(s=>s.approval.aid===aid))batchSkip.delete(aid);
  const picked=list.filter(s=>!batchSkip.has(s.approval.aid)).length,show=batchSending||list.length>=2,signature=JSON.stringify([show,batchSending,list.length,picked]);if(signature===batchSignature)return;batchSignature=signature;
  const sub=bar.previousElementSibling;if(sub?.classList.contains('sub'))sub.hidden=show;
  if(!show){bar.hidden=true;bar.replaceChildren();return}
@@ -1071,5 +1077,8 @@ function poll(afterAction=false){
  })();
  return pollInFlight;
 }
-$('sound').onclick=async()=>{if(!audio)audio=new(window.AudioContext||window.webkitAudioContext)();audio.resume();sound=!sound;$('sound').classList.toggle('on',sound);$('sound').setAttribute('aria-pressed',String(sound));$('sound').setAttribute('aria-label',sound?'Mute sound':'Enable sound');$('sound').title=sound?'Mute sound':'Enable sound';$('sound').textContent=sound?'Mute sound':'Enable sound';if(sound){chime();if(typeof Notification!=='undefined'&&isSecureContext){let permission=Notification.permission;if(permission==='default')permission=await Notification.requestPermission();notice(permission==='granted'?'Sound and browser notifications enabled.':'Sound enabled. Browser notifications are blocked.')}else notice('Sound enabled. Keep this Dashboard open for alerts.')}};setInterval(updateCountdowns,1000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll()});setupView();poll();setInterval(poll,1500)})();
+$('sound').onclick=async()=>{if(!audio)audio=new(window.AudioContext||window.webkitAudioContext)();audio.resume();sound=!sound;$('sound').classList.toggle('on',sound);$('sound').setAttribute('aria-pressed',String(sound));$('sound').setAttribute('aria-label',sound?'Mute sound':'Enable sound');$('sound').title=sound?'Mute sound':'Enable sound';$('sound').textContent=sound?'Mute sound':'Enable sound';if(sound){chime();if(typeof Notification!=='undefined'&&isSecureContext){let permission=Notification.permission;if(permission==='default')permission=await Notification.requestPermission();notice(permission==='granted'?'Sound and browser notifications enabled.':'Sound enabled. Browser notifications are blocked.')}else notice('Sound enabled. Keep this Dashboard open for alerts.')}};setInterval(()=>{
+ updateCountdowns();
+ if(latest?.needAll)prioritizeApproval(batchApprovals(latest.needAll));
+},1000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll()});setupView();poll();setInterval(poll,1500)})();
 </script></body></html>

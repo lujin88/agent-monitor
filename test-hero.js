@@ -9,6 +9,10 @@ for(const name of ['usageFreshness','optimizationTip','renderHistory']){
  vm.runInContext(html.slice(i,html.indexOf('\nfunction ',i+1)),ctx);
 }
 assert(!doc.querySelector('.mast,#running-pill'));
+for(const dialog of ['activity-dialog','review-dialog']){
+ const close=$(dialog).querySelector('form[method=dialog] button[aria-label="Close"]');
+ assert.equal(close.textContent,'×');
+}
 assert(doc.querySelector('.hero .period #chat-status + .weeks'));
 assert.equal(doc.querySelectorAll('#main > section > .section-body').length,4);
 const now=new Date(2027,0,5,12).getTime(),paid={cents:900,currency:'USD',renewal:'2027-01-08'};
