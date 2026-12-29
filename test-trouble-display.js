@@ -152,7 +152,7 @@ function openPage(getState, { compact = false } = {}) {
     assert(/last sync \d\d:\d\d/.test(syncBefore));
     const realNow = w.Date.now;
     w.Date.now = () => realNow.call(w.Date) + 5 * 60000; // five minutes later, still offline
-    for (const id of ['previous-week','current-week']) {
+    for (const id of ['pulse','today']) {
       w.document.getElementById(id).click();
       await tick(40);
       assert.equal(shell.classList.contains('is-offline'), true, id + ' click keeps the offline dimming');

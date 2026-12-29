@@ -22,8 +22,8 @@ function checkText() {
     const cells = rows.flatMap(row => row.cls === 'usage-limit' ? row.kids : [row]);
     return cells.map(k => k.cls === 'bar' ? (k.classList.set.has('old') ? 'dim' : 'bar') : text(k));
   };
-  assert.deepEqual(claude('2026-12-26T10:17:00Z'), ['5 hours', 'bar', '23%', 'Resets 13:00 · 1h 43m', 'Weekly', 'bar', '86%', 'Resets Sun 13:00 · 1d 1h', 'Weekly Fable', 'bar', '0%', 'No reset time'], 'every window, with the clock time Claude gives, local zone, 24h');
-  assert.deepEqual(claude('2026-12-26T12:03:00Z').slice(0, 8), ['5 hours', 'dim', '23%', 'Reset 13:00 · updating', 'Weekly', 'bar', '86%', 'Resets Sun 13:00 · 23h 57m'], 'only the passed window is out of date');
+  assert.deepEqual(claude('2026-12-26T10:17:00Z'), ['5h', 'bar', '23%', 'Resets 13:00 · 1h 43m', 'Weekly', 'bar', '86%', 'Resets Sun 13:00 · 1d 1h', 'Weekly Fable', 'bar', '0%', 'No reset time'], 'every window, with the clock time Claude gives, local zone, 24h');
+  assert.deepEqual(claude('2026-12-26T12:03:00Z').slice(0, 8), ['5h', 'dim', '23%', 'Reset 13:00 · updating', 'Weekly', 'bar', '86%', 'Resets Sun 13:00 · 23h 57m'], 'only the passed window is out of date');
   assert.equal(claude('2026-12-26T12:03:00Z', 'auth_required')[3], 'Reset 13:00', 'not "updating" while the reading fails');
   assert.deepEqual(claude('2026-12-26T10:17:00Z', 'ok', 3600000).filter(x => x === 'bar' || x === 'dim'), ['bar', 'bar', 'dim'], 'a row nobody refreshed is dimmed on its own');
   for(const src of ['claude','codex','antigravity','cursor','grok'])box.append(c.providerUsage({now,usage:{}},src,src,false));

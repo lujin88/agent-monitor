@@ -2,7 +2,7 @@ const assert=require('assert'),fs=require('fs'),vm=require('vm'),path=require('p
 const file=process.argv[2]||path.join(__dirname,'index.html'),html=fs.readFileSync(file,'utf8');
 for(const match of html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g))new vm.Script(match[1]);
 const extract=name=>{const start=html.indexOf('function '+name+'(');assert(start>=0);const end=html.indexOf('\nfunction ',start+1);return html.slice(start,end)};
-const c={ago:ms=>Math.round(ms/60000)+' min ago',windowLabel:x=>x};vm.createContext(c);for(const name of ['usageSelection','usageProblem','usageFreshness','trackedSessions','sourceReport','hookLabel','readerLabel','connectionRows'])vm.runInContext(extract(name),c);
+const c={ago:ms=>Math.round(ms/60000)+' min ago',windowLabel:x=>x};vm.createContext(c);for(const name of ['usageProblem','usageFreshness','trackedSessions','sourceReport','hookLabel','readerLabel','connectionRows'])vm.runInContext(extract(name),c);
 const now=Date.now(),fresh={updatedAt:now-30000,windows:[{label:'Weekly',usedPercent:4}]},old={...fresh,updatedAt:now-7*3600000};
 assert.equal(c.usageFreshness({now},'claude',old),'cached');
 assert.equal(c.usageFreshness({now,usageStatus:{cursor:'error'}},'cursor',fresh),'cached');
@@ -33,41 +33,21 @@ function cursorCard(windows,updatedAt=now,status='ok'){
 }
 const claudeWindows=['5 hours','Weekly Sonnet','Weekly'].map((label,i)=>({label,usedPercent:[23,100,86][i]}));
 c.renderUsage({now,usage:{claude:{updatedAt:now,windows:claudeWindows}}});
-assert.equal(doc.querySelector('.claude .usage-pct').textContent,'100%');
-assert.equal(doc.querySelector('.claude .usage-window').textContent,'Sonnet');
-assert(doc.querySelector('.claude .usage-summary .bar.high'));
-assert.equal(doc.querySelectorAll('.claude .usage-details .bar').length,3);
-assert.equal(doc.querySelector('.claude .usage-details').getAttribute('aria-hidden'),'true');
+const bars=card=>[...card.querySelectorAll('[role=progressbar]')];
+const claude=doc.querySelector('.claude');
+assert.deepEqual(bars(claude).map(b=>b.className),['bar','bar high','bar warn']);
+assert.deepEqual([...claude.querySelectorAll('.window-name')].map(n=>n.textContent),['5h','Sonnet','Weekly']);
 assert.equal(doc.querySelectorAll('.grok .bar').length,0);
-for(const [short,weekly,expected] of [[100,23,100],[90,23,90],[89,23,23],[91,95,95],[92,92,92]]){
- const windows=[{label:'5 hours',usedPercent:short},{label:'Weekly',usedPercent:weekly}];
+for(const short of [89,90,100]){
+ const windows=[{label:'5 hours',usedPercent:short},{label:'Weekly',usedPercent:23}];
  c.renderUsage({now,usage:{claude:{updatedAt:now,windows}}});
- const summary=doc.querySelector('.claude .usage-summary');
- assert.equal(summary.getAttribute('aria-expanded'),'false');
- assert.equal(summary.querySelector('.usage-pct').textContent,expected+'%');
- assert.equal(summary.querySelector('.usage-window').textContent,expected===weekly?'wk':'5h');
- if(expected!==weekly)assert(summary.querySelector('.bar.high'));
+ const card=doc.querySelector('.claude');
+ assert.equal(bars(card).length,2);
+ assert.equal(bars(card)[0].classList.contains('high'),short>=90);
+ assert(!card.querySelector('button,[aria-hidden=true] .bar,[inert],.ri-arrow-right-s-line'));
 }
-assert.equal(cursorCard([second,first]).querySelector('.usage-pct').textContent,'100%');
-assert.equal(cursorCard([first,{...second,usedPercent:89}]).querySelector('.usage-pct').textContent,'75%');
 const dual=cursorCard([first,second]);
-const bars=card=>[...card.querySelectorAll('.usage-details [role=progressbar]')];
-const toggle=dual.querySelector('button');
-assert.equal(toggle.getAttribute('aria-expanded'),'false');
-assert.equal(toggle.querySelector('.usage-pct').textContent,'100%');
-assert.equal(toggle.querySelector('.usage-window').textContent,'Other');
-assert(toggle.querySelector('.bar.high'));
-assert.deepEqual([...toggle.querySelectorAll('.windows span')].map(s=>s.textContent),['Cursor 75%','Other 100%']);
-assert.equal(toggle.querySelector('.windows .hot').textContent,'Other 100%');
-toggle.click();
-assert.equal(dual.querySelector('.usage-details').getAttribute('aria-hidden'),'false');
-assert.equal(cursorCard([first,second]).querySelector('button').getAttribute('aria-expanded'),'true');
-toggle.focus();
-const changed=cursorCard([{...first,usedPercent:77},second]).querySelector('button');
-assert.equal(doc.activeElement,changed);
-assert.equal(changed.getAttribute('aria-expanded'),'true');
-changed.click();
-assert.equal(changed.getAttribute('aria-expanded'),'false');
+assert(!dual.querySelector('button,[aria-expanded],[hidden]'));
 assert.deepEqual(bars(dual).map(b=>b.getAttribute('aria-valuenow')),['75','100']);
 assert.deepEqual(bars(dual).map(b=>b.getAttribute('aria-label')),['Cursor: Cursor models usage','Cursor: Other models usage']);
 assert.deepEqual(bars(dual).map(b=>b.className),['bar','bar high']);
@@ -84,8 +64,9 @@ assert.deepEqual(bars(expired).map(b=>b.classList.contains('old')),[true,false])
 assert(expired.textContent.includes('Reset due')&&expired.textContent.includes('No reset time'));
 for(const w of [first,second,{label:'Monthly',usedPercent:29}]){
  const single=cursorCard([w]);
- assert.equal(single.querySelectorAll('.usage-summary .bar').length,1);assert(single.querySelector('button'));
- assert(single.querySelector('.usage-window').title.includes(w.label));
+ assert.equal(bars(single).length,1);
+ assert(!single.querySelector('button'));
+ assert.equal(single.querySelector('.window-name').title,w.label);
  if(w===second)assert(single.textContent.includes('Other models'));
  assert(single.textContent.includes(w.usedPercent+'%'));
 }

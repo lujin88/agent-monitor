@@ -200,46 +200,36 @@ button:disabled{opacity:.4;cursor:default}
 #cost-form footer{display:flex;gap:8px;justify-content:space-between}
 #cost-form .action{height:40px}
 #cost-form .primary{background:var(--primary);border-color:var(--primary);margin-left:auto;min-width:100px}
-/* Provider disclosures */
+/* One column for billing, one grid of quota windows per provider. */
 .mark.source-antigravity .brand-icon{width:100%;height:100%}
-.usage-item{flex:none;min-width:0;position:relative}
-.usage-summary{display:grid;align-items:center;width:100%;border:0;background:none;text-align:left;padding:0;font-size:var(--fs-15);line-height:var(--lh-15);font-weight:500}
-.usage-label{display:flex;align-items:center;gap:8px;min-width:0}
-.usage-name,.usage-window,.usage-pct{white-space:nowrap}
-.usage-pct{grid-column:4;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
-.usage-window,.window-reset,.window-status,.usage-foot,.cost-info{font-size:var(--fs-12);line-height:var(--lh-12);color:var(--muted);font-weight:400}
-.window-status,.cost-info,.usage-window{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
-.usage-window{grid-column:2;text-align:right}
-.usage-summary.critical :is(.usage-window,.usage-pct){color:var(--need-strong);font-weight:600}
-.usage-summary.critical .usage-window{max-width:none}
-.usage-foot,.cost-info{grid-column:1/-1;margin-left:36px}
-.usage-foot{overflow-wrap:anywhere}
+.usage-item{flex:none;display:grid;grid-template-columns:34% minmax(0,1fr);gap:var(--card-gap);align-items:center}
+.usage-label{display:flex;align-items:center;gap:8px;font-size:var(--fs-15);line-height:var(--lh-15);font-weight:600}
+.usage-name,.usage-limit strong{white-space:nowrap}
+.window-reset,.window-status,.usage-foot,.cost-info{font-size:var(--fs-12);line-height:var(--lh-12);color:var(--muted);font-weight:400}
+.usage-account,.usage-label,.window-status,.usage-limit{min-width:0}
+.usage-label .window-status{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cost-info{display:block;margin:4px 0 0 36px;overflow-wrap:anywhere;text-wrap:balance}
+.renewal-date{white-space:nowrap}
 .cost-info strong{font-weight:500;color:var(--ink)}
-.usage-summary .bar{grid-column:3}
-.usage-summary .ri-arrow-right-s-line{grid-area:1/5;color:var(--muted);transition:transform .18s}
-.usage-summary[aria-expanded=true] .ri-arrow-right-s-line{transform:rotate(90deg)}
-button.usage-summary{min-height:var(--touch);margin-block:-4px;padding-block:4px}
-button.usage-summary:hover .usage-name{color:var(--primary)}
-.usage-details{display:grid;grid-template-rows:0fr;transition:grid-template-rows .2s ease}
-.usage-summary[aria-expanded=true]+.usage-details{grid-template-rows:1fr}
-.usage-windows{min-height:0;overflow:hidden}
-.usage-limit{display:grid;grid-template-columns:minmax(0,auto) 1fr auto;align-items:baseline;gap:4px 8px;margin-top:12px}
-.usage-limit strong{grid-area:1/3}
-.usage-limit .bar{grid-column:1/-1}
-.window-reset{grid-area:1/2;text-align:right}
-.window-name{overflow-wrap:anywhere}
+.usage-windows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px var(--card-gap)}
+.usage-windows:has(>.usage-limit:nth-of-type(3)):not(:has(>.usage-limit:nth-of-type(4))){grid-template-columns:repeat(3,minmax(0,1fr))}
+.usage-limit:only-of-type,.usage-windows>.window-status{grid-column:1/-1}
+.usage-limit{container-type:inline-size;display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:start;gap:4px;overflow-wrap:anywhere}
+.usage-limit strong{grid-area:1/2;font-weight:600}
+.usage-limit .bar,.window-reset{grid-column:1/-1}
+.usage-limit .bar.high+strong{color:var(--need-strong)}
+.window-name{font-weight:500}
+@container (max-width:210px){.reset-extra{display:none}}
+@container (max-width:104px){.reset-prefix{display:none}}
+.shell.is-offline .antigravity .usage-windows{display:none}
+@container (max-width:540px){
+ .usage-item{grid-template-columns:minmax(0,1fr);gap:8px}
+ .usage-windows{column-gap:12px}
+ .window-name,.usage-limit strong{font-size:var(--fs-12);line-height:var(--lh-12)}
+}
 .bar{height:6px;border-radius:var(--r-pill);background:var(--track);overflow:hidden}
 .bar i{display:block;height:100%;border-radius:inherit;background:var(--run)}
 .bar.old i{opacity:.45}
-.shell.is-offline .antigravity :is(.usage-details,.bar,.usage-pct,.usage-window){display:none}
-@container(max-width:360px){
- .usage-label{gap:6px}
- .usage-foot,.cost-info{margin-left:34px}
- .usage-window{max-width:76px}
- .usage-pool{display:none}
-}
-
-
 /* Dialogs */
 .task-dialog,.approval-dialog{width:min(560px,calc(100vw - 32px));max-height:calc(100dvh - 32px);padding:24px;border:1px solid var(--line);border-radius:var(--r-card);background:var(--paper);color:var(--ink);box-shadow:var(--shadow-pop)}
 .approval-dialog{width:min(720px,calc(100vw - 32px))}
@@ -274,38 +264,26 @@ button.usage-summary:hover .usage-name{color:var(--primary)}
 
 /* Usage first. The compact rail can grow for a batch without clipping an action. */
 .shell{min-height:100%;max-width:1760px;margin:auto;display:flex;flex-direction:column}
-.shell>main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.86fr) minmax(340px,1fr);grid-template-rows:minmax(286px,1.55fr) minmax(154px,.8fr) minmax(214px,1fr);gap:var(--card-gap)}
+.shell>main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.86fr) minmax(340px,1fr);grid-template-rows:252px minmax(160px,.72fr) minmax(214px,1fr);gap:var(--card-gap)}
 .usage-section{grid-area:1/1/4/2}
 @media(min-width:1024px){.shell{height:100%}}
 .need{grid-area:1/2}
 .running{grid-area:2/2}
 .completed{grid-area:3/2}
-.shell>main:has(.batch-bar:not([hidden])){grid-template-rows:minmax(356px,1.55fr) minmax(138px,.8fr) minmax(210px,1fr)}
-.period{display:grid;justify-items:end;gap:4px}
-.period #chat-status{margin-top:-8px}
-#chat-status,#pulse,#today,.weeks button{background:none;border:0;padding:0;min-height:var(--touch);text-align:left}
+.shell>main:has(.batch-bar:not([hidden])){grid-template-rows:356px minmax(138px,.8fr) minmax(210px,1fr)}
+#chat-status,#pulse,#today{background:none;border:0;padding:0;min-height:var(--touch);text-align:left}
 .conn{margin:0}
 .hero{gap:var(--card-gap);container-type:inline-size}
-.spend,.weeks{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.spend{justify-content:space-between}
+.spend{display:flex;align-items:end;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.spend>div{display:flex;flex-wrap:wrap;align-items:end;gap:8px}
 .spend #edit-cost{margin:0;padding:0;text-align:left;font-size:var(--fs-15)}
+#monthly:not([hidden])+#edit-cost:before{content:'·';margin-right:8px;color:var(--muted)}
 #monthly{font-size:var(--fs-12);color:var(--muted)}
-#monthly strong,#today strong{display:block;font-size:var(--fs-24);line-height:var(--lh-24);letter-spacing:var(--ls-tight);color:var(--ink)}
-.weeks{padding:4px;border-radius:var(--r-ctl);background:var(--surface-2);gap:0}
-.weeks button{white-space:nowrap;padding:0 12px;border-radius:var(--r-ctl);color:var(--muted)}
-.weeks [aria-pressed=true]{color:var(--ink);background:var(--paper);box-shadow:var(--elevation)}
+#monthly strong{display:flex;align-items:center;min-height:var(--touch)}
+#monthly strong,#today strong{font-size:var(--fs-24);line-height:var(--lh-24);letter-spacing:var(--ls-tight);color:var(--ink)}
 .usage{display:flex;container-type:inline-size;flex-direction:column;flex:auto;justify-content:space-evenly;gap:var(--card-gap);min-height:0;overflow-y:auto}
-.usage-summary{grid-template-columns:minmax(0,1fr) 112px minmax(80px,1fr) 48px 16px;gap:4px 8px}
-.usage-summary .usage-label{font-weight:600}
-.usage-summary .usage-window{grid-area:1/2;text-align:right}
-.usage-summary .bar{grid-row:1;height:8px}
-.usage-summary .usage-pct{grid-row:1}
-.usage-summary .cost-info{grid-area:2/1/3/2;white-space:normal;overflow-wrap:anywhere}
-.windows{grid-area:2/2/3/-1;display:flex;flex-wrap:wrap;gap:4px 12px;font-size:var(--fs-12);line-height:var(--lh-12);color:var(--muted)}
-.windows span{white-space:nowrap}
-.windows .hot{color:var(--need-strong);font-weight:600}
-#tip,.shell #snapshot{padding:12px 16px;background:var(--run-bg);color:var(--run-strong);border-radius:var(--r-ctl)}
-.shell.is-offline #tip,.shell.is-offline .antigravity .windows{display:none}
+#tip{padding:12px 16px;background:var(--run-bg);color:var(--run-strong);border-radius:var(--r-ctl)}
+.shell.is-offline #tip{display:none}
 #pulse,#today{width:100%;font-size:var(--fs-15)}
 #pulse strong{display:flex;align-items:center;gap:8px}
 #pulse strong:before{content:'';width:8px;height:8px;background:var(--muted);border-radius:50%}
@@ -318,36 +296,18 @@ button.usage-summary:hover .usage-name{color:var(--primary)}
 #week-bars{container-type:size;min-height:0;display:flex;gap:12px;flex:1;align-items:stretch;margin-top:12px}
 #week-bars span{flex:1;display:flex;flex-direction:column;justify-content:end;align-items:center;gap:4px;font-size:var(--fs-12);color:var(--muted)}
 /* Leave room for the count, weekday and both gaps before scaling every bar. */
-#week-bars i{height:calc(var(--fraction) * min(54px, 100cqh - 2 * var(--lh-12) - 8px));width:78%;max-width:36px;background:var(--track);border-radius:4px}
+#week-bars i{height:calc(var(--fraction) * min(148px, 100cqh - 2 * var(--lh-12) - 8px));width:78%;max-width:36px;background:var(--track);border-radius:4px}
 #week-bars span:last-child i{background:var(--primary)}
 #activity-dialog,#review-dialog{width:min(780px,94vw);height:min(580px,84dvh);padding:var(--card-pad)}
 #activity-dialog[open],#review-dialog[open]{display:flex;flex-direction:column}
 #review-dialog .ready{flex:1}
 dialog .section-head .minor{margin-left:auto;width:var(--touch);height:var(--touch)}
-@container (max-width:680px){
- .usage-summary{grid-template-columns:minmax(0,1fr) auto 24% 44px 14px;column-gap:4px}
- .usage-summary .cost-info,.windows{grid-area:auto/1/auto/-1;margin-left:36px}
- .usage-summary .windows{grid-row:2}
-}
-@container (max-width:480px){
- .usage-summary{grid-template-columns:minmax(0,1fr) auto 42px 14px;font-size:var(--fs-13)}
- .usage-summary .bar{grid-area:2/1/3/-1;height:6px}
- .usage-summary .usage-pct{grid-column:3}
- .usage-summary .ri-arrow-right-s-line{grid-column:4}
- .usage-summary .windows{grid-row:3}
- .usage-summary .cost-info,.windows,.usage-foot{margin-left:0}
- .weeks button{padding:0 8px}
- .spend{align-items:start}
- .period{flex:auto;min-width:max-content}
- .weeks button{text-align:center}
-}
 @media(max-width:1200px){body{padding-inline:16px}}
 @media(max-width:1023px){
  .shell>main{display:flex;flex-direction:column;flex:none}
  .usage{overflow:visible}
- button.usage-summary{margin-block:0;padding-block:0}
- .need{height:310px}
- .need:has(.batch-bar:not([hidden])){height:390px}
+ .need{height:252px}
+ .need:has(.batch-bar:not([hidden])){height:356px}
  .completed{height:220px}
  .running{min-height:160px}
  button,.batch-pick{min-height:var(--touch);min-width:var(--touch)}
@@ -421,12 +381,8 @@ button.trouble-pill:hover{filter:brightness(1.08)}
  <div class="section-body hero">
   <div class="spend">
    <div><div id="monthly" hidden>Monthly spend<strong></strong></div><button id="edit-cost" disabled aria-haspopup="dialog">Set monthly costs</button></div>
-   <div class="period">
-    <button id="chat-status" aria-haspopup="dialog"><span class="conn" id="conn"><i></i><span>Connecting</span></span></button>
-    <div class="weeks" role="group" aria-label="Quota history"><button id="current-week" aria-pressed="true">This week</button><button id="previous-week" aria-pressed="false">Last week</button></div>
-   </div>
+   <button id="chat-status" aria-haspopup="dialog"><span class="conn" id="conn"><i></i><span>Connecting</span></span></button>
   </div>
-  <p id="snapshot" role="status" hidden></p>
   <div class="usage" id="usage"></div>
   <p id="tip" hidden></p>
  </div>
@@ -639,14 +595,6 @@ function drawRun(grouped,now){
  if(pageTop>0)document.body.scrollTop=pageTop;
 }
 function windowLabel(s,secondary=false){if(s==='每周')return secondary?'Weekly':'Week';if(s==='每月')return secondary?'Monthly':'Month';const hours=String(s||'').match(/^(\d+)\s*小时$/);if(hours)return hours[1]+' hours';return english(s,'Limit')}
-function usageSelection(src,windows){
- const preferred=windows.find(w=>src==='cursor'?/^cursor models/i.test(w.label):
-  src==='antigravity'?/^gemini.*weekly$/i.test(w.label):/^(weekly|每周)$/i.test(w.label));
- const primary=preferred||windows.find(w=>/week|每周/i.test(w.label))||windows.find(w=>/month|每月/i.test(w.label))||windows[0];
- // Keep the usual window on ties. A more constrained pool takes precedence at 90%.
- const headline=windows.reduce((best,w)=>w.usedPercent>=90&&w.usedPercent>best.usedPercent?w:best,primary);
- return {window:headline,promoted:headline!==primary};
-}
 function usageProblem(d,source){if(source==='grok'){const status=d.usageStatus?.grok;if(status==='account_mismatch')return 'Accounts do not match';if(status==='missing')return 'Login unavailable';}return ({auth_required:'Sign in to Claude Code',token_expired:'Expired · open Claude Code to refresh',access_denied:'Account access denied',keychain:'Allow Keychain access for Cursor on this Mac',rate_limited:'Rate limited · retrying',timeout:'Refresh timed out',error:'Refresh failed',nodata:'Quota unavailable'})[d.usageStatus?.[source]]||''}
 function usageFreshness(d,source,rec){if(!rec?.windows?.length)return 'missing';const status=d.usageStatus?.[source];return !rec.updatedAt||d.now-rec.updatedAt>900000||(status&&status!=='ok')?'cached':'fresh'}
 function connectionRows(d,permission,soundOn){
@@ -675,9 +623,9 @@ function showSubscription(lab,sub,now){
  line.append(el('strong',null,monthlyPrice(sub.cents,sub.currency)));
  if(sub.renewal){
   const date=new Date(sub.renewal+'T00:00:00');
-  const day=date.toLocaleDateString('en-US',{month:'short',day:'numeric',...(date.getFullYear()!==new Date(now).getFullYear()?{year:'numeric'}:{})});
+  const day=date.toLocaleDateString('en-US',{month:'short',day:'numeric',...(date.getFullYear()!==new Date(now).getFullYear()&&(date<now||date-now>90*86400000)?{year:'numeric'}:{})});
   const next=sub.next;
-  if(next)line.append(' · '+day+' → '+next.plan+' '+monthlyPrice(next.cents,sub.currency));
+  if(next)line.append(' · ',el('span','renewal-date',day),' → '+next.plan+' '+monthlyPrice(next.cents,sub.currency));
   else line.append(' · Renews '+day);
  }
  line.title=line.textContent;
@@ -758,12 +706,12 @@ function usageHeading(lab,d,rec,src,name){
  }
  if(details.length)lab.append(el('span','window-status',details.join(' · ')));
 }
-function usageBar(d,rec,w,src,name,stale,promoted=false){
+function usageBar(d,rec,w,src,name,stale){
  const label=windowLabel(w.label,true),pct=Math.round(w.usedPercent),bar=el('div','bar'),fill=el('i');
  fill.style.width=Math.min(100,Math.max(0,pct))+'%';
  bar.classList.toggle('old',!!stale||d.now-(w.updatedAt??rec.updatedAt)>900000||!!w.resetsAt&&w.resetsAt*1000<=d.now);
- bar.classList.toggle('warn',!promoted&&pct>=80&&pct<90);
- bar.classList.toggle('high',promoted||pct>=90);
+ bar.classList.toggle('warn',pct>=80&&pct<90);
+ bar.classList.toggle('high',pct>=90);
  for(const [k,v] of [['role','progressbar'],['aria-label',(src==='cursor'?'Cursor: '+label:name+' '+label)+' usage'],['aria-valuemin','0'],['aria-valuemax','100'],['aria-valuenow',String(pct)]])bar.setAttribute(k,v);
  bar.appendChild(fill);
  return bar;
@@ -773,85 +721,41 @@ function multiUsage(d,rec,src,name){
  const list=el('div','usage-windows'),stale=usageProblem(d,src)||(usageFreshness(d,src,rec)==='cached'?'Cached · '+ago(d.now-rec.updatedAt):'');
  for(const w of rec.windows){
   const label=windowLabel(w.label,true),pct=Math.round(w.usedPercent),bar=usageBar(d,rec,w,src,name,stale);
-  const rowName=el('span','window-name',cursor?label.replace(/ models$/i,''):label);
-  if(cursor&&rowName.textContent!==label)rowName.append(el('span','models-suffix',' models'));
+  const short=label.replace(/^5 hours$/i,'5h').replace(/^Weekly Sonnet$/i,'Sonnet').replace(' · ',' ');
+  const rowName=el('span','window-name',short);
+  rowName.title=label;
   const row=el('div','usage-limit');
   row.append(rowName,bar,el('strong',null,pct+'%'));list.append(row);
   if(!shared||w===rec.windows.at(-1)){
    let reset='No reset time';
    if(!w.resetsAt&&src==='antigravity')continue;
-   if(w.resetsAt)reset=cursor||src==='antigravity'?(w.resetsAt*1000<=d.now?'Reset due':'Resets in '+until(w.resetsAt)):claudeReset(w.resetsAt,d.now,stale);
+   if(w.resetsAt)reset=src!=='claude'?(w.resetsAt*1000<=d.now?'Reset due':'Resets in '+until(w.resetsAt)):claudeReset(w.resetsAt,d.now,stale);
    if(w.resetsAt){
     const at=new Date(w.resetsAt*1000).toLocaleString('en-GB',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
-    reset=d.historical?'Reset · '+at:src==='claude'?reset:reset+' · '+at;
+    if(src!=='claude')reset+=' · '+at;
    }
-   row.append(el('span','window-reset',reset));
+   const line=el('span','window-reset');
+   const [main,extra]=reset.split(' · ');
+   if(main.startsWith('Resets '))line.append(el('span','reset-prefix','Resets '),main.slice(7));
+   else line.append(main);
+   if(extra)line.append(el('span',extra==='updating'?null:'reset-extra',' · '+extra));
+   line.title=reset;
+   row.append(line);
   }
  }
  if(stale)list.append(el('span','window-status',stale));
  return list;
 }
-function providerUsage(d,src,name,open){
- const rec=d.usage?.[src],fresh=usageFreshness(d,src,rec);
+function providerUsage(d,src,name){
+ const rec=d.usage?.[src];
  let windows=rec?.windows||[];
- if(src==='antigravity')windows=fresh==='fresh'?windows.filter(w=>!w.resetsAt||w.resetsAt*1000>d.now):[];
- const item=el('div','usage-item '+src),more=windows.length>0;
- const summary=el(more?'button':'div','usage-summary'),lab=el('span','usage-label');
+ if(src==='antigravity')windows=usageFreshness(d,src,rec)==='fresh'?windows.filter(w=>!w.resetsAt||w.resetsAt*1000>d.now):[];
+ const item=el('div','usage-item '+src),account=el('div','usage-account'),lab=el('div','usage-label');
  usageHeading(lab,d,rec,src,name);
- summary.append(lab);
- item.append(summary);
- const problem=usageProblem(d,src)||(fresh==='cached'?'Cached · '+ago(d.now-rec.updatedAt):'');
- if(windows.length){
-  const {window:w,promoted}=usageSelection(src,windows),pct=Math.round(w.usedPercent);
-  const label=windowLabel(w.label,true);
-  const period=/week|每周/i.test(label)?'wk':/month|每月/i.test(label)?'mo':src==='cursor'?'':/5 hours|5h/i.test(label)?'5h':label;
-  const countdown=d.historical?'':w.resetsAt?(w.resetsAt*1000<=d.now?'Reset due':'Resets in '+until(w.resetsAt)):'';
-  const hint=[countdown==='Reset due'?'Due':countdown.replace('Resets in ','').split(' ')[0],period].filter(Boolean).join(' · ');
-  const bar=usageBar(d,rec,w,src,name,problem,promoted);
-  const windowHint=el('span','usage-window',hint);
-  if(promoted||pct>=90){
-   if(promoted)windowHint.textContent=label.replace(/^weekly +/i,'').replace(/ models$/i,'').replace(' · ',' ').replace(/weekly$/i,'wk').replace(/5 hours/i,'5h');
-   summary.classList.add('critical');
-  }else if(src==='antigravity'&&label.includes(' · ')){
-   const pool=el('span','usage-pool',label.split(' · ')[0]+' ');
-   windowHint.prepend(pool);
-  }
-  windowHint.title=[label,countdown].filter(Boolean).join(' · ');
-  summary.append(windowHint,bar,el('strong','usage-pct',pct+'%'));
-  if(windows.length>1){
-   const glance=el('span','windows');
-   for(const part of windows){
-    const title=windowLabel(part.label,true).replace(/^Weekly Sonnet/i,'Sonnet').replace(/ models$/i,'').replace(' · ',' ').replace(/5 hours/i,'5h');
-    glance.append(el('span',part.usedPercent>=90?'hot':null,title+' '+Math.round(part.usedPercent)+'%'));
-   }
-   summary.append(glance);
-  }
-  if(problem)summary.append(el('span','usage-foot',[problem,countdown].filter(Boolean).join(' · ')));
-  if(!promoted&&src==='cursor'&&/other/i.test(label))summary.append(el('span','usage-foot',label));
- }else summary.append(el('span','usage-foot',problem||'Usage unavailable'));
- if(d.billing?.[src])showSubscription(summary,d.billing[src],d.now);
- // Preserve the user's disclosure choice even if a poll temporarily removes the button.
- if(open)item.setAttribute('data-expanded','');
- if(more){
-  const details=el('div','usage-details'),arrow=el('i','ri-arrow-right-s-line');
-  details.id='limits-'+src;
-  details.append(multiUsage(d,{...rec,windows},src,name));
-  item.append(details);
-  arrow.setAttribute('aria-hidden','true');
-  summary.append(arrow);
-  summary.setAttribute('aria-controls',details.id);
-  function toggle(expanded){
-   item.toggleAttribute('data-expanded',expanded);
-   summary.setAttribute('aria-expanded',String(expanded));
-   details.setAttribute('aria-hidden',String(!expanded));
-   details.inert=!expanded;
-  }
-  toggle(open);
-  summary.onclick=()=>{
-   toggle(!item.hasAttribute('data-expanded'));
-   try{localStorage.setItem('limits-'+src,String(item.hasAttribute('data-expanded')))}catch{}
-  };
- }
+ account.append(lab);
+ if(d.billing?.[src])showSubscription(account,d.billing[src],d.now);
+ item.append(account,windows.length?multiUsage(d,{...rec,windows},src,name):
+  el('span','usage-foot',usageProblem(d,src)||'Usage unavailable'));
  return item;
 }
 function renderUsage(d){
@@ -867,16 +771,9 @@ function renderUsage(d){
  const box=$('usage'),top=box.scrollTop,pageTop=box.ownerDocument.body.scrollTop;
  const providers=[['claude','Claude'],['antigravity','Antigravity'],['codex','Codex'],['cursor','Cursor'],['grok','Grok Bot']];
  providers.forEach(([src,name],i)=>{
-  const old=box.children[i],button=old?.querySelector('button');
-  let open=old?.hasAttribute('data-expanded');
-  if(!old)try{open=localStorage.getItem('limits-'+src)==='true'}catch{}
-  const item=providerUsage(d,src,name,!!open);
+  const old=box.children[i],item=providerUsage(d,src,name);
   if(!old)box.append(item);
-  else if(!old.isEqualNode(item)){
-   const focused=button&&button===box.ownerDocument.activeElement;
-   old.replaceWith(item);
-   if(focused)item.querySelector('button')?.focus({preventScroll:true});
-  }
+  else if(!old.isEqualNode(item))old.replaceWith(item);
  });
  if(top)box.scrollTop=top;
  if(pageTop)box.ownerDocument.body.scrollTop=pageTop;
@@ -940,14 +837,8 @@ function optimizationTip(d){
  return '';
 }
 function renderHistory(d){
- const past=$('previous-week').getAttribute('aria-pressed')==='true';
- const snapshot=d.history?.lastWeek;
- $('snapshot').hidden=!past;
- $('snapshot').textContent=past?(snapshot?'Quota snapshot · '+snapshot.date+' · Current monthly costs':'No quota snapshot saved last week.'):'';
- $('usage').hidden=past&&!snapshot;
- if(past&&snapshot)renderUsage({...snapshot,historical:true,billing:d.billing});
- else renderUsage(d);
- const tip=past?'':optimizationTip(d);
+ renderUsage(d);
+ const tip=optimizationTip(d);
  $('tip').hidden=!tip;
  $('tip').textContent=tip?'Tip · '+tip:'';
  const days=d.history?.days||[],chart=$('week-bars');
@@ -968,10 +859,6 @@ function renderHistory(d){
  }));
 }
 function setupView(){
- for(const button of document.querySelectorAll('.weeks button'))button.onclick=()=>{
-  for(const other of button.parentNode.children)other.setAttribute('aria-pressed',String(other===button));
-  if(latest)renderHistory(latest);
- };
  $('pulse').onclick=()=>$('activity-dialog').showModal();
  $('today').onclick=()=>{
   $('review-dialog').showModal();
