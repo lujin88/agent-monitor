@@ -49,7 +49,7 @@ async function check(engine) {
       if (url.pathname === '/state' && offline) return route.abort();
       if (url.pathname === '/state') return route.fulfill({json:{
         now, sessions, billing, usage,
-        reports:{sources:{}}, history:{days:[]}
+        reports:{sources:{}}, history:{days:[{date:'2026-12-30',count:8}]}
       }});
       return route.abort();
     });
@@ -195,6 +195,22 @@ async function check(engine) {
       for(const width of [320,390,768,1440]){
         await page.setViewportSize({width,height:844});
         assert.ok(await page.evaluate(()=>document.body.scrollWidth<=innerWidth));
+        if(width===1440){
+          const rows=await page.evaluate(()=>{
+            function textTop(selector){
+              const range=document.createRange();
+              range.selectNodeContents(document.querySelector(selector).firstChild);
+              return range.getBoundingClientRect().top;
+            }
+            return [['.task-summary h2','.completed h2','.spend-label'],
+              ['#task-summary','#today strong','#monthly strong span']].map(row=>row.map(textTop));
+          });
+          for(const row of rows)assert.deepEqual(row,[row[0],row[0],row[0]]);
+        }
+        if(busy && width<=390){
+          const order=await page.evaluate(()=>['.need','.running','.usage-section'].map(s=>document.querySelector(s).getBoundingClientRect().top));
+          assert.ok(order[0]<order[1] && order[1]<order[2]);
+        }
         assert.equal(await page.evaluate(()=>document.querySelector('.hero').getBoundingClientRect().left-
           document.querySelector('.usage-heading h2').getBoundingClientRect().left),0);
       }

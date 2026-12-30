@@ -361,7 +361,7 @@ dialog .list-hint{color:var(--muted);margin-top:12px}
 @media(min-width:1024px) and (max-height:820px){#pulse .agent-row .agent-detail{display:none}#pulse{gap:12px}}
 @media(min-width:1024px) and (max-height:806px){#pulse[data-rows="many"]{gap:5px}}
 
-#pulse strong:after,#today:after{content:'\ea6e';font-family:remixicon;margin-left:auto;color:var(--muted)}
+#pulse strong:after{content:'\ea6e';font-family:remixicon;margin-left:auto;color:var(--muted)}
 .running .section-body{justify-content:flex-start;flex-shrink:0}
 #today{display:flex;align-items:center;gap:8px;color:var(--muted)}
 #week-bars{container-type:size;min-height:0;display:flex;justify-content:space-between;gap:8px;flex:1;align-items:stretch;margin-top:12px}
@@ -448,7 +448,17 @@ button.trouble-pill:hover{filter:brightness(1.08)}
 .summary-band #week-bars i{height:calc(var(--fraction)*100cqh);background:var(--muted)}
 .summary-band #week-bars span:last-child i{background:var(--link)}
 .summary-band #week-bars:empty{display:none}
-.summary-band #today{flex-wrap:wrap}
+.summary-band #today{display:block;width:fit-content}
+#today strong{display:block}
+#today strong:after{content:'\ea6e' / '';font:var(--fs-15) remixicon;margin-inline-start:8px;color:var(--muted)}
+@media(min-width:1024px){
+ .summary-band,.summary-band .section-body{align-items:start}
+ .summary-band :is(h2,.spend-label){display:block;font-size:var(--fs-13);line-height:var(--lh-13);font-weight:600}
+ .summary-band :is(#task-summary,#today strong,#monthly strong){margin-top:8px;font-size:var(--fs-24);line-height:var(--lh-24);letter-spacing:var(--ls-tight)}
+ .summary-band #today{align-content:start}
+ .summary-band #monthly strong{align-content:start}
+ .summary-band #week-bars{margin-top:8px}
+}
 .summary-band :is(#monthly,.conn,#today){color:var(--ink)}
 .cost-summary{min-width:0;container-type:inline-size}
 .usage-section{grid-area:2/1/4/2}
@@ -458,7 +468,7 @@ main:not(.has-needs)>.need,main:not(.has-live)>.running{display:none}
 main:not(.has-needs):not(.has-live)>.usage-section{grid-column:1/-1}
 .usage{justify-content:start;gap:var(--card-pad)}
 @media(max-width:1023px){.shell>main{display:flex}.summary-band{order:-2}}
-@media(max-width:760px){.summary-band{grid-template-columns:1fr}.summary-band .section-body{grid-template-columns:1fr auto}.summary-band #week-bars{height:48px}}
+@media(max-width:760px){main>.need{order:-1}main>.running{order:-1}.summary-band{grid-template-columns:1fr}.summary-band .section-body{grid-template-columns:1fr auto}.summary-band #week-bars{height:48px}}
 </style>
 </head>
 <body><a class="skip-link" href="#main">Skip to content</a><div class="shell">
@@ -472,7 +482,7 @@ main:not(.has-needs):not(.has-live)>.usage-section{grid-column:1/-1}
  <div class="section-body"><button id="today" aria-haspopup="dialog" title="Review recent completions"></button><div id="week-bars" role="group" aria-label="Reported completions over seven days"></div></div>
 </section>
  <div class="cost-summary">  <div class="spend">
-   <div><div id="monthly" hidden>Monthly spend<strong></strong></div><button id="edit-cost" disabled aria-haspopup="dialog">Set monthly costs</button><span id="cost-description" hidden></span></div>
+   <div><div id="monthly" hidden><span class="spend-label">Monthly spend</span><strong></strong></div><button id="edit-cost" disabled aria-haspopup="dialog">Set monthly costs</button><span id="cost-description" hidden></span></div>
    <button id="chat-status" aria-haspopup="dialog"><span class="conn" id="conn"><i></i><span>Connecting</span></span></button>
   </div>
  </div>
