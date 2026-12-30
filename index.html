@@ -305,6 +305,23 @@ button:disabled{opacity:.4;cursor:default}
 .hero{gap:var(--card-gap);container-type:inline-size}
 .spend{display:flex;align-items:end;justify-content:space-between;gap:8px}
 #chat-status{flex:none}
+#orca-memory{font-size:var(--fs-12);line-height:var(--lh-12);min-width:0}
+#orca-memory header{display:flex;justify-content:space-between;gap:4px;font-weight:500}
+#orca-memory .bar{display:flex;margin:4px 0}
+#orca-memory i{border-radius:0}
+#orca-memory small{display:flex;flex-wrap:wrap;gap:0 4px;font-size:var(--fs-11);color:var(--muted)}
+#orca-memory small span{white-space:nowrap}
+#orca-memory small span:not(:last-child):before{content:'';display:inline-block;width:6px;height:6px;border-radius:50%;margin:0 4px 1px 0;background:var(--run-strong)}
+#orca-memory i+i,#orca-memory small span:nth-child(2):before{background:var(--ready-strong)}
+@container (min-width:840px){
+ .spend{display:grid;grid-template-columns:34% repeat(2,minmax(0,1fr));gap:var(--card-gap)}
+ #chat-status{justify-self:end}
+ #orca-memory{align-self:center}
+}
+@container (max-width:839.99px){
+ .spend{flex-wrap:wrap;row-gap:var(--card-gap)}
+ #orca-memory{order:1;flex:0 0 100%}
+}
 .spend>div{min-width:0;overflow-wrap:anywhere;display:flex;flex-wrap:wrap;align-items:end;gap:8px}
 .spend #edit-cost{margin:0;padding:0;text-align:left;font-size:var(--fs-15);line-height:var(--lh-15)}
 #monthly:not([hidden])+#edit-cost:before{content:'·';margin-right:8px;color:var(--muted)}
@@ -425,6 +442,7 @@ button.trouble-pill:hover{filter:brightness(1.08)}
  <div class="section-body hero">
   <div class="spend">
    <div><div id="monthly" hidden>Monthly spend<strong></strong></div><button id="edit-cost" disabled aria-haspopup="dialog">Set monthly costs</button></div>
+   <section id="orca-memory"><header>Orca memory <strong>—</strong></header></section>
    <button id="chat-status" aria-haspopup="dialog"><span class="conn" id="conn"><i></i><span>Connecting</span></span></button>
   </div>
   <div class="usage" id="usage"></div>
@@ -805,6 +823,45 @@ function providerUsage(d,src,name){
   el('span','usage-foot',usageProblem(d,src)||'Usage unavailable'));
  return item;
 }
+function renderMemory(sample){
+ const box=$('orca-memory'),head=el('header',null,'Orca memory ');
+ const gb=n=>Number((n/1024**3).toFixed(1));
+ const size=n=>n>=1024**3?gb(n)+' GB':Math.round(n/1024**2)+' MB';
+ head.append(el('strong',null,sample?gb(sample.used)+' / '+gb(sample.total)+' GB':'—'));
+ box.replaceChildren(head);
+ if(!sample)return;
+ const {orca,agents,used,total}=sample,bar=el('div','bar'),legend=el('small');
+ for(const n of [orca,agents]){
+  const segment=el('i');
+  segment.style.width=n/total*100+'%';
+  bar.append(segment);
+ }
+ legend.append(el('span',null,'Orca '+size(orca)),' · ',el('span',null,'Agents '+size(agents)),
+  ' · ',el('span',null,'Other '+size(Math.max(0,used-orca-agents))));
+ box.append(bar,legend);
+}
+function watchMemory(){
+ let timer,request;
+ async function refresh(){
+  clearTimeout(timer);
+  request?.abort();
+  if(document.hidden){renderMemory(null);return}
+  const controller=request=new AbortController();
+  const timeout=setTimeout(()=>controller.abort(),5000);
+  try{
+   const response=await api('/orca-memory',undefined,controller.signal);
+   const sample=response.ok?await response.json():null;
+   if(request===controller)renderMemory(sample);
+  }catch{
+   if(request===controller)renderMemory(null);
+  }finally{
+   clearTimeout(timeout);
+   if(request===controller&&!document.hidden)timer=setTimeout(refresh,30000);
+  }
+ }
+ document.addEventListener('visibilitychange',refresh);
+ refresh();
+}
 function renderUsage(d){
  const edit=$('edit-cost');
  if(edit){
@@ -1066,5 +1123,5 @@ function poll(afterAction=false){
 $('sound').onclick=async()=>{if(!audio)audio=new(window.AudioContext||window.webkitAudioContext)();audio.resume();sound=!sound;$('sound').classList.toggle('on',sound);$('sound').setAttribute('aria-pressed',String(sound));$('sound').setAttribute('aria-label',sound?'Mute sound':'Enable sound');$('sound').title=sound?'Mute sound':'Enable sound';$('sound').textContent=sound?'Mute sound':'Enable sound';if(sound){chime();if(typeof Notification!=='undefined'&&isSecureContext){let permission=Notification.permission;if(permission==='default')permission=await Notification.requestPermission();notice(permission==='granted'?'Sound and browser notifications enabled.':'Sound enabled. Browser notifications are blocked.')}else notice('Sound enabled. Keep this Dashboard open for alerts.')}};setInterval(()=>{
  updateCountdowns();
  if(latest?.needAll)prioritizeApproval(batchApprovals(latest.needAll));
-},1000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll()});setupView();poll();setInterval(poll,1500)})();
+},1000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll()});setupView();poll();watchMemory();setInterval(poll,1500)})();
 </script></body></html>
