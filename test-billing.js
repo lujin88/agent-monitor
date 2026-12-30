@@ -22,7 +22,10 @@ assert.deepEqual(providers.map(o=>o.value),['claude','antigravity','codex','curs
 assert.match(providers.at(-1).textContent,/Cursor.*Grok Bot/);
 assert.equal(ctx.$('edit-cost').textContent,'Set monthly costs');
 render({...billing,grok:a});
-assert.equal(ctx.$('edit-cost').textContent,'Edit');
+assert.equal(ctx.$('edit-cost').textContent,'Edit costs');
+assert.equal(ctx.$('edit-cost').getAttribute('aria-label'),'Edit costs');
+const description=ctx.$('edit-cost').getAttribute('aria-describedby');
+assert.equal(ctx.$(description).textContent,'total $1.21/mo + €5/mo');
 assert.equal(doc.querySelector('#monthly strong').textContent,'$1.21/mo + €5/mo');
 assert.equal(doc.querySelectorAll('.cost-info strong').length,3);
 assert.equal(doc.querySelector('.grok .cost-info').textContent,'Included with Cursor');
@@ -31,6 +34,8 @@ assert.equal(doc.querySelector('.cost-info b'),null);
 assert.match(doc.querySelector('.cost-info').textContent,/Jan 10 → Future \$2\/mo/);
 render({});
 assert.equal(doc.querySelectorAll('.cost-info').length,0);
+assert.equal(ctx.$('edit-cost').hasAttribute('aria-describedby'),false);
+assert.equal(ctx.$(description).textContent,'');
 console.log('Billing UI: empty state, safe text, mixed currencies, cents and scheduled changes passed.');
 
 (async()=>{

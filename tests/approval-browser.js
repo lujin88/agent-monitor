@@ -26,6 +26,7 @@ async function check(engine) {
     const page = await browser.newPage({timezoneId:'UTC'});
     page.setDefaultTimeout(6000);
     const now = Date.UTC(2026,11,30,12);
+    const billing = {claude:{plan:'Pro',currency:'USD',cents:19950}};
     const request = {
       id:'claude:demo', source:'claude', status:'needs_action', updatedAt:now,
       title:'检查构建文件', message:'Agent says (unverified): 请检查' + 'A'.repeat(120),
@@ -34,8 +35,13 @@ async function check(engine) {
     await page.route('**/*', route => {
       const url = new URL(route.request().url());
       if (url.pathname === '/') return route.fulfill({path:path.resolve(__dirname,'../index.html')});
+      if (url.pathname === '/billing') {
+        const {provider,subscription} = route.request().postDataJSON();
+        billing[provider] = subscription;
+        return route.fulfill({json:{billing}});
+      }
       if (url.pathname === '/state') return route.fulfill({json:{
-        now, sessions:[request], billing:{claude:{currency:'EUR',cents:1000}}, usage:{},
+        now, sessions:[request], billing, usage:{},
         reports:{sources:{}}, history:{days:[]}
       }});
       return route.abort();
@@ -67,6 +73,62 @@ async function check(engine) {
     assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');
     const zero = await contrast(page.locator('#pulse strong'),'.section-body');
     const edit = await contrast(page.locator('#edit-cost'),'.hero');
+    const button = page.getByRole('button',{name:'Edit costs',exact:true});
+    // Sweep every width including the previous 384/385 and 389/390 transitions.
+    const singleWidths = Array.from({length:71},(_,i)=>320+i);
+    const dualWidths = [320,340,375,384,385,389,390];
+    const cases = [...singleWidths.map(width=>[width,false]),...dualWidths.map(width=>[width,true])];
+    for (const [width,dual] of cases) {
+      if(dual && !billing.cursor){
+        billing.claude.cents=16000;
+        billing.cursor={currency:'EUR',cents:2000};
+        await page.reload();
+        await page.getByText('$160/mo + €20/mo',{exact:true}).waitFor();
+      }
+      await page.setViewportSize({width,height:844});
+      assert.equal(await button.textContent(),'Edit costs');
+      assert.equal(await page.locator('#monthly strong').textContent(),dual?'$160/mo + €20/mo':'$199.50/mo');
+      assert.ok(await button.evaluate(node => {
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        const rect = node.getBoundingClientRect();
+        const total = document.querySelector('#monthly strong');
+        const amount = total.getBoundingClientRect();
+        const prices = [...total.children];
+        const intact = prices.length > 0 && prices.every(price => {
+          const text = document.createRange();
+          text.selectNodeContents(price);
+          return text.getClientRects().length === 1 && price.getBoundingClientRect().right <= amount.right + 0.5;
+        });
+        const status = document.querySelector('#chat-status').getBoundingClientRect();
+        return intact && node.closest('.spend').getBoundingClientRect().height === 60 &&
+          range.getClientRects().length === 1 && amount.right <= rect.left &&
+          Math.abs(amount.y - rect.y) < 1 && rect.right <= status.left &&
+          status.right <= innerWidth && document.body.scrollWidth <= innerWidth;
+      }), 'Amount and Edit costs share a row at '+width+'px');
+      assert.equal(await button.evaluate(node => document.getElementById(node.getAttribute('aria-describedby')).textContent),
+        dual?'total $160/mo + €20/mo':'total $199.50/mo');
+    }
+    await page.locator('#chat-status').focus();
+    // WebKit on macOS uses Option-Tab to include buttons in keyboard navigation.
+    await page.keyboard.press(engine === webkit ? 'Alt+Shift+Tab' : 'Shift+Tab');
+    assert.ok(await button.evaluate(node => node.matches(':focus-visible') &&
+      getComputedStyle(node).outlineStyle !== 'none'), 'Keyboard focus is visible on Edit costs');
+    await page.keyboard.press('Enter');
+    await page.locator('#cost-dialog[open]').waitFor();
+    await page.keyboard.press('Escape');
+    await page.locator('#cost-dialog').waitFor({state:'hidden'});
+    assert.ok(await button.evaluate(node => node === document.activeElement), 'Escape returns focus');
+    await page.keyboard.press('Space');
+    await page.locator('#cost-dialog[open]').waitFor();
+    await page.locator('#cost-form [name=price]').fill('199.50');
+    await page.locator('#cost-form [type=submit]').click();
+    await page.locator('#cost-dialog').waitFor({state:'hidden'});
+    assert.ok(await button.evaluate(node => node === document.activeElement), 'Save returns focus');
+    assert.equal(await button.evaluate(node => document.getElementById(node.getAttribute('aria-describedby')).textContent),
+      'total $199.50/mo + €20/mo');
+    assert.deepEqual(await page.locator('#monthly strong span').allTextContents(),['$199.50/mo',' + €20/mo']);
+    assert.equal(await page.locator('.spend').evaluate(node => node.offsetHeight),60);
     console.log(engine.name(),{hover,zero,edit});
   } finally { await browser.close(); }
 }

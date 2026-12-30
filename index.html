@@ -319,8 +319,28 @@ dialog .list-hint{color:var(--muted);margin-top:12px}
 .spend #edit-cost{margin:0;padding:0;text-align:left;font-size:var(--fs-15);line-height:var(--lh-15)}
 #monthly:not([hidden])+#edit-cost:before{content:'·';margin-right:8px;color:var(--muted)}
 #monthly{min-width:0;font-size:var(--fs-12);line-height:var(--lh-12);color:var(--muted)}
-#monthly strong{display:flex;align-items:center;min-height:var(--touch)}
+#monthly strong{display:flex;flex-wrap:wrap;align-content:center;column-gap:.25em;min-height:var(--touch)}
+#monthly strong span{white-space:nowrap}
 #monthly strong,#today strong{font-size:var(--fs-24);line-height:var(--lh-24);letter-spacing:var(--ls-tight);color:var(--ink)}
+@container (max-width:360px){
+ #monthly{flex:1 1 min-content;min-width:min-content}
+ .spend #edit-cost{white-space:nowrap}
+ #monthly.multi-currency strong{font-size:var(--fs-17);line-height:var(--lh-15)}
+ #monthly.multi-currency+#edit-cost{font-size:var(--fs-13)}
+ #monthly.multi-currency+#edit-cost:before{display:none}
+}
+@container (max-width:326px){
+ #monthly strong{font-size:var(--fs-20);line-height:var(--lh-20)}
+ .spend #edit-cost{font-size:var(--fs-13)}
+ #monthly:not([hidden])+#edit-cost:before{display:none}
+}
+@container (max-width:285px){
+ #monthly strong{font-size:var(--fs-17);line-height:var(--lh-17)}
+}
+@container (max-width:270px){
+ .spend>div{gap:6px}
+ #monthly strong,#monthly.multi-currency strong{font-size:var(--fs-15);line-height:var(--lh-15)}
+}
 .usage{display:flex;container:usage / inline-size;flex-direction:column;flex:auto;justify-content:space-evenly;gap:12px}
 #tip{margin-inline:calc(8px - var(--card-pad));margin-bottom:calc(8px - var(--card-pad));padding:12px calc(var(--card-pad) - 8px);background:var(--run-bg);color:var(--ink);border-radius:var(--r-ctl)}
 .shell.is-offline #tip{display:none}
@@ -435,7 +455,7 @@ button.trouble-pill:hover{filter:brightness(1.08)}
  <div class="running-head usage-heading"><h2>Usage &amp; limits</h2></div>
  <div class="section-body hero">
   <div class="spend">
-   <div><div id="monthly" hidden>Monthly spend<strong></strong></div><button id="edit-cost" disabled aria-haspopup="dialog">Set monthly costs</button></div>
+   <div><div id="monthly" hidden>Monthly spend<strong></strong></div><button id="edit-cost" disabled aria-haspopup="dialog">Set monthly costs</button><span id="cost-description" hidden></span></div>
    <button id="chat-status" aria-haspopup="dialog"><span class="conn" id="conn"><i></i><span>Connecting</span></span></button>
   </div>
   <div class="usage" id="usage">
@@ -891,9 +911,17 @@ function renderUsage(d){
   edit.disabled=false;
   const total=monthlyTotal(d.billing||{});
   $('monthly').hidden=!total;
-  $('monthly').querySelector('strong').textContent=total;
-  edit.textContent=total?'Edit':'Set monthly costs';
-  edit.setAttribute('aria-label',total?'Edit monthly costs, total '+total:edit.textContent);
+  const amount=$('monthly').querySelector('strong');
+  if(amount.textContent!==total){
+   const parts=total?total.split(' + '):[];
+   amount.replaceChildren(...parts.map((price,i)=>el('span',null,(i?' + ':'')+price)));
+  }
+  edit.textContent=total?'Edit costs':'Set monthly costs';
+  edit.setAttribute('aria-label',edit.textContent);
+  $('cost-description').textContent=total?'total '+total:'';
+  if(total)edit.setAttribute('aria-describedby','cost-description');
+  else edit.removeAttribute('aria-describedby');
+  $('monthly').classList.toggle('multi-currency',total.includes(' + '));
  }
  const box=$('usage'),top=box.scrollTop,pageTop=box.ownerDocument.body.scrollTop;
  const providers=[['claude','Claude'],['antigravity','Antigravity'],['codex','Codex'],['cursor','Cursor'],['grok','Grok Bot']];
