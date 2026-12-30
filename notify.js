@@ -59,7 +59,7 @@ function post(payload) {
   const body = JSON.stringify({
     source,
     status: sendStatus,
-    event: event === 'SessionEnd' ? event : undefined,
+    event: ['SessionEnd','Interrupt','StopFailure'].includes(event) ? event : undefined,
     errorType: stopFailure && !isGrok ? clipText(p.error, 40) || 'unknown' : undefined,
     session: p.session_id || p.thread_id || p.sessionId || p.conversation_id || 'default',
     project: cwd ? path.basename(cwd) : '',

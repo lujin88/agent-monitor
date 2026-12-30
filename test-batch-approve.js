@@ -69,6 +69,19 @@ const confirmed = async () => ({ ok: true, status: 200, json: async () => ({ ok:
   assert.equal(w.document.querySelectorAll('.batch-pick').length, 0, 'single approval: no checkboxes');
   w.close();
 
+  // The visual clamp must not truncate the request that the user reviews.
+  const long = approval('long', 'aid00000000000l1');
+  long.title = 'Review the release checklist and install the required dependencies before publishing the dashboard for all projects and workspaces on this Mac';
+  const single = page(() => base([long]), confirmed);
+  await tick(50);
+  const doc = single.w.document;
+  const title = doc.querySelector('.need-list .live-title');
+  assert.equal(single.w.getComputedStyle(title).getPropertyValue('-webkit-line-clamp'), '2');
+  doc.querySelector('.need-list .action.primary').click();
+  assert.equal(doc.querySelector('#approval-heading').textContent, long.title);
+  assert.equal(single.decides.length, 0);
+  single.w.close();
+
   // Mixed outcome: one confirmed, one expired, one unconfirmed. The summary says so.
   const s2 = [approval('x', 'aid00000000000x1'), approval('y', 'aid00000000000y2'), approval('z', 'aid00000000000z3')];
   const p2 = page(() => base(s2), async (body) => body.aid.endsWith('1') ? confirmed() : body.aid.endsWith('2')
@@ -78,7 +91,7 @@ const confirmed = async () => ({ ok: true, status: 200, json: async () => ({ ok:
   const msg = p2.w.document.getElementById('notice').textContent;
   assert.equal(p2.decides.length, 3);
   assert(msg.includes('1 approved') && msg.includes('1 expired') && msg.includes('1 unconfirmed') && msg.endsWith('Check the app.'), msg);
-  assert(p2.w.document.querySelector('.mast #notice'), 'the toast sits in the header, in the page flow');
+  assert(p2.w.document.querySelector('#messages #notice'), 'the toast sits in the header, in the page flow');
   assert(!/position:(fixed|absolute)/.test(html.match(/^\.notice\{.*$/m)[0]), 'the toast never floats over the page');
   assert(p2.w.document.getElementById('notice').className.includes('error'));
   p2.w.close();
@@ -88,7 +101,12 @@ const confirmed = async () => ({ ok: true, status: 200, json: async () => ({ ok:
   const p3 = page(() => base([old, approval('n', 'aid00000000000n1')]), confirmed);
   await tick(50);
   assert(p3.w.document.getElementById('batch-bar').hidden, 'one live + one expired: no batch');
+  assert(p3.w.document.querySelector('.need.has-deadline'), 'one live deadline prioritizes the approval panel');
   p3.w.close();
+  const p4 = page(() => base([old]), confirmed);
+  await tick(50);
+  assert(!p4.w.document.querySelector('.need.has-deadline'), 'expired approvals never displace usage');
+  p4.w.close();
 
   console.log('Batch approve passed: checkbox per request (checked by default), commands visible, untick survives refresh, only ticked sent, no duplicates, mixed-result summary, expired excluded, hidden below two.');
   process.exit(0);

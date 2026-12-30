@@ -352,8 +352,57 @@ async function checkRefreshServer() {
   assert.equal((await stop(s)).code, 0);
 }
 
+async function checkHistory() {
+  const s = await startServer('history');
+  const read = async box => (await call(box,'GET','/state')).json.history;
+  assert.equal((await read(s)).lastWeek,null);
+  const report = status => call(s,'POST','/event',{source:'codex',session:'repeat',status,title:'Private task'});
+  for (const status of ['running','done','done','running','done']) await report(status);
+  assert.equal((await read(s)).days.at(-1).count,2);
+  await stop(s);
+  const file = path.join(s.dir,'history.json');
+  assert.equal(fs.statSync(file).mode & 0o077,0);
+  assert(!fs.readFileSync(file,'utf8').includes('Private task'));
+  const restored = await startServer('history-reload',{},box=>{
+    fs.copyFileSync(file,path.join(box.dir,'history.json'));
+  });
+  assert.equal((await read(restored)).days.at(-1).count,2);
+  await stop(restored);
+}
+
+async function checkBilling() {
+  const s = await startServer('billing');
+  const state = async () => (await call(s,'GET','/state')).json.billing;
+  assert.deepEqual(await state(), {});
+  const sub = {plan:'Fixture', cents:1234, currency:'EUR', renewal:'2028-02-29', next:{plan:'Next', cents:0}};
+  const post = (subscription,provider='codex') => call(s,'POST','/billing',{provider,subscription});
+  assert.notEqual((await call(s,'POST','/billing',{provider:'codex',subscription:sub},'invalid')).status,200);
+  assert.equal((await post(sub,'other')).status,400);
+  assert.equal((await post(sub,'grok')).status,400);
+  for(const patch of [{cents:-1},{cents:1.5},{currency:'foo'},{renewal:'2027-02-29'},{renewal:undefined},{next:{plan:'',cents:3}},{unexpected:1}])
+    assert.equal((await post({...sub,...patch})).status,400);
+  assert.deepEqual(await state(), {});
+  assert.equal((await post(sub)).status,200);
+  assert.deepEqual(await state(), {codex:sub});
+  const file = path.join(s.dir,'billing.json');
+  assert.equal(fs.statSync(file).mode & 0o077,0);
+  const restored = await startServer('billing-reload',{},box=>{
+    fs.writeFileSync(path.join(box.dir,'billing.json'),JSON.stringify({codex:sub,cursor:sub,grok:sub}));
+  });
+  assert.deepEqual((await call(restored,'GET','/state')).json.billing,{codex:sub,cursor:sub});
+  await stop(restored);
+  assert.equal((await post(sub,'antigravity')).status,200);
+  assert.deepEqual((await state()).antigravity,sub);
+  assert.equal((await post(null,'antigravity')).status,200);
+  assert.equal((await post(null)).status,200);
+  assert.deepEqual(await state(), {});
+  await stop(s);
+}
+
 (async () => {
   try {
+    await checkHistory();
+    await checkBilling();
     checkHook();
     await checkGate();
     await checkReceipts();

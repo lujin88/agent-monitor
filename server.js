@@ -66,7 +66,7 @@ function cleanTempFiles(dir) {
   let names;
   try { names = fs.readdirSync(dir); } catch (_) { return; }
   for (const name of names) {
-    if (!/^(state|usage|reports)\.json\.\d+\.tmp$/.test(name)) continue;
+    if (!/^(state|usage|reports|billing|history)\.json\.\d+\.tmp$/.test(name)) continue;
     try { fs.unlinkSync(path.join(dir, name)); } catch (_) {}
   }
 }
@@ -128,6 +128,29 @@ const pending = Object.create(null); // approval id -> { res, id, timer, secret 
 const receipts = Object.create(null); // approval id -> decision sent, awaiting the hook's receipt
 
 // Plan usage (percent of the 5-hour / weekly limits), per source.
+// Manual prices are independent of provider usage snapshots. Amounts are integer cents.
+const BILLING_FILE = path.join(__dirname, 'billing.json');
+const billingProviders = ['claude', 'antigravity', 'codex', 'cursor'];
+function validPrice(p) {
+  return isRecord(p) && typeof p.plan === 'string' && p.plan.trim().length > 0 && p.plan.length <= 48 &&
+    Number.isSafeInteger(p.cents) && p.cents >= 0 && p.cents <= 99999999;
+}
+function validSubscription(s) {
+  if (!validPrice(s) || !['USD','EUR','GBP','CAD','AUD','CHF','CNY'].includes(s.currency)) return false;
+  if (s.renewal !== undefined) {
+    if (typeof s.renewal !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(s.renewal)) return false;
+    const date = new Date(s.renewal);
+    if (!Number.isFinite(+date) || date.toISOString().slice(0,10) !== s.renewal) return false;
+  }
+  return (s.next === undefined || (s.renewal && validPrice(s.next) &&
+    Object.keys(s.next).every(k => ['plan','cents'].includes(k)))) &&
+    Object.keys(s).every(k => ['plan','cents','currency','renewal','next'].includes(k));
+}
+// Grok Bot shares Cursor's subscription. Accept legacy files without charging
+// twice or discarding unrelated plans. Preserve the old entry until Cursor is edited.
+let { grok: legacyGrok, ...billing } = loadJson(BILLING_FILE, data => isRecord(data) && Object.entries(data).every(
+  ([provider, sub]) => (provider === 'grok' || billingProviders.includes(provider)) && validSubscription(sub))) || {};
+
 const USAGE_FILE = path.join(__dirname, 'usage.json');
 const usage = recordMap(loadJson(USAGE_FILE));
 // The Accessibility window observer depends on chats being visible on screen, so it is
@@ -296,6 +319,90 @@ const CODEX_BIN = process.env.CODEX_BIN || (fs.existsSync(BUNDLED_CODEX_BIN) ? B
 const CODEX_POLL_MS = 5 * 60 * 1000;
 let codexBusy = false;
 let stopCodex = null; // ends the running app-server poll (used on shutdown)
+
+// Calendar days belong to the monitor Mac, including when a paired device is abroad.
+const HISTORY_FILE = path.join(__dirname, 'history.json');
+const history = recordMap(loadJson(HISTORY_FILE, data => isRecord(data) &&
+  Object.values(data).every(day => isRecord(day) && Number.isSafeInteger(day.completed) && day.completed >= 0)));
+function dayKey(now, offset = 0) {
+  const d = new Date(now);
+  d.setDate(d.getDate() + offset);
+  return [d.getFullYear(), String(d.getMonth()+1).padStart(2,'0'), String(d.getDate()).padStart(2,'0')].join('-');
+}
+function recordHistory(now, completed = false) {
+  const key = dayKey(now), cutoff = dayKey(now, -13);
+  for (const date of Object.keys(history)) if (date < cutoff) delete history[date];
+  const day = history[key] ??= { completed: 0 };
+  if (completed) day.completed++;
+  else {
+    // Save a coherent reading, never fill missing accounts from a different day.
+    const snapshot = {};
+    for (const [src, rec] of Object.entries(currentUsage(now))) {
+      if (usageStatus[src] && usageStatus[src] !== 'ok') continue;
+      const windows = rec.windows?.filter(w => now - (w.updatedAt ?? rec.updatedAt) <= 900000 &&
+        (!w.resetsAt || w.resetsAt * 1000 > now));
+      if (windows?.length && now - rec.updatedAt <= 900000)
+        snapshot[src] = {updatedAt: rec.updatedAt, windows};
+    }
+    if (Object.keys(snapshot).length) day.snapshot = {now, usage: snapshot};
+  }
+  writeJson(HISTORY_FILE, JSON.stringify(history));
+}
+function dashboardHistory(now) {
+  const days = Array.from({length: 8}, (_, i) => {
+    const date = dayKey(now, i - 7);
+    return {date, count: history[date]?.completed ?? null};
+  });
+  const monday = -((new Date(now).getDay() + 6) % 7);
+  for (let i = 1; i <= 7; i++) {
+    const date = dayKey(now, monday - i);
+    if (history[date]?.snapshot) return {days, lastWeek: {date, ...history[date].snapshot}};
+  }
+  return {days, lastWeek: null};
+}
+
+// Read just quota buckets from the CLI. Never store the command response or account data.
+function antigravityWindows(result, now) {
+  const groups = result?.command?.data?.groups;
+  if (result?.status !== 'SUCCESS' || result.command?.name !== 'usage' || !Array.isArray(groups)) return [];
+  const rows = [];
+  for (const group of groups) {
+    if (typeof group?.name !== 'string' || !Array.isArray(group.buckets)) continue;
+    const name = group.name.replace(/ models$/i, '').replace('Claude and GPT', 'Claude/GPT').trim();
+    if (!name) continue;
+    for (const b of group.buckets) {
+      const left = b?.remaining_fraction;
+      if (!Number.isFinite(left) || left < 0 || left > 1 || !b.window || typeof b.window !== 'string') continue;
+      const reset = b.reset_time ? Date.parse(b.reset_time) : null;
+      if (reset !== null && (!Number.isFinite(reset) || reset <= now)) continue;
+      const label = name.slice(0,32) + ' · ' + (b.window === 'weekly' ? 'Weekly' : b.window.slice(0,12));
+      rows.push({label, usedPercent:(1-left)*100, resetsAt:reset ? Math.ceil(reset/1000) : null});
+    }
+  }
+  return rows.slice(0,8);
+}
+
+let agyChild = null, agyReading = null;
+function pollAntigravity() {
+  if (closing || agyChild || process.env.ANTIGRAVITY_USAGE === 'off') return;
+  if (!process.env.AGY_BIN && !fs.existsSync(path.join(os.homedir(), '.gemini', 'antigravity-cli'))) return;
+  const bin = process.env.AGY_BIN || (fs.existsSync('/opt/homebrew/bin/agy') ? '/opt/homebrew/bin/agy' : 'agy');
+  agyChild = execFile(bin, ['usage','--json'], {timeout:15000, maxBuffer:256*1024}, (error, stdout) => {
+    agyChild = null;
+    agyReading = null;
+    if (closing || error) return;
+    try {
+      const updatedAt = Date.now(), windows = antigravityWindows(JSON.parse(stdout), updatedAt);
+      if (windows.length) agyReading = {windows, updatedAt};
+    } catch (_) { /* Missing or malformed quota is unavailable, never zero. */ }
+  });
+}
+
+function currentUsage(now) {
+  if (!agyReading || now - agyReading.updatedAt > 15*60*1000) return usage;
+  const windows = agyReading.windows.filter(w => !w.resetsAt || w.resetsAt*1000 > now);
+  return windows.length ? {...usage, antigravity:{...agyReading, windows}} : usage;
+}
 
 function codexWindows(r) {
   const out = [];
@@ -666,6 +773,8 @@ function applyEvent(e) {
   if (status === 'done') rec.completionReason = clip(e.reason || 'hook', 40);
   if (status === 'needs_action' && !rec.errorType && prev && prev.approval) rec.approval = prev.approval;
   sessions[id] = rec;
+  if (status === 'done' && prev?.status !== 'done' && !['SessionEnd','Interrupt','StopFailure'].includes(e.event) &&
+      rec.stateSource !== 'macos-notification') recordHistory(now, true);
   if (status === 'needs_action' && prev?.status !== 'needs_action') notifyAttention(source, false);
   save();
   return id;
@@ -723,7 +832,7 @@ async function handleRequest(req, res) {
     if (!closing) prune();
     const now = Date.now();
     const window = reviewWindow(now);
-    return send(res, 200, { now, waitSec: WAIT_SEC, local: isLoopback(req), sessions: publicSessions(window), usage, usageStatus, chatTracking, notificationStatus,
+    return send(res, 200, { now, waitSec: WAIT_SEC, local: isLoopback(req), sessions: publicSessions(window), billing, history: dashboardHistory(now), usage: currentUsage(now), usageStatus, chatTracking, notificationStatus,
       reports, hookConfig, notificationReader: notificationReaderStatus(), grokActivity, reviewWindow: window, saveError: saveError() });
   }
 
@@ -839,6 +948,31 @@ async function handleRequest(req, res) {
     // Older open dashboards inspect only ok. Never let them claim an unconfirmed
     // decision succeeded; the new page uses delivery to show the terminal warning.
     return send(res, 200, { ok: outcome === 'confirmed' || outcome === 'released', delivery: outcome });
+  }
+
+  if (req.method === 'POST' && url === '/billing') {
+    const { body, error } = await readJson(req);
+    if (error) return sendBodyError(res, error);
+    if (closing) return send(res, 503, { ok: false });
+    const { provider, subscription } = body;
+    if (!billingProviders.includes(provider) || (subscription !== null && !validSubscription(subscription)))
+      return send(res, 400, { ok: false });
+    const updated = { ...billing };
+    if (subscription === null) delete updated[provider];
+    else updated[provider] = subscription;
+    // Small, infrequent manual edits. Acknowledge only after atomic replacement.
+    const tmp = BILLING_FILE + '.' + process.pid + '.tmp';
+    try {
+      const stored = legacyGrok && provider !== 'cursor' ? {...updated, grok: legacyGrok} : updated;
+      fs.writeFileSync(tmp, JSON.stringify(stored), { mode: 0o600, flag: 'wx' });
+      fs.renameSync(tmp, BILLING_FILE);
+    } catch (_) {
+      try { fs.unlinkSync(tmp); } catch (_) {}
+      return send(res, 500, { ok: false });
+    }
+    if (provider === 'cursor') legacyGrok = undefined;
+    billing = updated;
+    return send(res, 200, { ok: true, billing });
   }
 
   if (req.method === 'POST' && url === '/dismiss') {
@@ -960,6 +1094,11 @@ const scheduledClaude = () => { if (process.env.CLAUDE_USAGE !== 'off' && !closi
 after(scheduledClaude, 2000);
 every(scheduledClaude, 5 * 60 * 1000);
 
+after(pollAntigravity, 3000);
+recordHistory(Date.now());
+after(() => recordHistory(Date.now()), 15000);
+every(() => recordHistory(Date.now()), 5 * 60 * 1000);
+every(pollAntigravity, 5 * 60 * 1000);
 after(pollCodex, 1500);
 every(pollCodex, CODEX_POLL_MS);
 
@@ -980,6 +1119,7 @@ function shutdown(signal) {
   }, SHUTDOWN_MS);
   for (const t of background) clearInterval(t);
   try { stopGrokWatch(); } catch (_) {}
+  if (agyChild) agyChild.kill();
   if (stopCodex) stopCodex();
   for (const server of servers) {
     server.close();

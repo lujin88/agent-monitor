@@ -2,7 +2,7 @@ const assert=require('assert'),fs=require('fs'),vm=require('vm'),path=require('p
 const file=process.argv[2]||path.join(__dirname,'index.html'),html=fs.readFileSync(file,'utf8');
 for(const match of html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g))new vm.Script(match[1]);
 const extract=name=>{const start=html.indexOf('function '+name+'(');assert(start>=0);const end=html.indexOf('\nfunction ',start+1);return html.slice(start,end)};
-const c={ago:ms=>Math.round(ms/60000)+' min ago',windowLabel:x=>x};vm.createContext(c);for(const name of ['usageSelection','usageProblem','usageFreshness','trackedSessions','sourceReport','hookLabel','readerLabel','connectionRows'])vm.runInContext(extract(name),c);
+const c={ago:ms=>Math.round(ms/60000)+' min ago',windowLabel:x=>x};vm.createContext(c);for(const name of ['usageProblem','usageFreshness','trackedSessions','sourceReport','hookLabel','readerLabel','connectionRows'])vm.runInContext(extract(name),c);
 const now=Date.now(),fresh={updatedAt:now-30000,windows:[{label:'Weekly',usedPercent:4}]},old={...fresh,updatedAt:now-7*3600000};
 assert.equal(c.usageFreshness({now},'claude',old),'cached');
 assert.equal(c.usageFreshness({now,usageStatus:{cursor:'error'}},'cursor',fresh),'cached');
@@ -16,30 +16,45 @@ Object.assign(c,{
  el:(tag,cls,text)=>Object.assign(doc.createElement(tag),{className:cls||'',textContent:text??''}),
  until:t=>Math.round((t*1000-now)/60000)+'m'
 });
-for(const name of ['usageHeading','multiUsage','renderUsage'])vm.runInContext(extract(name),c);
+for(const name of ['usageHeading','usageBar','multiUsage','providerUsage','renderUsage','claudeReset'])vm.runInContext(extract(name),c);
 const reset=now/1000+3600;
 const first={label:'Cursor models',usedPercent:75,resetsAt:reset};
 const second={label:'Other models',usedPercent:100,resetsAt:reset};
 c.renderUsage({now,usage:{codex:{...fresh,plan:'plus'},claude:{...fresh,plan:'max'},cursor:{updatedAt:now,windows:[first,second],cycleEnd:reset}}});
-assert.deepEqual([...doc.querySelectorAll('.usage-label .window-status')].map(x=>x.textContent),['Plus','Max','Cycle ends '+new Date(reset*1000).toLocaleDateString('en-US',{month:'short',day:'numeric'})]);
+assert.deepEqual([...doc.querySelectorAll('.usage-label .window-status')].map(x=>x.textContent),['Max','Plus','Cycle ends '+new Date(reset*1000).toLocaleDateString('en-US',{month:'short',day:'numeric'})]);
 c.renderUsage({now,usage:{grok:{...fresh,plan:'Test Tier',cursorPlan:'Test',trialEnd:reset},cursor:fresh}});
-assert(doc.querySelectorAll('.usage-label')[3].textContent.includes('Test Tier · Trial ends'));
-assert(doc.querySelectorAll('.usage-label')[2].textContent.includes('Test'));
+assert(doc.querySelectorAll('.usage-label')[4].textContent.includes('Test Tier · Trial ends'));
+assert(doc.querySelectorAll('.usage-label')[3].textContent.includes('Test'));
 c.renderUsage({now,usageStatus:{grok:'account_mismatch'},usage:{grok:{...fresh,plan:'Test Tier',cursorPlan:'Test'},codex:{...old,plan:'plus'},cursor:{updatedAt:now,windows:[first,second]}}});
 assert(!doc.querySelector('.usage-label .window-status'),'no stale plan or billing date inferred from quota resets');
 function cursorCard(windows,updatedAt=now,status='ok'){
  c.renderUsage({now,usage:{cursor:{updatedAt,windows}},usageStatus:{cursor:status}});
- return doc.querySelectorAll('.usage-item')[2];
+ return doc.querySelectorAll('.usage-item')[3];
+}
+const claudeWindows=['5 hours','Weekly Sonnet','Weekly'].map((label,i)=>({label,usedPercent:[23,100,86][i]}));
+c.renderUsage({now,usage:{claude:{updatedAt:now,windows:claudeWindows}}});
+const bars=card=>[...card.querySelectorAll('[role=progressbar]')];
+const claude=doc.querySelector('.claude');
+assert.deepEqual(bars(claude).map(b=>b.className),['bar','bar high','bar warn']);
+assert.deepEqual([...claude.querySelectorAll('.window-name')].map(n=>n.textContent),['5h','Sonnet','Weekly']);
+assert.equal(doc.querySelectorAll('.grok .bar').length,0);
+for(const short of [89,90,100]){
+ const windows=[{label:'5 hours',usedPercent:short},{label:'Weekly',usedPercent:23}];
+ c.renderUsage({now,usage:{claude:{updatedAt:now,windows}}});
+ const card=doc.querySelector('.claude');
+ assert.equal(bars(card).length,2);
+ assert.equal(bars(card)[0].classList.contains('high'),short>=90);
+ assert(!card.querySelector('button,[aria-hidden=true] .bar,[inert],.ri-arrow-right-s-line'));
 }
 const dual=cursorCard([first,second]);
-const bars=card=>[...card.querySelectorAll('[role=progressbar]')];
+assert(!dual.querySelector('button,[aria-expanded],[hidden]'));
 assert.deepEqual(bars(dual).map(b=>b.getAttribute('aria-valuenow')),['75','100']);
 assert.deepEqual(bars(dual).map(b=>b.getAttribute('aria-label')),['Cursor: Cursor models usage','Cursor: Other models usage']);
 assert.deepEqual(bars(dual).map(b=>b.className),['bar','bar high']);
-assert.deepEqual([...dual.querySelectorAll('.window-reset')].map(n=>n.textContent),['Resets in 60m']);
+assert.deepEqual([...dual.querySelectorAll('.window-reset')].map(n=>n.textContent.split(' · ')[0]),['Resets in 60m']);
 const split=cursorCard([{...first,usedPercent:80},{...second,usedPercent:95,resetsAt:reset+3600}]);
 assert.deepEqual(bars(split).map(b=>b.className),['bar warn','bar high']);
-assert.deepEqual([...split.querySelectorAll('.window-reset')].map(n=>n.textContent),['Resets in 60m','Resets in 120m']);
+assert.deepEqual([...split.querySelectorAll('.window-reset')].map(n=>n.textContent.split(' · ')[0]),['Resets in 60m','Resets in 120m']);
 const cached=cursorCard([first,second],now-960000);
 assert(cached.textContent.includes('Cached · 16 min ago'));
 assert(bars(cached).every(b=>b.classList.contains('old')));
@@ -50,9 +65,10 @@ assert(expired.textContent.includes('Reset due')&&expired.textContent.includes('
 for(const w of [first,second,{label:'Monthly',usedPercent:29}]){
  const single=cursorCard([w]);
  assert.equal(bars(single).length,1);
- assert.equal(single.querySelector('.usage-window').textContent,'Monthly');
+ assert(!single.querySelector('button'));
+ assert.equal(single.querySelector('.window-name').title,w.label);
  if(w===second)assert(single.textContent.includes('Other models'));
- assert(single.textContent.includes(w.usedPercent+'% used'));
+ assert(single.textContent.includes(w.usedPercent+'%'));
 }
 assert(cursorCard([]).textContent.includes('Usage unavailable'));
 const rows=c.connectionRows({now,sessions:[],chatTracking:{status:'permission_required'},usage:{claude:old}},'denied',false);

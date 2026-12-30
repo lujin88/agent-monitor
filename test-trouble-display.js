@@ -129,14 +129,14 @@ function openPage(getState, { compact = false } = {}) {
     assert(!sfRow.textContent.includes('StopFailure'), 'no internal wording on the card');
     assert.equal(sfRow.textContent.match(/stopped/gi).length, 1, '"Stopped" is said once');
     assert.equal(sfRow.querySelector('.live-meta').textContent, '4m ago');
-    assert(w.document.getElementById('tab-need').classList.contains('has-need'));
+    assert.equal(w.document.getElementById('need-count').textContent,'1');
 
     // Quota warning tones + preserved reset time on refresh error + expired Claude token copy.
     const usageItems = [...w.document.querySelectorAll('#usage .usage-item')];
-    assert(usageItems[0].querySelector('.bar').classList.contains('warn'), '85% usage bar gets warn tone');
-    assert(usageItems[1].textContent.includes('Expired · open Claude Code to refresh'), 'token_expired advice');
-    assert(usageItems[2].querySelector('.bar').classList.contains('high'), '98% usage bar gets high tone');
-    assert(usageItems[3].textContent.includes('Refresh failed') && usageItems[3].textContent.includes('Resets in'), 'Refresh error keeps reset time');
+    assert(usageItems[2].querySelector('.bar').classList.contains('warn'), '85% usage bar gets warn tone');
+    assert(usageItems[0].textContent.includes('Expired · open Claude Code to refresh'), 'token_expired advice');
+    assert(usageItems[3].querySelector('.bar').classList.contains('high'), '98% usage bar gets high tone');
+    assert(usageItems[4].textContent.includes('Refresh failed') && usageItems[4].textContent.includes('Resets in'), 'Refresh error keeps reset time');
 
     // Simulate monitor going offline on next poll.
     fail = true;
@@ -152,7 +152,7 @@ function openPage(getState, { compact = false } = {}) {
     assert(/last sync \d\d:\d\d/.test(syncBefore));
     const realNow = w.Date.now;
     w.Date.now = () => realNow.call(w.Date) + 5 * 60000; // five minutes later, still offline
-    for (const id of ['tab-run', 'tab-ready', 'tab-need']) {
+    for (const id of ['pulse','today']) {
       w.document.getElementById(id).click();
       await tick(40);
       assert.equal(shell.classList.contains('is-offline'), true, id + ' click keeps the offline dimming');
@@ -200,8 +200,8 @@ function openPage(getState, { compact = false } = {}) {
       sessions: [{ id: 'claude:r1', source: 'claude', title: 'Active task', status: 'running', startedAt: now - 60000, updatedAt: now }],
     }), { compact: true });
     await tick(60);
-    assert.equal(w.document.querySelector('.shell').dataset.panel, 'run', 'Compact view opens on Running when Action is 0');
-    assert.equal(w.document.getElementById('tab-run').getAttribute('aria-selected'), 'true');
+    assert(w.document.querySelector('.running #pulse'));
+    assert.equal(w.document.querySelector('.panel-tabs'),null);
     w.close();
   }
 
