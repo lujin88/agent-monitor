@@ -291,7 +291,7 @@ button:disabled{opacity:.4;cursor:default}
 .shell>main{flex:1;display:grid;grid-template-columns:minmax(0,1.86fr) minmax(340px,1fr);grid-template-rows:max-content minmax(max-content,.72fr) minmax(214px,1fr);gap:var(--card-gap)}
 /* Preserve a 297px chart plus its 42px heading on taller displays. */
 @media(min-width:1024px) and (min-height:860px){
- .shell>main{grid-template-rows:max-content minmax(max-content,.72fr) minmax(339px,1fr)}
+ .shell:not(.is-offline)>main{grid-template-rows:max-content minmax(max-content,.72fr) minmax(339px,1fr)}
 }
 .usage-section{grid-area:1/1/4/2}
 .usage-section,.usage-section .hero{min-height:auto}
@@ -312,7 +312,10 @@ button:disabled{opacity:.4;cursor:default}
 #monthly strong{display:flex;align-items:center;min-height:var(--touch)}
 #monthly strong,#today strong{font-size:var(--fs-24);line-height:var(--lh-24);letter-spacing:var(--ls-tight);color:var(--ink)}
 .usage{display:flex;container-type:inline-size;flex-direction:column;flex:auto;justify-content:space-evenly;gap:var(--card-gap)}
-#tip{color:var(--ink)}
+#tip{margin-inline:-16px;padding:12px 16px;background:var(--run-bg);color:var(--ink);border-radius:var(--r-ctl)}
+@container (max-width:420px){
+ #tip{--inset:min(12px,calc(var(--card-pad) - 4px));margin-inline:calc(-1 * var(--inset));padding-inline:var(--inset)}
+}
 .shell.is-offline #tip{display:none}
 #pulse,#today{width:100%;font-size:var(--fs-15);line-height:var(--lh-15)}
 #pulse{display:flex;flex-direction:column;gap:var(--card-pad)}
