@@ -64,9 +64,20 @@ async function test() {
   assert.equal(box.querySelectorAll('.bar i').length, 2);
   assert.equal(box.closest('[aria-live]'), null);
   render({ ...sample, used: sample.orca + sample.agents - MB });
-  assert.match(box.textContent, /Other 0 MB$/);
+  assert.match(box.textContent.trim(), /Other 0 MB$/);
+  render({ ...sample, agents: MB });
+  const fill = box.querySelector('.memory-fill');
+  assert.equal(fill.children.length, 2);
+  assert.ok(Math.abs(parseFloat(fill.style.width) - 1639 / 32768 * 100) < 0.00001);
+  assert.match(html, /#orca-memory .memory-fill.*border-radius:inherit;overflow:hidden/);
+  assert.equal(box.parentElement.id, 'usage');
+  assert.equal(doc.querySelector('.spend #orca-memory'), null);
+  assert.match(box.querySelector('img').src, /^data:image\/png;base64,/);
   render(null);
-  assert.equal(box.textContent, 'Orca memory —');
+  assert.equal(box.querySelector('.usage-name').textContent, 'Orca');
+  assert.equal(box.querySelector('.window-name').textContent, 'Memory');
+  assert.equal(box.querySelector('strong').textContent, '—');
+  assert.equal(box.querySelector('.bar,small'), null);
   console.log('Orca memory checks passed');
 }
 test().catch(error => { console.error(error); process.exitCode = 1; });
