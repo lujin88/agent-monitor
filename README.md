@@ -27,7 +27,7 @@ node server.js
 
 需要 Node 16 以上（`node -v` 检查）。终端只打印 `http://localhost:7777/`，**不打印访问密钥**（日志会留在磁盘上）。在 Mac 上第一次打开时，在地址后面加 `?key=<token.txt 里的内容>`，密钥会被记住，地址栏里的 key 随即被去掉。
 
-**iPad 怎么打开**：默认只有这台 Mac 能打开看板。要在 iPad 上审批，先按下面「监听地址」打开局域网，然后在 Mac 上打开看板，点 Usage & limits 里的 Monitor online 打开 Connections，再点 Pair device 和 Show code，用 iPad 相机扫一下。iPad 和 Mac 要在同一个 Wi-Fi。二维码里带着密钥，别拍照、别分享。**只在家里或可信 Wi-Fi 下用 iPad 审批。**
+**iPad 怎么打开**：默认只有这台 Mac 能打开看板。要在 iPad 上审批，先按下面「监听地址」打开局域网，然后在 Mac 上打开看板，点右上角的 Online 打开 Connections，再点 Pair device 和 Show code，用 iPad 相机扫一下。iPad 和 Mac 要在同一个 Wi-Fi。二维码里带着密钥，别拍照、别分享。**只在家里或可信 Wi-Fi 下用 iPad 审批。**
 
 **监听地址**：默认只监听本机（`127.0.0.1` 和 `::1`）。要让同一个 Wi-Fi 里的 iPad 连上，设 `MONITOR_HOST=0.0.0.0`。用 LaunchAgent 跑的话，在 plist 里加：
 
