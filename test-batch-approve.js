@@ -69,6 +69,19 @@ const confirmed = async () => ({ ok: true, status: 200, json: async () => ({ ok:
   assert.equal(w.document.querySelectorAll('.batch-pick').length, 0, 'single approval: no checkboxes');
   w.close();
 
+  // The visual clamp must not truncate the request that the user reviews.
+  const long = approval('long', 'aid00000000000l1');
+  long.title = 'Review the release checklist and install the required dependencies before publishing the dashboard for all projects and workspaces on this Mac';
+  const single = page(() => base([long]), confirmed);
+  await tick(50);
+  const doc = single.w.document;
+  const title = doc.querySelector('.need-list .live-title');
+  assert.equal(single.w.getComputedStyle(title).getPropertyValue('-webkit-line-clamp'), '2');
+  doc.querySelector('.need-list .action.primary').click();
+  assert.equal(doc.querySelector('#approval-heading').textContent, long.title);
+  assert.equal(single.decides.length, 0);
+  single.w.close();
+
   // Mixed outcome: one confirmed, one expired, one unconfirmed. The summary says so.
   const s2 = [approval('x', 'aid00000000000x1'), approval('y', 'aid00000000000y2'), approval('z', 'aid00000000000z3')];
   const p2 = page(() => base(s2), async (body) => body.aid.endsWith('1') ? confirmed() : body.aid.endsWith('2')

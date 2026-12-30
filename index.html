@@ -159,6 +159,13 @@ button:disabled{opacity:.4;cursor:default}
 /* Needs your action / Ready to review rows: text on the left, status and actions on the right */
 .task-row .live-title,.task-row .live-detail,.task-row .live-meta{grid-column:1}
 .task-row .live-title{grid-row:1}.task-row .live-detail{grid-row:2}.task-row .live-meta{grid-row:3}
+/* Clamp only the title text, keeping the batch checkbox and full dialog title intact. */
+.ask-row:has(.approval-time):not(.batch-row) .live-title,.batch-pick span{
+ display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden
+}
+.need .section-body,.need-list{flex:1 0 auto}
+.need-list,.need-list .live-rows{overflow:visible}
+.need-list .live-group{max-height:none}
 .ask-row .live-status{grid-column:2;grid-row:1;color:var(--need)}
 .row-actions{grid-column:2;grid-row:2/4;align-self:end;display:flex;flex-direction:column;gap:8px}
 .done-row .live-status{grid-column:2;grid-row:1/4;align-self:center;color:var(--ready-strong)}
@@ -264,13 +271,13 @@ button:disabled{opacity:.4;cursor:default}
 
 /* Usage first. The compact rail can grow for a batch without clipping an action. */
 .shell{min-height:100%;max-width:1760px;margin:auto;display:flex;flex-direction:column}
-.shell>main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.86fr) minmax(340px,1fr);grid-template-rows:252px minmax(160px,.72fr) minmax(214px,1fr);gap:var(--card-gap)}
+.shell>main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1.86fr) minmax(340px,1fr);grid-template-rows:minmax(252px,max-content) minmax(160px,.72fr) minmax(214px,1fr);gap:var(--card-gap)}
 .usage-section{grid-area:1/1/4/2}
 @media(min-width:1024px){.shell{height:100%}}
 .need{grid-area:1/2}
 .running{grid-area:2/2}
 .completed{grid-area:3/2}
-.shell>main:has(.batch-bar:not([hidden])){grid-template-rows:356px minmax(138px,.8fr) minmax(210px,1fr)}
+.shell>main:has(.batch-bar:not([hidden])){grid-template-rows:minmax(356px,max-content) minmax(138px,.8fr) minmax(210px,1fr)}
 #chat-status,#pulse,#today{background:none;border:0;padding:0;min-height:var(--touch);text-align:left}
 .conn{margin:0}
 .hero{gap:var(--card-gap);container-type:inline-size}
@@ -306,8 +313,8 @@ dialog .section-head .minor{margin-left:auto;width:var(--touch);height:var(--tou
 @media(max-width:1023px){
  .shell>main{display:flex;flex-direction:column;flex:none}
  .usage{overflow:visible}
- .need{height:252px}
- .need:has(.batch-bar:not([hidden])){height:356px}
+ .need{min-height:252px}
+ .need:has(.batch-bar:not([hidden])){min-height:356px}
  .completed{height:220px}
  .running{min-height:160px}
  button,.batch-pick{min-height:var(--touch);min-width:var(--touch)}
