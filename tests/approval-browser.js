@@ -67,6 +67,17 @@ async function check(engine) {
     assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');
     const zero = await contrast(page.locator('#pulse strong'),'.section-body');
     const edit = await contrast(page.locator('#edit-cost'),'.hero');
+    await page.setViewportSize({width:390,height:844});
+    const button = page.getByRole('button',{name:/^Edit costs, total /});
+    assert.equal(await button.textContent(),'Edit costs');
+    assert.ok(await button.evaluate(node => {
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      const rect = node.getBoundingClientRect();
+      const status = document.querySelector('#chat-status').getBoundingClientRect();
+      return range.getClientRects().length === 1 && rect.left >= 0 && rect.right <= status.left &&
+        status.right <= innerWidth && document.body.scrollWidth <= innerWidth;
+    }), 'Edit costs fits beside monitor status on mobile');
     console.log(engine.name(),{hover,zero,edit});
   } finally { await browser.close(); }
 }

@@ -892,8 +892,8 @@ function renderUsage(d){
   const total=monthlyTotal(d.billing||{});
   $('monthly').hidden=!total;
   $('monthly').querySelector('strong').textContent=total;
-  edit.textContent=total?'Edit':'Set monthly costs';
-  edit.setAttribute('aria-label',total?'Edit monthly costs, total '+total:edit.textContent);
+  edit.textContent=total?'Edit costs':'Set monthly costs';
+  edit.setAttribute('aria-label',total?edit.textContent+', total '+total:edit.textContent);
  }
  const box=$('usage'),top=box.scrollTop,pageTop=box.ownerDocument.body.scrollTop;
  const providers=[['claude','Claude'],['antigravity','Antigravity'],['codex','Codex'],['cursor','Cursor'],['grok','Grok Bot']];

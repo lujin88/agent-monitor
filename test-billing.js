@@ -22,7 +22,8 @@ assert.deepEqual(providers.map(o=>o.value),['claude','antigravity','codex','curs
 assert.match(providers.at(-1).textContent,/Cursor.*Grok Bot/);
 assert.equal(ctx.$('edit-cost').textContent,'Set monthly costs');
 render({...billing,grok:a});
-assert.equal(ctx.$('edit-cost').textContent,'Edit');
+assert.equal(ctx.$('edit-cost').textContent,'Edit costs');
+assert.equal(ctx.$('edit-cost').getAttribute('aria-label'),'Edit costs, total $1.21/mo + €5/mo');
 assert.equal(doc.querySelector('#monthly strong').textContent,'$1.21/mo + €5/mo');
 assert.equal(doc.querySelectorAll('.cost-info strong').length,3);
 assert.equal(doc.querySelector('.grok .cost-info').textContent,'Included with Cursor');
