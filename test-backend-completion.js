@@ -378,6 +378,7 @@ async function checkBilling() {
   const post = (subscription,provider='codex') => call(s,'POST','/billing',{provider,subscription});
   assert.notEqual((await call(s,'POST','/billing',{provider:'codex',subscription:sub},'invalid')).status,200);
   assert.equal((await post(sub,'other')).status,400);
+  assert.equal((await post(sub,'grok')).status,400);
   for(const patch of [{cents:-1},{cents:1.5},{currency:'foo'},{renewal:'2027-02-29'},{renewal:undefined},{next:{plan:'',cents:3}},{unexpected:1}])
     assert.equal((await post({...sub,...patch})).status,400);
   assert.deepEqual(await state(), {});
@@ -385,8 +386,10 @@ async function checkBilling() {
   assert.deepEqual(await state(), {codex:sub});
   const file = path.join(s.dir,'billing.json');
   assert.equal(fs.statSync(file).mode & 0o077,0);
-  const restored = await startServer('billing-reload',{},box=>{fs.copyFileSync(file,path.join(box.dir,'billing.json'))});
-  assert.deepEqual((await call(restored,'GET','/state')).json.billing,{codex:sub});
+  const restored = await startServer('billing-reload',{},box=>{
+    fs.writeFileSync(path.join(box.dir,'billing.json'),JSON.stringify({codex:sub,cursor:sub,grok:sub}));
+  });
+  assert.deepEqual((await call(restored,'GET','/state')).json.billing,{codex:sub,cursor:sub});
   await stop(restored);
   assert.equal((await post(sub,'antigravity')).status,200);
   assert.deepEqual((await state()).antigravity,sub);

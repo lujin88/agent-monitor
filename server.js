@@ -130,7 +130,7 @@ const receipts = Object.create(null); // approval id -> decision sent, awaiting 
 // Plan usage (percent of the 5-hour / weekly limits), per source.
 // Manual prices are independent of provider usage snapshots. Amounts are integer cents.
 const BILLING_FILE = path.join(__dirname, 'billing.json');
-const billingProviders = ['claude', 'antigravity', 'codex', 'cursor', 'grok'];
+const billingProviders = ['claude', 'antigravity', 'codex', 'cursor'];
 function validPrice(p) {
   return isRecord(p) && typeof p.plan === 'string' && p.plan.trim().length > 0 && p.plan.length <= 48 &&
     Number.isSafeInteger(p.cents) && p.cents >= 0 && p.cents <= 99999999;
@@ -146,8 +146,10 @@ function validSubscription(s) {
     Object.keys(s.next).every(k => ['plan','cents'].includes(k)))) &&
     Object.keys(s).every(k => ['plan','cents','currency','renewal','next'].includes(k));
 }
-let billing = loadJson(BILLING_FILE, data => isRecord(data) && Object.entries(data).every(
-  ([provider, sub]) => billingProviders.includes(provider) && validSubscription(sub))) || {};
+// Grok Bot shares Cursor's subscription. Accept legacy files without charging
+// twice or discarding unrelated plans. Preserve the old entry until Cursor is edited.
+let { grok: legacyGrok, ...billing } = loadJson(BILLING_FILE, data => isRecord(data) && Object.entries(data).every(
+  ([provider, sub]) => (provider === 'grok' || billingProviders.includes(provider)) && validSubscription(sub))) || {};
 
 const USAGE_FILE = path.join(__dirname, 'usage.json');
 const usage = recordMap(loadJson(USAGE_FILE));
@@ -961,12 +963,14 @@ async function handleRequest(req, res) {
     // Small, infrequent manual edits. Acknowledge only after atomic replacement.
     const tmp = BILLING_FILE + '.' + process.pid + '.tmp';
     try {
-      fs.writeFileSync(tmp, JSON.stringify(updated), { mode: 0o600, flag: 'wx' });
+      const stored = legacyGrok && provider !== 'cursor' ? {...updated, grok: legacyGrok} : updated;
+      fs.writeFileSync(tmp, JSON.stringify(stored), { mode: 0o600, flag: 'wx' });
       fs.renameSync(tmp, BILLING_FILE);
     } catch (_) {
       try { fs.unlinkSync(tmp); } catch (_) {}
       return send(res, 500, { ok: false });
     }
+    if (provider === 'cursor') legacyGrok = undefined;
     billing = updated;
     return send(res, 200, { ok: true, billing });
   }

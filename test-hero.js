@@ -50,3 +50,9 @@ assert.equal(ctx.shown,d);
 assert(!$('usage').hidden);
 assert.equal($('week-bars').children.length,7);
 assert.match($('today').textContent,/2 today.*\+1/);
+
+// The shared plan must not get a downgrade suggestion while Grok is heavily used.
+const bundle={now,usage:{cursor:reading(4),grok:reading(85)},billing:{cursor:paid}};
+assert.equal(ctx.optimizationTip(bundle),'');
+bundle.usage.grok=reading(100);
+assert.match(ctx.optimizationTip(bundle),/Cursor .*Grok Bot.*higher plan/);
