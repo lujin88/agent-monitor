@@ -27,7 +27,7 @@ node server.js
 
 需要 Node 16 以上（`node -v` 检查）。终端只打印 `http://localhost:7777/`，**不打印访问密钥**（日志会留在磁盘上）。在 Mac 上第一次打开时，在地址后面加 `?key=<token.txt 里的内容>`，密钥会被记住，地址栏里的 key 随即被去掉。
 
-**iPad 怎么打开**：默认只有这台 Mac 能打开看板。要在 iPad 上审批，先按下面「监听地址」打开局域网，然后在 Mac 上打开看板，点右上角的二维码按钮（Open on iPad or phone），再点 Show code，用 iPad 相机扫一下。iPad 和 Mac 要在同一个 Wi-Fi。二维码里带着密钥，别拍照、别分享。**只在家里或可信 Wi-Fi 下用 iPad 审批。**
+**iPad 怎么打开**：默认只有这台 Mac 能打开看板。要在 iPad 上审批，先按下面「监听地址」打开局域网，然后在 Mac 上打开看板，点 Usage & limits 里的 Monitor online 打开 Connections，再点 Pair device 和 Show code，用 iPad 相机扫一下。iPad 和 Mac 要在同一个 Wi-Fi。二维码里带着密钥，别拍照、别分享。**只在家里或可信 Wi-Fi 下用 iPad 审批。**
 
 **监听地址**：默认只监听本机（`127.0.0.1` 和 `::1`）。要让同一个 Wi-Fi 里的 iPad 连上，设 `MONITOR_HOST=0.0.0.0`。用 LaunchAgent 跑的话，在 plist 里加：
 
@@ -239,11 +239,13 @@ Claude Code 和 Codex 在要弹批准窗口时，会先问 `approve.js`。Needs 
 
 想改等待时间：`APPROVAL_WAIT_SEC=120 node server.js`。同时把上面配置里的 `timeout` 改成比它大 30 左右。
 
-要知道的代价：等待期间，Claude/Codex 会停在这一步，最长等一个等待时间，才会在 Mac 上出现平常的批准窗口。你如果正坐在 Mac 前，可以在 iPad 上点“回 Mac 处理”，或者把等待时间调短。
+要知道的代价：等待期间，Claude/Codex 会停在这一步，最长等一个等待时间，才会在 Mac 上出现平常的批准窗口。你如果正坐在 Mac 前，可以在 iPad 上点“Handle in app”，或者把等待时间调短。
 
-## 7. 套餐用量百分比（看板底部 Usage & limits）
+## 7. 套餐用量百分比（Usage & limits）
 
-看板底部显示 Codex、Claude、Cursor 的「已用」百分比（不是剩余）。Codex 优先显示每周窗口；Claude 每个窗口一行（5 小时、每周、每周 Fable，账号有 Opus/Sonnet 限额时也会列出）；Cursor 显示月度额度池，**Cursor models 达到 98% 后改为显示 Other models**（脚注会写 “Other models ·”）。超过 15 分钟未刷新或刷新失败时显示 **Cached · X 前**，不冒充实时数据。
+桌面看板左侧大卡按 Claude、Antigravity、Codex、Cursor、Grok Bot 的顺序显示已用额度。窄屏改为单列。Claude 的不同时间窗口、Cursor models 和 Other models 同时显示。Antigravity 只显示有效的新读数。其他来源读取失败或过期时会标注缓存或错误状态。
+
+点 Set monthly costs 或 Edit 填写套餐、月费、续费日和下期变更。数据保存在 Mac 的 billing.json，按币种分别合计，Grok Bot 随 Cursor 计费。编辑不会更改实际订阅。详见 [看板设计规范](DESIGN.md)。
 
 **Claude（当前实现）**：服务每 5 分钟用本机 Claude Code 的登录读取账号用量（`claude-usage.js`，只发往固定的 api.anthropic.com，不打印、不保存凭据）。这是账号级用量，普通 Chat/Cowork 的消耗也计入，但不代表能看到 Chat/Cowork 的任务状态。下面的状态栏方式仍可作为补充：
 
@@ -257,13 +259,13 @@ Claude Code 和 Codex 在要弹批准窗口时，会先问 `approve.js`。Needs 
 
 - 这会**替换**你现在的 Claude Code 状态栏。如果你已经有自定义的，先告诉我，我帮你合并。
 - 它只是备用来源：状态栏会重复发送那个会话最后一次回复时的数字，闲置的会话可能还带着已经过去的重置时间。所以账号读取正常时忽略它，只有某个窗口的重置时间已过、它带来新窗口时才更新那一行；读取失败时，也只接受更新的重置时间或更高的用量。
-- 看板上 Claude 的重置时间写成时刻（24 小时制，按打开看板那台设备的时区），例如 `Resets 13:00 · 1h 43m`；时间已过、还没读到新数据时写 `Reset 13:00 · updating`。
+- 看板上 Claude 的重置时间先显示倒计时，空间足够时再显示时刻（24 小时制，按打开看板那台设备的时区），例如 `Resets in 1h 43m · 13:00`；时间已过、还没读到新数据时写 `Reset 13:00 · updating`。
 - 这个百分比是账号级别的，不只是这台 Mac。
-- 有用户在 GitHub 上反馈过个别版本的状态栏里 `rate_limits` 消失了。如果一直显示“还没收到用量”，先升级 Claude Code。
+- 有用户在 GitHub 上反馈过个别版本的状态栏里 `rate_limits` 消失了。如果一直显示“Usage unavailable”，先升级 Claude Code。
 
 **Codex**：服务每 5 分钟会在后台运行一次 `codex app-server`，读取账号的额度窗口，不需要你做任何配置，前提是 Mac 上有 `codex` 命令。
 
-- 如果 `codex` 不在 PATH 里（比如只装了桌面 App、没有命令行版），卡片会写“没找到 codex 命令”。排查：
+- 如果 `codex` 不在 PATH 里（比如只装了桌面 App、没有命令行版），卡片可能显示 Usage unavailable。排查：
   1. 终端运行 `which codex`。有输出，说明命令存在，重启服务即可；没有输出，继续。
   2. 运行 `npm install -g @openai/codex` 装命令行版，再运行 `codex login` 用 ChatGPT 账号登录。
   3. 也可以找出已有的：`find /Applications ~/Applications -name codex -type f 2>/dev/null`，找到路径后用 `CODEX_BIN=/路径/codex node server.js` 启动。
@@ -277,7 +279,7 @@ Grok、以及 ChatGPT/Claude 的聊天用量尚未接入。
 
 ## 8. iPad 设置
 
-1. Safari 打开带密钥的链接，点「开启提示音」（iPad 必须点一下才允许发声，点完同时会让屏幕保持常亮）
+1. Safari 打开带密钥的链接，点 Monitor online 打开 Connections，再点 Enable sound（iPad 必须点一下才允许发声，点完同时会让屏幕保持常亮）
 2. 分享 → 添加到主屏幕，之后全屏打开
 3. 设置 → 显示与亮度 → 自动锁定 → 永不（如果你想一直挂着）
 
@@ -327,7 +329,7 @@ POST http://localhost:7777/event      请求头 x-key: <密钥>
 
 - 密钥能批准命令，保管好。它保存在 `token.txt`（权限 600，16 字节随机数的十六进制），想换就删掉这个文件再重启服务，浏览器需要用新密钥重新打开一次。
 - 局域网这条路（`MONITOR_HOST=0.0.0.0`）是 http，没有加密。同一个 Wi-Fi 里能抓包的人可以看到密钥和审批内容。只在家里或可信 Wi-Fi 下打开；在咖啡馆、酒店这类公共网络，去掉这个设置。
-- Mac 休眠时服务会停，iPad 上会显示「连不上 Mac」，批准也会自动退回 Mac。
+- Mac 休眠时服务会停，iPad 上会显示「Monitor offline」，批准也会自动退回 Mac。
 - Claude Code 手动打断由 `Interrupt` hook 上报为已完成；遇到 API 报错或限额由 `StopFailure` hook 上报，任务会出现在 **Needs your action**，标明 Rate limit、API error 等原因，继续任务后自动消失。没有触发任何结束事件的任务，30 分钟没有活动后显示 **Status unknown**（不会当作完成），点 Dismiss 即可移除记录。
 - 任务太多时，各区按实际高度分页（区块标题右侧的翻页按钮），同一 App 的任务始终在同一张卡片里，不截断文字。
 - Claude Code 和 Codex 的 `PermissionRequest` 是在弹窗前触发还是和弹窗并行，我没有在真机上确认。你第一次测时留意一下：Mac 上有没有同时弹出批准窗口。

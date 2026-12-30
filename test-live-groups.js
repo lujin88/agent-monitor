@@ -5,7 +5,7 @@ for(const m of html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g))new vm
 const dom=new JSDOM('<div id="running-list"></div><div id="pulse"></div>'),w=dom.window;
 const box=w.document.getElementById('running-list');Object.defineProperties(box,{clientHeight:{value:216,configurable:true},clientWidth:{value:1200,configurable:true}});
 w.HTMLElement.prototype.getBoundingClientRect=function(){return {height:this.classList.contains('live-group-head')?44:this.classList.contains('live-row')?60:0}};
-const c={offlineReason:"",document:w.document,Map,JSON,Math,Date,console,groups:a=>Object.values(a.reduce((o,s)=>{(o[s.source]??={source:s.source,items:[]}).items.push(s);return o},{})),agentName:s=>s.source,taskTitle:s=>s.title,english:(s,f)=>s||f,ago:n=>Math.floor(n/60000)+'m ago',panelCache:{},$:id=>w.document.getElementById(id)};
+const c={offlineReason:"",document:w.document,Map,JSON,Math,Date,console,groups:a=>Object.values(a.reduce((o,s)=>{(o[s.source]??={source:s.source,items:[]}).items.push(s);return o},{})),agentName:s=>s.source,taskTitle:s=>s.title,textOr:(s,f)=>s||f,ago:n=>Math.floor(n/60000)+'m ago',panelCache:{},$:id=>w.document.getElementById(id)};
 c.el=(t,cls,text)=>{const e=w.document.createElement(t);if(cls)e.className=cls;if(text)e.textContent=text;return e};c.mark=s=>c.el('div','mark',s);vm.createContext(c);
 function load(name){const start=html.indexOf('function '+name+'(');assert(start>=0,'Missing '+name);let end=html.indexOf('\nfunction ',start+1);if(end<0)end=html.length;vm.runInContext(html.slice(start,end),c)}
 ['activityCopy','liveGroups','liveRow','drawRun','partition','renderRun'].forEach(load);

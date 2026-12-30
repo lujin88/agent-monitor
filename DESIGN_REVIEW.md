@@ -23,7 +23,7 @@ The page should behave like a quiet action center: attention requests first, com
 | Medium | Action vs. Review headings | Only Review had explanatory copy, so the two columns started on different baselines. | Added matching explanatory copy under Needs your action. | Restores symmetry and makes the decision model explicit. |
 | Medium | Review pagination | The constrained desktop panel showed one completed item per page. | The adjusted vertical allocation now shows the two related Codex items together. | Grouped work should be understood as a group. |
 | Low | Icon controls | Collapse and dismiss targets were visually small. | Interactive boxes are at least 36px while their glyphs remain visually light. | Improves pointer and touch use without adding visual weight. |
-| Low | Secondary text | Small muted labels narrowly missed WCAG contrast. | Darkened the shared muted color from `#627797` to `#5e7190`. | Keeps the same color character while clearing the contrast threshold. |
+| Low | Secondary text | Small muted labels narrowly missed WCAG contrast. | Darkened the shared muted color from `#627797` to `#596d89`. | Keeps the same color character while clearing the contrast threshold. |
 
 ## What already worked
 
@@ -35,7 +35,7 @@ The page should behave like a quiet action center: attention requests first, com
 
 ## Considered but not added
 
-- **Dark mode:** useful later, but adding it now would double the surface-validation work and was not required for this focused refinement.
+- **Dark mode** was added after this review. See [the current design guide](DESIGN.md) for both themes.
 - **Row-level overflow menus:** unnecessary for the current single “mark reviewed” action.
 - **Extra animation:** avoided because this is a monitoring surface; motion should be reserved for real state changes.
 

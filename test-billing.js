@@ -32,3 +32,17 @@ assert.match(doc.querySelector('.cost-info').textContent,/Jan 10 → Future \$2\
 render({});
 assert.equal(doc.querySelectorAll('.cost-info').length,0);
 console.log('Billing UI: empty state, safe text, mixed currencies, cents and scheduled changes passed.');
+
+(async()=>{
+  ctx.AbortSignal=AbortSignal;
+  ctx.setupBilling();
+  const form=doc.getElementById('cost-form'),error=doc.getElementById('cost-error');
+  form.elements.price.value='9';
+  for(const status of [400,500,null]){
+    ctx.api=async()=>{if(!status)throw new Error('offline');return {ok:false,status}};
+    form.onsubmit({preventDefault(){}});
+    await new Promise(resolve=>setImmediate(resolve));
+    assert.match(error.textContent,status===400?/amount and date/:/Agent Monitor is online/);
+    assert(!form.elements.provider.disabled);
+  }
+})().catch(error=>{console.error(error);process.exitCode=1});

@@ -3,9 +3,11 @@
   "private": true,
   "description": "Local dashboard and hooks for Claude Code, Cursor, Grok and Codex",
   "scripts": {
+    "test:browser": "node tests/approval-browser.js",
     "test": "node -e \"const fs=require('fs'),cp=require('child_process');const files=fs.readdirSync('.').filter(f=>/^test-.*\\.js$/.test(f)).sort();const failed=[];for(const f of files){const r=cp.spawnSync(process.execPath,[f],{stdio:'inherit'});if(r.status!==0)failed.push(f)}if(failed.length){console.error('Failed:',failed.join(', '));process.exit(1)}console.log('All '+files.length+' test files passed.')\""
   },
   "devDependencies": {
-    "jsdom": "^31.3.0"
+    "jsdom": "^31.3.0",
+    "playwright-core": "1.64.1"
   }
 }

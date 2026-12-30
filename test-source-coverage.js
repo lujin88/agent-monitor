@@ -11,8 +11,8 @@ assert.deepEqual(Array.from(c.trackedSessions(d),s=>s.id),['claude:code','claude
 assert.equal(c.sourceReport(d,'claude'),'Last report 2m ago');assert.equal(c.sourceReport(d,'cursor'),'No report in current records');
 d.hookConfig={claude:'configured',codex:'absent',cursor:'configured'};d.notificationReader={present:true,status:'no_claude_notifications',mode:'watch',checkedAt:now};
 c.renderCoverage(d);const text=w.document.body.textContent;
-assert(text.includes('Chat · Untracked'));assert(text.includes('Cowork · Untracked'));assert(text.includes('Code · Hooks configured'));assert(text.includes('No hook config file'));assert(text.includes('Notifications · Estimated only · Readable · no Claude notifications yet'));assert(!text.includes('No tasks'));
-delete d.hookConfig;c.renderCoverage(d);assert(w.document.body.textContent.includes('Code · Hook config not checked'),'Configured is never assumed');
+assert(text.includes('Chat · Untracked'));assert(text.includes('Cowork · Untracked'));assert(text.includes('Code · Setup complete'));assert(text.includes('Not connected. Run setup on your Mac.'));assert(text.includes('Notifications · Estimated only · Readable · no Claude notifications yet'));assert(!text.includes('No tasks'));
+delete d.hookConfig;c.renderCoverage(d);assert(w.document.body.textContent.includes('Code · Setup not checked'),'Configured is never assumed');
 assert.equal(c.estimatedNotification(d.sessions[2]),true);
 assert(html.includes('Notifications may be suppressed while viewing a conversation.'));
 assert(html.includes('notification-estimate'));assert(html.includes('const all=trackedSessions(d)'));
