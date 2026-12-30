@@ -828,6 +828,10 @@ async function handleRequest(req, res) {
   const givenKey = req.headers['x-key'] || (req.method === 'GET' ? u.searchParams.get('key') : null);
   if (!keyOk(givenKey)) return send(res, 401, { error: 'unauthorized' });
 
+  if (req.method === 'GET' && url === '/orca-memory') {
+    return send(res, 200, await require('./orca-memory').read());
+  }
+
   if (req.method === 'GET' && url === '/state') {
     if (!closing) prune();
     const now = Date.now();

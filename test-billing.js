@@ -15,7 +15,7 @@ assert.equal(ctx.toCents('0.2'),20);
 assert.equal(ctx.monthlyTotal(billing),'$1.21/mo + €5/mo');
 const render=billing=>ctx.renderUsage({billing,usage:{},usageStatus:{},now:Date.UTC(2028,0,1)});
 render({});
-const order=['Claude','Antigravity','Codex','Cursor','Grok Bot'];
+const order=['Claude','Antigravity','Codex','Cursor','Grok Bot','Orca'];
 assert.deepEqual([...doc.querySelectorAll('.usage-name')].map(x=>x.textContent),order);
 const providers=[...doc.querySelectorAll('select[name=provider] option')];
 assert.deepEqual(providers.map(o=>o.value),['claude','antigravity','codex','cursor']);
