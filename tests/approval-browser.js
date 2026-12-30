@@ -26,6 +26,7 @@ async function check(engine) {
     const page = await browser.newPage({timezoneId:'UTC'});
     page.setDefaultTimeout(6000);
     const now = Date.UTC(2026,11,30,12);
+    const billing = {claude:{currency:'USD',cents:16000}};
     const request = {
       id:'claude:demo', source:'claude', status:'needs_action', updatedAt:now,
       title:'检查构建文件', message:'Agent says (unverified): 请检查' + 'A'.repeat(120),
@@ -35,7 +36,7 @@ async function check(engine) {
       const url = new URL(route.request().url());
       if (url.pathname === '/') return route.fulfill({path:path.resolve(__dirname,'../index.html')});
       if (url.pathname === '/state') return route.fulfill({json:{
-        now, sessions:[request], billing:{claude:{currency:'EUR',cents:1000}}, usage:{},
+        now, sessions:[request], billing, usage:{},
         reports:{sources:{}}, history:{days:[]}
       }});
       return route.abort();
@@ -67,17 +68,35 @@ async function check(engine) {
     assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');
     const zero = await contrast(page.locator('#pulse strong'),'.section-body');
     const edit = await contrast(page.locator('#edit-cost'),'.hero');
-    await page.setViewportSize({width:390,height:844});
-    const button = page.getByRole('button',{name:/^Edit costs, total /});
-    assert.equal(await button.textContent(),'Edit costs');
-    assert.ok(await button.evaluate(node => {
-      const range = document.createRange();
-      range.selectNodeContents(node);
-      const rect = node.getBoundingClientRect();
-      const status = document.querySelector('#chat-status').getBoundingClientRect();
-      return range.getClientRects().length === 1 && rect.left >= 0 && rect.right <= status.left &&
-        status.right <= innerWidth && document.body.scrollWidth <= innerWidth;
-    }), 'Edit costs fits beside monitor status on mobile');
+    const button = page.getByRole('button',{name:'Edit costs',exact:true});
+    for (const [width,dual] of [[320],[330],[340],[390],[390,true]]) {
+      if(dual){
+        billing.cursor={currency:'EUR',cents:2000};
+        await page.reload();
+        await page.getByText('$160/mo + €20/mo',{exact:true}).waitFor();
+      }
+      await page.setViewportSize({width,height:844});
+      assert.equal(await button.textContent(),'Edit costs');
+      assert.ok(await button.evaluate(node => {
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        const rect = node.getBoundingClientRect();
+        const amount = document.querySelector('#monthly strong').getBoundingClientRect();
+        const status = document.querySelector('#chat-status').getBoundingClientRect();
+        return range.getClientRects().length === 1 && amount.right <= rect.left &&
+          Math.abs(amount.y - rect.y) < 1 && rect.right <= status.left &&
+          status.right <= innerWidth && document.body.scrollWidth <= innerWidth;
+      }), 'Amount and Edit costs share a row at '+width+'px');
+      assert.equal(await button.evaluate(node => document.getElementById(node.getAttribute('aria-describedby')).textContent),
+        dual?'total $160/mo + €20/mo':'total $160/mo');
+    }
+    await page.locator('#chat-status').focus();
+    // WebKit on macOS uses Option-Tab to include buttons in keyboard navigation.
+    await page.keyboard.press(engine === webkit ? 'Alt+Shift+Tab' : 'Shift+Tab');
+    assert.ok(await button.evaluate(node => node.matches(':focus-visible') &&
+      getComputedStyle(node).outlineStyle !== 'none'), 'Keyboard focus is visible on Edit costs');
+    await page.keyboard.press('Enter');
+    await page.locator('#cost-dialog[open]').waitFor();
     console.log(engine.name(),{hover,zero,edit});
   } finally { await browser.close(); }
 }
