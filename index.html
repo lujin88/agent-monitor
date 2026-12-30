@@ -309,6 +309,7 @@ button:disabled{opacity:.4;cursor:default}
 #orca-memory header{display:flex;justify-content:space-between;gap:4px;font-weight:500}
 #orca-memory .bar{display:flex;margin:4px 0}
 #orca-memory i{border-radius:0}
+#orca-memory i:last-child{border-radius:0 var(--r-pill) var(--r-pill) 0}
 #orca-memory small{display:flex;flex-wrap:wrap;gap:0 4px;font-size:var(--fs-11);color:var(--muted)}
 #orca-memory small span{white-space:nowrap}
 #orca-memory small span:not(:last-child):before{content:'';display:inline-block;width:6px;height:6px;border-radius:50%;margin:0 4px 1px 0;background:var(--run-strong)}
@@ -832,6 +833,7 @@ function renderMemory(sample){
  if(!sample)return;
  const {orca,agents,used,total}=sample,bar=el('div','bar'),legend=el('small');
  for(const n of [orca,agents]){
+  if(!n)continue;
   const segment=el('i');
   segment.style.width=n/total*100+'%';
   bar.append(segment);
