@@ -84,7 +84,7 @@ const main=dashboard.querySelector('.shell > main');
 assert(dashboard.querySelector('#activity-dialog #running-list'));
 assert(main.querySelector(':scope > .need #need-list'));
 assert(dashboard.querySelector('#review-dialog .ready #ready-list'));
-assert(main.querySelector(':scope > .usage-section #usage'));
+assert(main.querySelector(':scope > .left > .usage-section #usage'));
 assert.equal(dashboard.querySelector('.shell > .rule'),null);
 for(const selector of ['.running','.need','.completed','.usage-section']){
  const section=main.querySelector(selector);

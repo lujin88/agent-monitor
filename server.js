@@ -337,7 +337,8 @@ function recordHistory(now, completed = false, source = '') {
     day.completed++;
     // Per-agent counts start with this version. Older days keep only their total.
     if (source) {
-      if (!isRecord(day.sources)) day.sources = {};
+      // No prototype: an agent may report any name, including __proto__.
+      day.sources = Object.assign(Object.create(null), isRecord(day.sources) ? day.sources : null);
       day.sources[source] = (Number.isSafeInteger(day.sources[source]) ? day.sources[source] : 0) + 1;
     }
   }
@@ -358,7 +359,7 @@ function recordHistory(now, completed = false, source = '') {
 // Completed tasks by agent, Monday to today. `since` is set when earlier tasks this week were
 // recorded without an agent, so the dashboard can say what the split covers.
 function weekByAgent(now) {
-  const sources = {}, today = (new Date(now).getDay() + 6) % 7;
+  const sources = Object.create(null), today = (new Date(now).getDay() + 6) % 7;
   let first = null, missing = false;
   for (let i = -today; i <= 0; i++) {
     const date = dayKey(now, i), day = history[date];

@@ -274,7 +274,7 @@ Claude Code 和 Codex 在要弹批准窗口时，会先问 `approve.js`。Needs 
 
 ### 待合并 PR 和本周占比
 
-- `Waiting on you` 列出你名下未合并、非草稿的 GitHub PR，最多三条，按最近更新排序。由 Mac 上的 `gh` 读取，沿用它自己的登录，看板不接触 GitHub 密钥。只有打开看板时才查，结果缓存 5 分钟，断网时保留上次的列表并注明时间。
+- `PRs to merge` 列出你名下未合并、非草稿的 GitHub PR，最多三条，按最近更新排序。由 Mac 上的 `gh` 读取，沿用它自己的登录，看板不接触 GitHub 密钥。只有打开看板时才查，结果缓存 5 分钟，断网时保留上次的列表并注明时间。
 - 没登录时在 Mac 上运行 `gh auth login`。不想要这个功能：`MONITOR_GITHUB=off node server.js`。
 - `This week by agent` 按来源统计周一到今天完成的任务数，存在本机 `history.json`。它数的是任务，不是 token 或费用。
 - 这一部分我只在沙盒里用一个模拟的 app-server 测过，没有用真正的 Codex 测。它读的是第三方工具和文档里描述的 `account/rateLimits/read`，不是 OpenAI 官方文档里的接口。如果 Codex 版本变了，这里可能失效，失效时只会显示“没读到”，不会影响其他功能。

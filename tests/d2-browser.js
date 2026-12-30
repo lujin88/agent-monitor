@@ -9,7 +9,7 @@ const { day, state, approval, task, limits, pulls, memory } = require('./d2-fixt
 const night = 10 * 3600000;
 const long = 'A very long request title that keeps going 检查一个特别长的任务标题 '.repeat(3) + 'x'.repeat(90);
 
-async function open(browser, { width = 1440, height = 900, dark = false, data = {}, prs = pulls, ...options } = {}) {
+async function open(browser, { width = 1440, height = 900, dark = false, data = {}, prs = pulls, watchTimers = false, ...options } = {}) {
   const context = await browser.newContext({ viewport: { width, height }, timezoneId: 'UTC', hasTouch: width <= 1200, ...options });
   const page = await context.newPage();
   page.setDefaultTimeout(8000);
@@ -36,6 +36,12 @@ async function open(browser, { width = 1440, height = 900, dark = false, data = 
     return route.abort();
   });
   await page.clock.setFixedTime(now);
+  // The page has one 60 second timer: the pull request retry.
+  if (watchTimers) await page.addInitScript(() => {
+    window.pullTimers = [];
+    const set = window.setTimeout;
+    window.setTimeout = (fn, ms, ...rest) => { if (ms === 60000) window.pullTimers.push(ms); return set(fn, ms, ...rest); };
+  });
   await page.goto('http://monitor.test/?key=synthetic');
   await page.getByText('Online', { exact: true }).waitFor();
   return { page, view, now, close: () => context.close() };
@@ -97,17 +103,22 @@ async function layout(browser, engine) {
         assert.deepEqual(small, [], name + ': touch targets');
       }
       const top = selector => page.locator(selector).evaluate(n => n.getBoundingClientRect().top + document.body.scrollTop);
+      assert(width < 1024 ? await top('.week') > await top('.waiting') : await top('.week') > await top('.usage-section') && await page.evaluate(() => document.querySelector('.week').getBoundingClientRect().right <= document.querySelector('.waiting').getBoundingClientRect().left), name + ': week position');
       if (kind !== 'idle') {
         const first = await top('.need');
+        const spare = await page.locator('.need .section-body').evaluate(n => n.getBoundingClientRect().bottom - Math.max(...[...n.querySelectorAll('.action')].map(b => b.getBoundingClientRect().bottom)));
+        assert(spare <= 20, name + ': blank space under the last request, ' + spare);
         assert(width < 1024 ? first < await top('.running') && first < await top('.usage-section') : first < await top('.running'), name + ': requests first');
         assert.match(await page.locator('#need-list .ask-row').first().innerText(), /120s left/);
         assert.match(await page.locator('#need-list .ask-row').first().innerText(), kind === 'busy' ? /Bash/ : /npm run demo/);
+        if (kind === 'busy' && width === 1440) assert(await page.evaluate(() => document.body.scrollHeight <= innerHeight), name + ': fits 1440 x 900');
       } else {
         assert(await page.locator('.need, .running').evaluateAll(n => n.every(x => !x.getClientRects().length)), 'Idle hides empty panels');
         if (width === 390) assert(await page.locator('.completed .section-body').evaluate(n => n.getBoundingClientRect().bottom) <= 844, name + ': usage and Today fit the first screen');
       }
     }
-    assert.equal(await page.getByText(/All caught up|higher plan/).count(), 0);
+    assert.equal(await page.locator('.waiting h2').innerText(), 'PRs to merge');
+    assert.equal(await page.getByText(/All caught up|higher plan|Waiting on you/).count(), 0);
     if (kind !== 'heavy') assert.deepEqual(await page.locator('.window-reset:not(#orca-memory *)').allTextContents(), ['Resets in 4h 0m'], 'Reset only at 80% or more');
     if (kind === 'heavy') {
       assert.equal(await page.locator('#need-list input[type=checkbox]').count(), 3);
@@ -140,6 +151,17 @@ async function modules(browser) {
     clean(await audit(view.page), status);
     await view.close();
   }
+  // Turned off: the panel hides and no timer asks again.
+  const off = await open(browser, { prs: { status: 'disabled', total: 0, items: [] }, watchTimers: true });
+  await off.page.locator('#waiting').waitFor({ state: 'hidden' });
+  await off.page.waitForTimeout(100);
+  assert.deepEqual(await off.page.evaluate(() => window.pullTimers), []);
+  await off.close();
+  const down = await open(browser, { prs: { status: 'unavailable', total: 0, items: [] }, watchTimers: true });
+  await down.page.getByText('GitHub unavailable. Retrying.').waitFor();
+  await down.page.waitForFunction(() => window.pullTimers.length === 1);
+  await down.close();
+
   const old = await open(browser, { width: 390, height: 844, prs: { ...pulls, status: 'unavailable', updatedAt: day - 720000 } });
   await old.page.getByText('GitHub unavailable · checked 12m ago').waitFor();
   assert.equal(await old.page.locator('.pr').count(), 3, 'Offline keeps the last list');

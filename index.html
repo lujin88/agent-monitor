@@ -298,12 +298,13 @@ dialog .list-hint{color:var(--muted);margin-top:12px}
 .notice.error{border-color:var(--need-strong)}
 #messages:not(:empty){margin-bottom:12px}
 
-/* Usage on the left keeps its place. The right column holds what changes: requests, live work,
-   then today, pull requests and the week. One column below 1024px, in the same order. */
+/* Usage on the left keeps its place, with the week below it. The right column holds what changes:
+   requests, live work, then today and pull requests. Below 1024px it is one column, week last. */
 .shell{min-height:100%;max-width:1160px;margin:auto;display:flex;flex-direction:column}
-.shell>main{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 340px;grid-template-rows:repeat(5,auto) 1fr;column-gap:32px;align-items:start}
-.shell>main>section{grid-column:2;min-width:0;margin-bottom:var(--section-gap)}
-.shell>main>.usage-section{grid-area:1/1/7/2}
+.shell>main{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 340px;grid-template-rows:repeat(4,auto) 1fr;column-gap:32px;align-items:start}
+.shell>main>section,.left>section{min-width:0;margin-bottom:var(--section-gap)}
+.shell>main>section{grid-column:2}
+.left{grid-area:1/1/6/2;min-width:0}
 
 #chat-status,#pulse,#today{background:none;border:0;padding:0;min-height:var(--touch);text-align:left}
 .conn{margin:0;font-size:var(--fs-13);line-height:var(--lh-13)}
@@ -366,7 +367,7 @@ dialog .list-hint{color:var(--muted);margin-top:12px}
 .week .section-body{gap:10px}
 .week-bar{display:flex;gap:2px;height:6px;border-radius:var(--r-pill);overflow:hidden}
 .week-bar i{min-width:3px;background:var(--c)}
-.week-legend{list-style:none;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 16px}
+.week-legend{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(130px,100%),1fr));gap:4px 16px}
 .week-legend li{min-width:0;display:flex;align-items:center;white-space:pre}
 .week-legend b{min-width:0;overflow:hidden;text-overflow:ellipsis;font-weight:400}
 #week-total{margin-left:auto;color:var(--muted);font-size:var(--fs-12);line-height:var(--lh-12)}
@@ -388,7 +389,11 @@ dialog .section-head .minor{margin-left:auto;width:var(--touch);height:var(--tou
  .usage-item{grid-template-columns:174px minmax(0,1fr);gap:12px}
  .usage-windows{column-gap:16px}
 }
-@media(max-width:1023px){.shell>main{display:block}}
+@media(max-width:1023px){
+ .shell>main{display:flex;flex-direction:column;align-items:stretch}
+ .left{display:contents}
+ .week{order:1}
+}
 @media(max-width:600px){
  :root{--page-x:16px;--page-top:max(24px,env(safe-area-inset-top));--section-gap:24px}
  dialog .section-head{flex-wrap:wrap}
@@ -454,6 +459,7 @@ button.trouble-pill:hover{filter:brightness(1.08)}
  <div class="running-head"><h2>Running</h2></div>
  <div class="section-body"><button id="pulse" aria-haspopup="dialog"></button></div>
 </section>
+<div class="left">
 <section class="usage-section">
  <div class="running-head usage-heading"><h2>Usage &amp; limits</h2></div>
  <div class="section-body hero">
@@ -470,6 +476,11 @@ button.trouble-pill:hover{filter:brightness(1.08)}
  </div>
  <p id="tip" hidden></p>
 </section>
+<section class="week" id="week" hidden>
+ <div class="section-head"><h2>This week by agent</h2><span id="week-total"></span></div>
+ <div class="section-body"><div class="week-bar" id="week-bar" aria-hidden="true"></div><ul class="week-legend" id="week-legend"></ul><p class="module-note" id="week-note" hidden></p></div>
+</section>
+</div>
 <section class="pane completed">
  <div class="section-head"><h2>Today</h2></div>
  <div class="section-body kv-card">
@@ -478,12 +489,8 @@ button.trouble-pill:hover{filter:brightness(1.08)}
  </div>
 </section>
 <section class="waiting" id="waiting">
- <div class="section-head"><h2>Waiting on you</h2><a class="section-link" id="pr-all" href="https://github.com/pulls" target="_blank" rel="noopener noreferrer" hidden></a></div>
+ <div class="section-head"><h2>PRs to merge</h2><a class="section-link" id="pr-all" href="https://github.com/pulls" target="_blank" rel="noopener noreferrer" hidden></a></div>
  <div class="section-body"><ul class="pr-list" id="pr-list"></ul><p class="pr-note" id="pr-note" role="status">Checking pull requests…</p></div>
-</section>
-<section class="week" id="week" hidden>
- <div class="section-head"><h2>This week by agent</h2><span id="week-total"></span></div>
- <div class="section-body"><div class="week-bar" id="week-bar" aria-hidden="true"></div><ul class="week-legend" id="week-legend"></ul><p class="module-note" id="week-note" hidden></p></div>
 </section>
 </main></div>
 <dialog id="activity-dialog" class="task-dialog" aria-label="Live tasks">
@@ -1045,7 +1052,7 @@ function renderWeek(week){
  $('week-bar').replaceChildren(...rows.map(([src,n])=>{const part=color(el('i'),src);part.style.flex=n+' 0 0px';return part}));
  $('week-legend').replaceChildren(...rows.map(([src,n])=>{
   const pct=Math.round(n/total*100),item=color(el('li'),src);
-  item.append(el('b',null,textOr(N[src]||src,'Agent')),' '+(pct||'<1')+'% ',el('span',null,'· '+n));
+  item.append(el('b',null,known.includes(src)?N[src]:textOr(src,'Agent')),' '+(pct||'<1')+'% ',el('span',null,'· '+n));
   return item;
  }));
  $('week-total').textContent=total+(total===1?' task':' tasks')+' completed';
@@ -1095,7 +1102,8 @@ function watchPulls(){
   finally{clearTimeout(timeout)}
   if(request!==controller)return;
   last=next;renderPulls(last);
-  timer=setTimeout(refresh,last.status==='ok'?300000:60000);
+  // Turned off on the Mac: no timer. Coming back to the page still checks once.
+  if(last.status!=='disabled')timer=setTimeout(refresh,last.status==='ok'?300000:60000);
  }
  document.addEventListener('visibilitychange',refresh);
  refresh();

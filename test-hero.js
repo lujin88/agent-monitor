@@ -15,9 +15,9 @@ for(const dialog of ['activity-dialog','review-dialog']){
 }
 assert(doc.querySelector('#main > #chat-status:first-child'));
 assert(doc.querySelector('.completed .spend #edit-cost'));
-assert(!/week-bars|All caught up|higher plan/.test(html));
+assert(!/week-bars|All caught up|higher plan|Waiting on you/.test(html));
 assert(!doc.querySelector('.weeks,#previous-week,#current-week'));
-assert.equal(doc.querySelectorAll('#main > section > .section-body').length,6);
+assert.equal(doc.querySelectorAll('#main section > .section-body').length,6);
 const now=new Date(2027,0,5,12).getTime(),paid={cents:900,currency:'USD',renewal:'2027-01-08'};
 const reading=(usedPercent,label='Weekly')=>({updatedAt:now,windows:[{label,usedPercent,resetsAt:now/1000+7200}]});
 const d={now,usage:{claude:reading(100),antigravity:reading(0,'Claude/GPT · Weekly')},billing:{}};
@@ -74,6 +74,15 @@ assert.equal(next.since,null,'A fully counted week needs no note');
 ctx.renderWeek(next);
 assert.equal($('week-legend').querySelector('b').textContent,'<b>x</b>','Names are text');
 assert($('week-note').hidden);
+// Agent names are free text. A name from Object.prototype is only a name.
+const third=new Date(2027,0,27,12).getTime();
+for(const src of ['__proto__','constructor','__proto__'])c.recordHistory(third,true,src);
+c.recordHistory(third,true,'claude');
+const odd=JSON.parse(JSON.stringify(c.dashboardHistory(third).week));
+assert.deepEqual(Object.entries(odd.sources).sort(),[['__proto__',2],['claude',1],['constructor',1]].sort());
+assert.equal({}.polluted,undefined);
+ctx.renderWeek(odd);
+assert.deepEqual([...$('week-legend').children].map(n=>n.textContent),['__proto__ 50% · 2','Claude 25% · 1','constructor 25% · 1']);
 ctx.renderWeek(undefined);
 assert($('week').hidden);
 
