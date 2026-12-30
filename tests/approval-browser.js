@@ -129,6 +129,45 @@ async function check(engine) {
       'total $199.50/mo + €20/mo');
     assert.deepEqual(await page.locator('#monthly strong span').allTextContents(),['$199.50/mo',' + €20/mo']);
     assert.equal(await page.locator('.spend').evaluate(node => node.offsetHeight),60);
+    for (const provider of Object.keys(billing)) delete billing[provider];
+    await page.reload();
+    await page.getByRole('button',{name:'Set monthly costs'}).waitFor();
+    for (const width of [390,1440]) {
+      await page.setViewportSize({width,height:844});
+      const bounds = await page.evaluate(() => {
+        const rect = selector => document.querySelector(selector).getBoundingClientRect();
+        const card = rect('.hero'), usage = rect('#usage'), tip = rect('#tip');
+        const text = document.createRange();
+        text.selectNodeContents(document.querySelector('#tip'));
+        return {
+          left:usage.left-card.left, right:card.right-usage.right,
+          pad:parseFloat(getComputedStyle(document.querySelector('.hero')).paddingLeft),
+          edges:[tip.left-card.left,tip.right-card.right],
+          tipRight:parseFloat(getComputedStyle(document.querySelector('#tip')).paddingRight),
+          inset:[card.left-rect('.usage-section').left,rect('.usage-section').right-card.right],
+          text:text.getClientRects()[0].left-rect('.usage-label').left
+        };
+      });
+      assert.deepEqual([bounds.left,bounds.right,bounds.tipRight],Array(3).fill(bounds.pad));
+      assert.deepEqual(bounds.inset,[bounds.pad,bounds.pad]);
+      assert.deepEqual([...bounds.edges,bounds.text],[0,0,0]);
+    }
+    for (const [index,currency] of ['CHF','EUR','USD'].entries()) {
+      await page.getByRole('button',{name:index ? 'Edit costs' : 'Set monthly costs'}).click();
+      const form = page.locator('#cost-form');
+      await form.locator('[name=plan]').fill('Fixture');
+      await form.locator('[name=currency]').selectOption(currency);
+      await form.locator('[name=price]').fill(String(11+index));
+      await form.locator('[type=submit]').click();
+      await page.locator('#cost-dialog').waitFor({state:'hidden'});
+      assert.equal(billing.claude.currency,currency);
+      assert.equal(billing.claude.cents,(11+index)*100);
+      await page.reload();
+      await page.getByRole('button',{name:'Edit costs'}).click();
+      assert.equal(await form.locator('[name=currency]').inputValue(),currency);
+      assert.equal(await form.locator('[name=price]').inputValue(),String(11+index));
+      await page.keyboard.press('Escape');
+    }
     console.log(engine.name(),{hover,zero,edit});
   } finally { await browser.close(); }
 }
