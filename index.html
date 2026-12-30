@@ -287,17 +287,9 @@ dialog .list-hint{color:var(--muted);margin-top:12px}
 
 /* Usage first. The compact rail can grow for a batch without clipping an action. */
 .shell{min-height:100%;max-width:1760px;margin:auto;display:flex;flex-direction:column}
-.shell>main{flex:1;display:grid;grid-template-columns:minmax(0,1.86fr) minmax(340px,1fr);grid-template-rows:max-content minmax(max-content,.72fr) minmax(214px,1fr);gap:var(--card-gap)}
-/* Preserve a 297px chart plus its 42px heading on taller displays. */
-@media(min-width:1024px) and (min-height:860px){
- .shell:not(.is-offline)>main{grid-template-rows:max-content minmax(max-content,.72fr) minmax(339px,1fr)}
-}
-.usage-section{grid-area:1/1/4/2}
+.shell>main{display:grid;grid-template-columns:minmax(0,1.86fr) minmax(340px,1fr);gap:var(--card-gap);align-content:start}
 .usage-section,.usage-section .hero{min-height:auto}
 
-.need{grid-area:1/2}
-.running{grid-area:2/2}
-.completed{grid-area:3/2}
 
 #chat-status,#pulse,#today{background:none;border:0;padding:0;min-height:var(--touch);text-align:left}
 .conn{margin:0}
@@ -342,7 +334,7 @@ dialog .list-hint{color:var(--muted);margin-top:12px}
  #monthly strong,#monthly.multi-currency strong{font-size:var(--fs-15);line-height:var(--lh-15)}
 }
 .usage{display:flex;container:usage / inline-size;flex-direction:column;flex:auto;justify-content:space-evenly;gap:12px}
-#tip{margin-top:var(--card-gap);padding:var(--card-pad);background:var(--paper);color:var(--ink);border-radius:var(--r-ctl)}
+#tip{box-shadow:var(--elevation);margin-top:var(--card-gap);padding:var(--card-pad);background:var(--paper);color:var(--ink);border-radius:var(--radius-card)}
 .shell.is-offline #tip{display:none}
 #pulse,#today{width:100%;font-size:var(--fs-15);line-height:var(--lh-15)}
 #pulse{display:flex;flex-direction:column;gap:var(--card-pad)}
@@ -386,11 +378,10 @@ dialog .section-head .minor{margin-left:auto;width:var(--touch);height:var(--tou
 @media(max-width:1023px){
  .shell>main{display:flex;flex-direction:column;flex:none}
 
- .completed{height:220px}
 
  button,.batch-pick{min-height:var(--touch);min-width:var(--touch)}
 }
-@media(width < 768px){.need.has-deadline{order:-1}}
+@media(max-width:1023px){.need.has-deadline{order:-1}}
 @media(max-width:600px){
  :root{--page-x:12px;--touch:44px}
  .section-head h2,.running-head h2{font-size:var(--fs-17);line-height:var(--lh-17)}
@@ -445,19 +436,50 @@ button.trouble-pill:hover{filter:brightness(1.08)}
 @media(max-width:600px){.status-meta{display:none}}
 
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* The summary stays compact. Only live work needs a secondary column. */
+.summary-band{grid-column:1/-1;display:grid;grid-template-columns:1.2fr 1fr 1.4fr;align-items:center;gap:var(--card-gap);padding:var(--card-pad);background:var(--run-bg);border-radius:var(--radius-card)}
+.summary-band h2{font-size:var(--fs-13);line-height:var(--lh-13);color:var(--ink)}
+.task-summary strong{display:block;margin-top:8px;font-size:var(--fs-20);line-height:1.25}
+.summary-band .completed{grid-area:auto;height:auto;min-width:0}
+.summary-band .section-head{margin:0;min-height:0}
+.summary-band .section-body{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;padding:0;background:transparent;box-shadow:none}
+.summary-band #week-bars{width:100px;height:44px;margin:0;gap:4px}
+.summary-band #week-bars span{font-size:0;line-height:0;gap:0}
+.summary-band #week-bars i{height:calc(var(--fraction)*100cqh);background:var(--muted)}
+.summary-band #week-bars span:last-child i{background:var(--link)}
+.summary-band #week-bars:empty{display:none}
+.summary-band #today{flex-wrap:wrap}
+.summary-band :is(#monthly,.conn,#today){color:var(--ink)}
+.cost-summary{min-width:0;container-type:inline-size}
+.usage-section{grid-area:2/1/4/2}
+.need{grid-area:2/2}.running{grid-area:3/2}
+.need .section-body:has(.need-list:empty){min-height:0}
+main:not(.has-needs)>.need,main:not(.has-live)>.running{display:none}
+main:not(.has-needs):not(.has-live)>.usage-section{grid-column:1/-1}
+.usage{justify-content:start;gap:var(--card-pad)}
+@media(max-width:1023px){.shell>main{display:flex}.summary-band{order:-2}}
+@media(max-width:760px){.summary-band{grid-template-columns:1fr}.summary-band .section-body{grid-template-columns:1fr auto}.summary-band #week-bars{height:48px}}
 </style>
 </head>
 <body><a class="skip-link" href="#main">Skip to content</a><div class="shell">
 <div id="messages"></div>
 <div class="status-strip" id="status-strip" role="status" aria-live="polite" hidden></div>
 <main id="main">
-<section class="usage-section">
- <div class="running-head usage-heading"><h2>Usage &amp; limits</h2></div>
- <div class="section-body hero">
-  <div class="spend">
+<div class="summary-band">
+ <div class="task-summary"><h2>Status</h2><strong id="task-summary" role="status">Connecting</strong></div>
+<section class="pane completed">
+ <div class="section-head"><h2>Completed</h2></div>
+ <div class="section-body"><button id="today" aria-haspopup="dialog" title="Review recent completions"></button><div id="week-bars" role="group" aria-label="Reported completions over seven days"></div></div>
+</section>
+ <div class="cost-summary">  <div class="spend">
    <div><div id="monthly" hidden>Monthly spend<strong></strong></div><button id="edit-cost" disabled aria-haspopup="dialog">Set monthly costs</button><span id="cost-description" hidden></span></div>
    <button id="chat-status" aria-haspopup="dialog"><span class="conn" id="conn"><i></i><span>Connecting</span></span></button>
   </div>
+ </div>
+</div>
+<section class="usage-section">
+ <div class="running-head usage-heading"><h2>Usage &amp; limits</h2></div>
+ <div class="section-body hero">
   <div class="usage" id="usage">
    <div class="usage-item orca" id="orca-memory">
     <div class="usage-account"><div class="usage-label">
@@ -476,10 +498,7 @@ button.trouble-pill:hover{filter:brightness(1.08)}
  <div class="running-head"><h2>Live activity</h2></div>
  <div class="section-body"><button id="pulse" aria-haspopup="dialog"></button></div>
 </section>
-<section class="pane completed">
- <div class="section-head"><h2>Completed</h2></div>
- <div class="section-body"><button id="today" aria-haspopup="dialog" title="Review recent completions"></button><div id="week-bars" role="group" aria-label="Reported completions over seven days"></div></div>
-</section>
+
 </main></div>
 <dialog id="activity-dialog" class="task-dialog" aria-label="Live tasks">
  <form method="dialog" class="section-head"><h2>Live activity</h2><button class="minor" aria-label="Close"><i class="ri-close-line" aria-hidden="true"></i></button></form>
@@ -1090,7 +1109,28 @@ async function approveBatch(){if(batchSending)return;const list=batchApprovals(l
 // 'key'. Redrawing the page (tabs, pages, resize) must never make old data look live again.
 let stripSignature='';
 function setOffline(reason){offlineReason=reason;if(!reason)lastSyncAt=Date.now();renderHealthStrip()}
+function updateTaskSummary(){
+ const node=$('task-summary'),main=$('main');
+ if(!node||!main)return;
+ const d=latest,all=d?trackedSessions(d):[];
+ const needs=all.filter(s=>s.status==='needs_action').length;
+ const live=all.filter(s=>s.status==='running').length;
+ const unknown=all.filter(s=>s.status==='unobserved').length;
+ const reviews=d?reviewSessions(d,all).length:0;
+ main.classList.toggle('has-needs',needs>0);
+ main.classList.toggle('has-live',live+unknown>0);
+ const parts=[];
+ if(live)parts.push(live+' running');
+ if(needs)parts.push(needs+' awaiting action');
+ if(unknown)parts.push(unknown+' with unknown status');
+ if(reviews)parts.push(reviews+' to review');
+ const stale=d&&(!Array.isArray(d.sessions)||!Number.isFinite(d.now)||Date.now()-d.now>10000||Date.now()-lastSyncAt>10000);
+ const text=offlineReason==='key'?'Not signed in':offlineReason?'Monitor offline':!d?'Connecting':stale?'Status out of date':
+   parts.join(' · ')||(Object.values(d.hookConfig||{}).some(v=>['absent','missing','unreadable'].includes(v))?'Tracking incomplete':'Nothing running · No approvals waiting');
+ if(node.textContent!==text)node.textContent=text;
+}
 function renderHealthStrip(){
+ updateTaskSummary();
  const strip=$('status-strip'),shell=document.querySelector('.shell');if(!strip||!shell)return;
  const d=latest||{},now=Date.now(),refNow=d.now||now,chips=[],openConnections=()=>$('chat-status').click();
  if(offlineReason==='key')chips.push({tone:'need',text:key?'Access key changed · open the new link':'Access key missing · open the link with the key'});
@@ -1182,6 +1222,7 @@ function poll(afterAction=false){
  return pollInFlight;
 }
 $('sound').onclick=async()=>{if(!audio)audio=new(window.AudioContext||window.webkitAudioContext)();audio.resume();sound=!sound;$('sound').classList.toggle('on',sound);$('sound').setAttribute('aria-pressed',String(sound));$('sound').setAttribute('aria-label',sound?'Mute sound':'Enable sound');$('sound').title=sound?'Mute sound':'Enable sound';$('sound').textContent=sound?'Mute sound':'Enable sound';if(sound){chime();if(typeof Notification!=='undefined'&&isSecureContext){let permission=Notification.permission;if(permission==='default')permission=await Notification.requestPermission();notice(permission==='granted'?'Sound and browser notifications enabled.':'Sound enabled. Browser notifications are blocked.')}else notice('Sound enabled. Keep this dashboard open for alerts.')}};setInterval(()=>{
+ updateTaskSummary();
  updateCountdowns();
  if(latest?.needAll)prioritizeApproval(batchApprovals(latest.needAll));
 },1000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll()});setupView();poll();watchMemory();setInterval(poll,1500)})();

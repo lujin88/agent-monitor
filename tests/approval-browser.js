@@ -37,6 +37,7 @@ async function check(engine) {
       title:'检查构建文件', message:'Agent says (unverified): 请检查' + 'A'.repeat(120),
       approval:{aid:'one',tool:'Bash',command:'npm test',expiresAt:now+60000}
     };
+    let sessions=[request], offline=false;
     await page.route('**/*', route => {
       const url = new URL(route.request().url());
       if (url.pathname === '/') return route.fulfill({path:path.resolve(__dirname,'../index.html')});
@@ -45,8 +46,9 @@ async function check(engine) {
         billing[provider] = subscription;
         return route.fulfill({json:{billing}});
       }
+      if (url.pathname === '/state' && offline) return route.abort();
       if (url.pathname === '/state') return route.fulfill({json:{
-        now, sessions:[request], billing, usage,
+        now, sessions, billing, usage,
         reports:{sources:{}}, history:{days:[]}
       }});
       return route.abort();
@@ -74,10 +76,10 @@ async function check(engine) {
     // Reload directly at night, without setting data-theme or changing styles.
     await page.clock.setFixedTime(now+10*3600000);
     await page.reload();
-    await page.getByText('0 agents working',{exact:true}).waitFor();
+    await page.getByText('Status out of date',{exact:true}).waitFor();
     assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');
-    const zero = await contrast(page.locator('#pulse strong'),'.section-body');
-    const edit = await contrast(page.locator('#edit-cost'),'.hero');
+    const zero = await contrast(page.locator('#task-summary'),'.summary-band');
+    const edit = await contrast(page.locator('#edit-cost'),'.summary-band');
     const button = page.getByRole('button',{name:'Edit costs',exact:true});
     // Sweep every width including the previous 384/385 and 389/390 transitions.
     const singleWidths = Array.from({length:71},(_,i)=>320+i);
@@ -137,7 +139,7 @@ async function check(engine) {
     for (const provider of Object.keys(billing)) delete billing[provider];
     await page.reload();
     await page.getByRole('button',{name:'Set monthly costs'}).waitFor();
-    for (const width of [320,390,1440]) {
+    for (const width of [320,390,768,1440]) {
       await page.setViewportSize({width,height:844});
       const bounds = await page.evaluate(() => {
         const rect = selector => document.querySelector(selector).getBoundingClientRect();
@@ -178,6 +180,31 @@ async function check(engine) {
       assert.equal(await form.locator('[name=price]').inputValue(),String(11+index));
       await page.keyboard.press('Escape');
     }
+    await page.clock.setFixedTime(now);
+    const summary=page.locator('#task-summary');
+    for(const busy of [false,true]){
+      sessions=busy?[request,
+        {id:'work',source:'codex',status:'running',updatedAt:now,title:'核对用量'},
+        {id:'review',source:'cursor',status:'done',updatedAt:now,title:'检查完成'}]:[];
+      await page.reload();
+      await page.getByText(busy?'1 running · 1 awaiting action · 1 to review':'Nothing running · No approvals waiting',{exact:true}).waitFor();
+      assert.equal(await page.locator('main>.need').isVisible(),busy);
+      assert.equal(await page.locator('main>.running').isVisible(),busy);
+      await contrast(summary,'.summary-band');
+      await contrast(button,'.summary-band');
+      for(const width of [320,390,768,1440]){
+        await page.setViewportSize({width,height:844});
+        assert.ok(await page.evaluate(()=>document.body.scrollWidth<=innerWidth));
+        assert.equal(await page.evaluate(()=>document.querySelector('.hero').getBoundingClientRect().left-
+          document.querySelector('.usage-heading h2').getBoundingClientRect().left),0);
+      }
+    }
+    sessions=[];
+    await page.reload();
+    await page.getByText('Nothing running · No approvals waiting',{exact:true}).waitFor();
+    offline=true;
+    await page.waitForFunction(()=>document.querySelector('#task-summary').textContent==='Monitor offline');
+    assert.equal(await page.getByText('Nothing running · No approvals waiting').count(),0);
     console.log(engine.name(),{hover,zero,edit});
   } finally { await browser.close(); }
 }

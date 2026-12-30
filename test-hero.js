@@ -13,9 +13,10 @@ for(const dialog of ['activity-dialog','review-dialog']){
  const close=$(dialog).querySelector('form[method=dialog] button[aria-label="Close"]');
  assert(close.querySelector('.ri-close-line'));
 }
-assert(doc.querySelector('.hero .spend #chat-status'));
+assert(doc.querySelector('.summary-band .spend #chat-status'));
+assert(doc.querySelector('.summary-band .completed #today'));
 assert(!doc.querySelector('.weeks,#previous-week,#current-week'));
-assert.equal(doc.querySelectorAll('#main > section > .section-body').length,4);
+assert.equal(doc.querySelectorAll('#main > section > .section-body').length,3);
 const now=new Date(2027,0,5,12).getTime(),paid={cents:900,currency:'USD',renewal:'2027-01-08'};
 const reading=(usedPercent,label='Weekly')=>({updatedAt:now,windows:[{label,usedPercent,resetsAt:now/1000+7200}]});
 const d={now,usage:{claude:reading(100),antigravity:reading(0,'Claude/GPT · Weekly')},billing:{}};
