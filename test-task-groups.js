@@ -49,9 +49,8 @@ w.document.body.scrollTop = 450;
 c.renderNeed(need);
 assert.equal(w.document.body.scrollTop, 450);
 delete box.replaceChildren;
-assert(c.pages.need > 1, 'Seven tall requests in 330px need several pages');
-for (let p = 0; p < c.pages.need; p++) {
-  c.pageIndex.need = p; c.renderNeed(need);
+assert.equal(c.pages?.need, undefined, 'Requests are never split into pages');
+{
   const cards = [...box.querySelectorAll('.task-group')];
   assert.equal(new Set(cards.map(g => g.dataset.source)).size, cards.length, 'One card per app on a page');
   for (const card of cards) {
@@ -59,10 +58,10 @@ for (let p = 0; p < c.pages.need; p++) {
     card.querySelectorAll('.live-row').forEach(r => { assert(r.dataset.taskId.startsWith(card.dataset.source + ':')); seen.add(r.dataset.taskId); });
   }
 }
-assert.equal(seen.size, need.length, 'Every request reachable through pages');
+assert.equal(seen.size, need.length, 'Every request is on the page');
 
 // Each row keeps its own status and actions.
-c.pageIndex.need = 0; c.panelCache = {}; c.renderNeed(need.slice(0, 2));
+c.panelCache = {}; c.renderNeed(need.slice(0, 2));
 const [approvalRow, waitingRow] = box.querySelectorAll('.live-row');
 assert.match(approvalRow.querySelector('.live-status').textContent, /^\d+s left$/, 'Approval shows its own countdown');
 approvalRow.querySelector('.action.primary').click(); assert.equal(c.reviewed, 'aid-1', 'Single click opens the exact request');

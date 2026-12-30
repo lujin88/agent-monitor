@@ -8,7 +8,7 @@ w.HTMLElement.prototype.getBoundingClientRect=function(){return {height:this.cla
 const c={offlineReason:"",document:w.document,Map,JSON,Math,Date,console,groups:a=>Object.values(a.reduce((o,s)=>{(o[s.source]??={source:s.source,items:[]}).items.push(s);return o},{})),agentName:s=>s.source,taskTitle:s=>s.title,textOr:(s,f)=>s||f,ago:n=>Math.floor(n/60000)+'m ago',panelCache:{},$:id=>w.document.getElementById(id)};
 c.el=(t,cls,text)=>{const e=w.document.createElement(t);if(cls)e.className=cls;if(text)e.textContent=text;return e};c.mark=s=>c.el('div','mark',s);vm.createContext(c);
 function load(name){const start=html.indexOf('function '+name+'(');assert(start>=0,'Missing '+name);let end=html.indexOf('\nfunction ',start+1);if(end<0)end=html.length;vm.runInContext(html.slice(start,end),c)}
-['activityCopy','liveGroups','liveRow','drawRun','partition','renderRun'].forEach(load);
+['activityCopy','isQuietTask','liveGroups','liveRow','drawRun','partition','renderRun'].forEach(load);
 const now=Date.now(),tasks=Array.from({length:20},(_,i)=>({id:'codex:'+i,source:'codex',title:'Task '+i,startedAt:now-i,updatedAt:now,status:i===5?'unobserved':'running'}));
 c.renderRun(tasks,now);assert.equal(box.querySelectorAll('.live-group').length,1);assert.equal(box.querySelectorAll('.live-count')[0].textContent,'20 tasks');assert(!box.querySelector('[role="button"]'));assert(!box.querySelector('.run-card'));assert(!box.querySelector('.task-dialog'));
 assert.deepEqual([...box.querySelectorAll('.live-row')].map(r=>r.dataset.taskId),tasks.map(t=>t.id));
@@ -141,5 +141,10 @@ assert.equal(pulse.querySelector('strong').textContent,'1 agent working');
 assert.equal(pulse.querySelector('.agent-title').textContent,'dashboard · Working…');
 assert(!pulse.querySelector('.agent-row').querySelector('.agent-time,.agent-detail'));
 assert.match(pulse.textContent,/Active 12m ago/);
+// Exactly 10 minutes is still working; one millisecond more is quiet.
+for(const [age,label] of [[600000,'1 agent working'],[600001,'0 agents working']]){
+ c.renderRun([{...current,updatedAt:now-age}],now);
+ assert.equal(pulse.querySelector('strong').textContent,label,'Quiet boundary at '+age);
+}
 c.renderRun([],now);
 assert.equal(pulse.textContent,'0 agents working');

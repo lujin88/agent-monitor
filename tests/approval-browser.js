@@ -69,10 +69,10 @@ async function check(engine) {
     // Reload directly at night, without setting data-theme or changing styles.
     await page.clock.setFixedTime(now+10*3600000);
     await page.reload();
-    await page.getByText('0 agents working',{exact:true}).waitFor();
+    await page.getByText('Online',{exact:true}).waitFor();
     assert.equal(await page.locator('html').getAttribute('data-theme'),'dark');
-    const zero = await contrast(page.locator('#pulse strong'),'.section-body');
-    const edit = await contrast(page.locator('#edit-cost'),'.hero');
+    const amount = await contrast(page.locator('#monthly strong'),'.section-body');
+    const edit = await contrast(page.locator('#edit-cost'),'.section-body');
     const button = page.getByRole('button',{name:'Edit costs',exact:true});
     // Sweep every width including the previous 384/385 and 389/390 transitions.
     const singleWidths = Array.from({length:71},(_,i)=>320+i);
@@ -83,11 +83,11 @@ async function check(engine) {
         billing.claude.cents=16000;
         billing.cursor={currency:'EUR',cents:2000};
         await page.reload();
-        await page.getByText('$160/mo + €20/mo',{exact:true}).waitFor();
+        await page.getByText('$160 + €20',{exact:true}).waitFor();
       }
       await page.setViewportSize({width,height:844});
       assert.equal(await button.textContent(),'Edit costs');
-      assert.equal(await page.locator('#monthly strong').textContent(),dual?'$160/mo + €20/mo':'$199.50/mo');
+      assert.equal(await page.locator('#monthly strong').textContent(),dual?'$160 + €20':'$199.50');
       assert.ok(await button.evaluate(node => {
         const range = document.createRange();
         range.selectNodeContents(node);
@@ -100,18 +100,17 @@ async function check(engine) {
           text.selectNodeContents(price);
           return text.getClientRects().length === 1 && price.getBoundingClientRect().right <= amount.right + 0.5;
         });
-        const status = document.querySelector('#chat-status').getBoundingClientRect();
-        return intact && node.closest('.spend').getBoundingClientRect().height === 60 &&
-          range.getClientRects().length === 1 && amount.right <= rect.left &&
-          Math.abs(amount.y - rect.y) < 1 && rect.right <= status.left &&
-          status.right <= innerWidth && document.body.scrollWidth <= innerWidth;
+        const center = r => r.y + r.height / 2, row = node.closest('.spend').getBoundingClientRect();
+        return intact && range.getClientRects().length === 1 && amount.right <= rect.left &&
+          Math.abs(center(amount) - center(rect)) < 1 && rect.height >= 44 && rect.right <= row.right + 0.5 &&
+          row.right <= innerWidth && document.body.scrollWidth <= innerWidth;
       }), 'Amount and Edit costs share a row at '+width+'px');
       assert.equal(await button.evaluate(node => document.getElementById(node.getAttribute('aria-describedby')).textContent),
-        dual?'total $160/mo + €20/mo':'total $199.50/mo');
+        dual?'total $160 + €20 per month':'total $199.50 per month');
     }
-    await page.locator('#chat-status').focus();
+    await page.locator('#today').focus();
     // WebKit on macOS uses Option-Tab to include buttons in keyboard navigation.
-    await page.keyboard.press(engine === webkit ? 'Alt+Shift+Tab' : 'Shift+Tab');
+    await page.keyboard.press(engine === webkit ? 'Alt+Tab' : 'Tab');
     assert.ok(await button.evaluate(node => node.matches(':focus-visible') &&
       getComputedStyle(node).outlineStyle !== 'none'), 'Keyboard focus is visible on Edit costs');
     await page.keyboard.press('Enter');
@@ -126,11 +125,10 @@ async function check(engine) {
     await page.locator('#cost-dialog').waitFor({state:'hidden'});
     assert.ok(await button.evaluate(node => node === document.activeElement), 'Save returns focus');
     assert.equal(await button.evaluate(node => document.getElementById(node.getAttribute('aria-describedby')).textContent),
-      'total $199.50/mo + €20/mo');
-    assert.deepEqual(await page.locator('#monthly strong span').allTextContents(),['$199.50/mo',' + €20/mo']);
-    assert.equal(await page.locator('.spend').evaluate(node => node.offsetHeight),60);
-    console.log(engine.name(),{hover,zero,edit});
+      'total $199.50 + €20 per month');
+    assert.deepEqual(await page.locator('#monthly strong span').allTextContents(),['$199.50',' + €20']);
+    console.log(engine.name(),{hover,amount,edit});
   } finally { await browser.close(); }
 }
-(async()=>{for(const engine of [chromium,webkit])await check(engine)})()
+Promise.all([chromium,webkit].map(check))
   .catch(err=>{console.error(err);process.exitCode=1});

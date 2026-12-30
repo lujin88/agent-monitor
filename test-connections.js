@@ -59,7 +59,11 @@ const cached=cursorCard([first,second],now-960000);
 assert(cached.textContent.includes('Cached · 16 min ago'));
 assert(bars(cached).every(b=>b.classList.contains('old')));
 assert(cursorCard([first,second],now,'error').textContent.includes('Refresh failed'));
-const expired=cursorCard([{...first,resetsAt:reset-7200},{...second,resetsAt:null}]);
+for(const [pct,shown] of [[79,0],[79.4,0],[80,1]]){
+ const edge=cursorCard([{...first,usedPercent:pct}]);
+ assert.equal(edge.querySelectorAll('.window-reset').length,shown,'Reset at '+pct+'%');
+}
+const expired=cursorCard([{...first,usedPercent:85,resetsAt:reset-7200},{...second,resetsAt:null}]);
 assert.deepEqual(bars(expired).map(b=>b.classList.contains('old')),[true,false]);
 assert(expired.textContent.includes('Reset due')&&expired.textContent.includes('No reset time'));
 for(const w of [first,second,{label:'Monthly',usedPercent:29}]){

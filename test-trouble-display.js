@@ -86,7 +86,7 @@ function openPage(getState, { compact = false } = {}) {
       usage: {
         codex: { updatedAt: now - 60000, windows: [{ label: 'Weekly', usedPercent: 85, resetsAt: Math.round((now + 3600000) / 1000) }] },
         cursor: { updatedAt: now - 60000, windows: [{ label: 'Monthly', usedPercent: 98, resetsAt: Math.round((now + 7200000) / 1000) }] },
-        grok: { updatedAt: now - 60000, windows: [{ label: 'Weekly', usedPercent: 40, resetsAt: Math.round((now + 5400000) / 1000) }] },
+        grok: { updatedAt: now - 60000, windows: [{ label: 'Weekly', usedPercent: 82, resetsAt: Math.round((now + 5400000) / 1000) }] },
       },
       usageStatus: { claude: 'token_expired', grok: 'error' },
     });

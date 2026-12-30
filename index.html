@@ -7,9 +7,9 @@
 <meta name="description" content="A local action center for monitoring agent tasks, reviews, and usage limits.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="theme-color" id="theme-color" content="#fbfaf7">
+<meta name="theme-color" id="theme-color" content="#f5f5f7">
 <script>
-(()=>{const modeForHour=hour=>hour<7||hour>=19?'dark':'light';let timer;const apply=()=>{const now=new Date(),mode=modeForHour(now.getHours()),dark=mode==='dark';document.documentElement.dataset.theme=mode;document.documentElement.style.colorScheme=mode;const meta=document.getElementById('theme-color');if(meta)meta.content=dark?'#0e1218':'#fbfaf7';const next=new Date(now);if(now.getHours()<7)next.setHours(7,0,0,0);else if(now.getHours()<19)next.setHours(19,0,0,0);else{next.setDate(next.getDate()+1);next.setHours(7,0,0,0)}clearTimeout(timer);timer=setTimeout(apply,Math.min(2147483647,Math.max(1000,next-now+1000)))};apply();document.addEventListener('visibilitychange',()=>{if(!document.hidden)apply()});window.addEventListener('pageshow',apply)})();
+(()=>{const modeForHour=hour=>hour<7||hour>=19?'dark':'light';let timer;const apply=()=>{const now=new Date(),mode=modeForHour(now.getHours()),dark=mode==='dark';document.documentElement.dataset.theme=mode;document.documentElement.style.colorScheme=mode;const meta=document.getElementById('theme-color');if(meta)meta.content=dark?'#161618':'#f5f5f7';const next=new Date(now);if(now.getHours()<7)next.setHours(7,0,0,0);else if(now.getHours()<19)next.setHours(19,0,0,0);else{next.setDate(next.getDate()+1);next.setHours(7,0,0,0)}clearTimeout(timer);timer=setTimeout(apply,Math.min(2147483647,Math.max(1000,next-now+1000)))};apply();document.addEventListener('visibilitychange',()=>{if(!document.hidden)apply()});window.addEventListener('pageshow',apply)})();
 </script>
 <title>Agent Monitor</title>
 <link rel="icon" type="image/png" sizes="64x64" href="/favicon.png">
@@ -30,32 +30,35 @@
 .ri-radar-line:before{content: "\f04c"}
 /* Shared tokens and responsive layout rules are documented in DESIGN.md. */
 :root{
- --card-pad:20px;--card-gap:16px;--radius-card:12px;--group-gap:16px;
- --elevation:0 2px 5px #13274a08;--touch:36px;--primary:#395bc7;--link:var(--primary);
+ --card-pad:16px;--card-gap:16px;--radius-card:14px;--group-gap:16px;--section-gap:28px;
+ --elevation:0 0 0 .5px #00000014;--touch:32px;--primary:#0068d6;--link:var(--primary);
  --form-height:max(40px,var(--touch));--form-size:16px; /* Prevent iOS zoom on focus. */
- --page-top:max(16px,env(safe-area-inset-top));--page-x:32px;
- --bg:#eff2f7;--paper:#fff;--surface-2:#eef1f4;--ink:#080e1c;--muted:#596d89;--line:#e6e7eb;
- --need:#e34424;--need-bg:#f8e1da;--need-strong:#b93118;
- --ready:#1fba86;--ready-bg:#dff3e9;--ready-strong:#159363;
- --run:#4594cc;--run-bg:#e7eef5;--run-strong:#2a7ab3;
- --estimate:#967132;--estimate-line:#bf9249;--estimate-bg:#bf924912;
- --track:#e5e7eb;--on-accent:#fff;--focus:var(--link);--glow:#ffffff80;
+ --page-top:max(48px,env(safe-area-inset-top));--page-x:40px;
+ --bg:#f5f5f7;--paper:#fff;--surface-2:#f0f0f3;--ink:#1d1d1f;--muted:#6a6a6f;--line:#e8e8ed;
+ --need:#ec5a4b;--need-bg:#fbe9e6;--need-strong:#c23123;
+ --ready:#2fa87a;--ready-bg:#e2f3ec;--ready-strong:#3fae7c;
+ --run:#2f7fe6;--run-bg:#e8f0fb;--run-strong:#2f7fe6;
+ --estimate:#c98a1b;--estimate-line:#bf9249;--estimate-bg:#bf924914;
+ --track:#e9e9ee;--other:#b7b7be;--on-accent:#fff;--focus:var(--link);
  --mark-bg:#fff;--mark-line:#e6e8ed;--mark-ink:#070b12;--qr-bg:#fff;
- --backdrop:#07101a88;--shadow-pop:0 12px 48px #1522372e;
- --font:-apple-system,BlinkMacSystemFont,"SF Pro Display","Helvetica Neue","PingFang SC",sans-serif;
+ --agent-claude:#d9825f;--agent-codex:#4a5568;--agent-cursor:#2f7fe6;--agent-grok:#9a7fd1;--agent-gpt:#3fae7c;--agent-other:var(--other);
+ --backdrop:#0000004d;--shadow-pop:0 12px 48px #0000002e;
+ --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue","PingFang SC",sans-serif;
  --mono:ui-monospace,SFMono-Regular,Menlo,monospace;
- --fs-11:11px;--lh-11:16px;--fs-12:12px;--lh-12:16px;--fs-13:13px;--lh-13:18px;--fs-15:15px;--lh-15:20px;
- --fs-17:17px;--lh-17:24px;--fs-20:20px;--lh-20:26px;--fs-24:24px;--lh-24:30px;--fs-28:28px;--lh-28:36px;
- --ls-tight:-.02em;--ls-caps:.06em;
- --r-ctl:6px;--r-inset:10px;--r-pill:999px
+ /* Three sizes for the whole page: titles, body, secondary. */
+ --fs-12:12px;--lh-12:16px;--fs-13:13px;--lh-13:18px;--fs-15:15px;--lh-15:20px;--icon:17px;
+ --ls-tight:-.01em;
+ --r-ctl:8px;--r-inset:10px;--r-pill:999px
 }
 html[data-theme="dark"]{
- --link:#7f9bf0;--bg:#0e1218;--paper:#151a22;--surface-2:#202731;--ink:#f4f6fa;--muted:#a8b4c6;--line:#2a313c;
- --need:#ff6b4a;--need-bg:#3a211c;--need-strong:#ff815f;
- --ready:#39d5a0;--ready-bg:#16372d;--ready-strong:#39d5a0;
- --run:#62aee0;--run-bg:#182d3d;--run-strong:#8bc8ee;
- --estimate:#d9b46e;--estimate-line:#a98143;--estimate-bg:#d9b46e14;
- --track:#2b333f;--glow:#1c253180;--mark-bg:#f1f2f0;--mark-line:#39414d;
+ --link:#6cb0ff;--bg:#161618;--paper:#212124;--surface-2:#2b2b2f;--ink:#f2f2f4;--muted:#a3a3ab;--line:#34343a;
+ --elevation:0 0 0 .5px #ffffff14;
+ --need:#f0705f;--need-bg:#42241f;--need-strong:#ff8a78;
+ --ready:#43c08d;--ready-bg:#1b382c;--ready-strong:#43b685;
+ --run:#5a9ff2;--run-bg:#1f3047;--run-strong:#4c93ec;
+ --estimate:#d9b46e;--estimate-line:#a98143;--estimate-bg:#d9b46e1f;
+ --track:#3a3a40;--other:#77777f;--mark-bg:#f1f2f0;--mark-line:#39414d;
+ --agent-codex:#aeb8c6;--agent-cursor:#4c93ec;
  --backdrop:#000000a0;--shadow-pop:0 12px 48px #00000080
 }
 
@@ -86,13 +89,14 @@ button:disabled{opacity:.4;cursor:default}
 .pane .ask-row .live-detail,.pane .ask-row .live-meta{grid-column:1/-1}
 .pane .action.primary{min-height:var(--touch)}
 
-.section-head,.running-head{display:flex;flex:none;min-height:30px;align-items:center;gap:8px;margin-bottom:12px}
-.section-head h2,.running-head h2{font-size:var(--fs-20);line-height:var(--lh-20);font-weight:600;letter-spacing:var(--ls-tight);white-space:nowrap}
+.section-head,.running-head{display:flex;flex:none;min-height:20px;align-items:center;gap:8px;margin:0 var(--card-pad) 10px}
+dialog .section-head{margin:0 0 12px}
+.section-head h2,.running-head h2{font-size:var(--fs-15);line-height:var(--lh-15);font-weight:600;letter-spacing:var(--ls-tight);white-space:nowrap}
 .sub{flex:none;margin-top:4px;color:var(--muted);font-size:var(--fs-13);line-height:var(--lh-13)}
 
 /* Badge: one shape for every count */
-.badge,.pill{flex:none;height:24px;min-width:24px;padding:0 8px;display:inline-flex;align-items:center;justify-content:center;border-radius:var(--r-pill);
- font-size:var(--fs-13);line-height:var(--lh-13);font-weight:500;white-space:nowrap}
+.badge,.pill{flex:none;height:20px;min-width:20px;padding:0 6px;display:inline-flex;align-items:center;justify-content:center;border-radius:var(--r-pill);
+ font-size:var(--fs-12);line-height:var(--lh-12);font-weight:500;white-space:nowrap}
 .need .badge{color:var(--ink);background:var(--need-bg)}
 .ready .badge{color:var(--ink);background:var(--ready-bg)}
 .pill{color:var(--ink);background:var(--run-bg)}
@@ -101,7 +105,7 @@ button:disabled{opacity:.4;cursor:default}
 .pager{flex:none;display:flex;align-items:center;gap:4px;margin-left:auto;color:var(--muted);font-size:var(--fs-12);line-height:var(--lh-12)}
 .section-head .pager{justify-content:flex-end}
 .pager>span{min-width:32px;padding:0 4px;text-align:center;white-space:nowrap}
-.pager button{width:28px;height:28px;padding:0;display:grid;place-items:center;border:1px solid var(--line);border-radius:var(--r-ctl);background:var(--paper);color:var(--ink);font-size:var(--fs-17)}
+.pager button{width:28px;height:28px;padding:0;display:grid;place-items:center;border:1px solid var(--line);border-radius:var(--r-ctl);background:var(--paper);color:var(--ink);font-size:var(--icon)}
 .pager button:hover:not(:disabled){background:var(--surface-2)}
 .previous-arrow{display:block;transform:rotate(180deg)}
 
@@ -121,8 +125,8 @@ button:disabled{opacity:.4;cursor:default}
 .live-agent{min-width:0;display:flex;align-items:baseline;font-size:var(--fs-15);line-height:var(--lh-15);font-weight:500;white-space:nowrap}
 .live-count{margin-left:8px;color:var(--muted);font-size:var(--fs-12);line-height:var(--lh-12);font-weight:400}
 .live-count:before{content:"·";margin-right:8px}
-.mark{flex:none;width:28px;height:28px;display:grid;place-items:center;border:1px solid var(--mark-line);border-radius:var(--r-ctl);background:var(--mark-bg);color:var(--mark-ink)}
-.mark>i{font-size:var(--fs-17)}
+.mark{flex:none;width:26px;height:26px;display:grid;place-items:center;border:1px solid var(--mark-line);border-radius:var(--r-ctl);background:var(--mark-bg);color:var(--mark-ink)}
+.mark>i{font-size:var(--icon)}
 .brand-icon{display:block;width:76%;height:76%;object-fit:contain}
 .mark.source-codex .brand-icon{width:86%;height:86%}.mark.source-claude .brand-icon{width:80%;height:80%}.mark.source-cursor .brand-icon{width:82%;height:82%}
 .live-rows{list-style:none;padding:0;min-height:0;overflow-y:auto}
@@ -161,9 +165,25 @@ button:disabled{opacity:.4;cursor:default}
  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden
 }
 .need .section-body,.need-list{flex:1 0 auto}
-.need .section-body:has(.need-list:empty){min-height:185px}
 .need-list,.need-list .live-rows{overflow:visible}
 .need-list .live-group{max-height:none}
+/* Icon beside the request; its countdown sits on the agent's line. */
+.need .section-body{padding-block:12px}
+.need-list .live-group{position:relative}
+.need-list .live-group-head{height:26px;gap:12px}
+.need-list .live-rows{padding-left:38px}
+.need-list .live-row{padding:0;row-gap:0}
+.need-list .live-row+.live-row{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.need-list .live-group+.live-group{padding-top:var(--group-gap);border-top:1px solid var(--line)}
+.need-list .live-group:not(:has(.live-row+.live-row)) .live-count{display:none}
+.need-list .live-agent,.need-list .live-title{font-size:var(--fs-13);line-height:var(--lh-13)}
+.need-list .live-title{font-weight:400}
+.need-list .live-detail,.need-list .live-meta{margin-top:2px}
+.need-list .live-group:not(:has(.live-row+.live-row)) .live-status{position:absolute;top:0;right:0;height:26px;font-size:var(--fs-13)}
+.need-list .live-group:not(:has(.live-row+.live-row)) .live-title{grid-column:1/-1}
+.need-list .live-group+.live-group .live-status{top:var(--group-gap)}
+.pane.need .row-actions{margin-top:12px}
+.need .row-actions .action{min-height:var(--touch);border-radius:var(--r-ctl);font-weight:500}
 .ask-row .live-title,.ask-row .live-status{align-self:baseline}
 .ask-row .live-status{grid-column:2;grid-row:1;color:var(--need-strong)}
 .row-actions{grid-column:2;grid-row:2/4;align-self:end;display:flex;flex-direction:column;gap:8px}
@@ -176,7 +196,7 @@ button:disabled{opacity:.4;cursor:default}
 .action.primary:hover{filter:brightness(.92)}
 .action.quiet{border-color:var(--line);color:var(--muted)}
 .action.quiet:hover{color:var(--ink);background:var(--surface-2)}
-.reviewed-btn{width:var(--touch);height:var(--touch);padding:0;display:grid;place-items:center;border:0;border-radius:var(--r-ctl);background:transparent;color:var(--muted);font-size:var(--fs-17)}
+.reviewed-btn{width:var(--touch);height:var(--touch);padding:0;display:grid;place-items:center;border:0;border-radius:var(--r-ctl);background:transparent;color:var(--muted);font-size:var(--icon)}
 .reviewed-btn:hover,.reviewed-btn:focus-visible{color:var(--ink);background:var(--surface-2)}
 .reviewed-btn i{pointer-events:none}
 .notification-estimate{margin:4px 0;padding:8px;border:1px dashed var(--estimate-line);border-radius:var(--r-ctl);background:var(--estimate-bg)}
@@ -190,7 +210,7 @@ button:disabled{opacity:.4;cursor:default}
 .batch-pick{display:flex;align-items:baseline;gap:8px;min-width:0;cursor:pointer;-webkit-user-select:none;user-select:none}
 .batch-pick input{flex:none;width:16px;height:16px;margin:2px 0 0;accent-color:var(--need-strong)}
 .batch-pick span{min-width:0;overflow-wrap:anywhere}
-.live-command{font-family:var(--mono);font-size:var(--fs-11);line-height:var(--lh-11);color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.live-command{font-family:var(--mono);font-size:var(--fs-12);line-height:var(--lh-12);color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 #edit-cost{margin:0;min-height:var(--touch);padding:0 4px;border:0;border-radius:var(--r-ctl);background:transparent;font-size:var(--fs-13);color:var(--link);text-align:right;overflow-wrap:anywhere}
 #edit-cost:hover{background:var(--surface-2)}
@@ -211,40 +231,32 @@ button:disabled{opacity:.4;cursor:default}
 #cost-form .primary{background:var(--primary);border-color:var(--primary);margin-left:auto;min-width:100px}
 /* One column for billing, one grid of quota windows per provider. */
 .mark.source-antigravity .brand-icon{width:100%;height:100%}
-.usage-item{flex:none;display:grid;grid-template-columns:34% minmax(0,1fr);gap:var(--card-gap);align-items:start}
-.usage-label{display:flex;align-items:center;gap:8px;font-size:var(--fs-15);line-height:var(--lh-15);font-weight:600}
+.usage-item{position:relative;flex:none;display:grid;grid-template-columns:176px minmax(0,1fr);gap:var(--section-gap);align-items:center;padding:14px 0}
+.usage-item+.usage-item:before{content:'';position:absolute;top:0;right:0;left:38px;height:1px;background:var(--line)}
+/* Icon on the left; name, plan with its price, and renewal stacked beside it. */
+.usage-account{position:relative;padding-left:38px;min-height:26px;display:grid;align-content:center}
+.usage-account .mark{position:absolute;left:0;top:50%;transform:translateY(-50%)}
+.usage-label{display:contents;font-weight:500}
 .usage-name,.usage-limit strong{white-space:nowrap}
 .window-reset,.window-status,.usage-foot,.cost-info{font-size:var(--fs-12);line-height:var(--lh-12);color:var(--muted);font-weight:400}
 .usage-account,.usage-label,.window-status,.usage-limit{min-width:0}
 .usage-label .window-status{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.cost-info{display:block;margin:4px 0 0 36px;overflow-wrap:anywhere;text-wrap:balance}
+.cost-info{display:block;overflow-wrap:anywhere}
 .renewal-date{white-space:nowrap}
-.cost-info strong{font-weight:500;color:var(--ink)}
-.usage-windows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px var(--card-gap)}
+.cost-info strong{font-weight:400}
+.usage-windows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px var(--section-gap)}
 .usage-windows:has(>.usage-limit:nth-of-type(3)):not(:has(>.usage-limit:nth-of-type(4))){grid-template-columns:repeat(3,minmax(0,1fr))}
 .usage-limit:only-of-type,.usage-windows>.window-status{grid-column:1/-1}
-.usage-limit{container-type:inline-size;display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:start;gap:4px;overflow-wrap:anywhere}
-.usage-limit strong{grid-area:1/2;font-weight:600}
+.usage-limit{container-type:inline-size;display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:start;gap:6px 8px;overflow-wrap:anywhere}
+.usage-limit strong{grid-area:1/2;font-weight:500}
 .usage-limit .bar,.window-reset{grid-column:1/-1}
 .usage-limit .bar.high+strong{color:var(--need-strong)}
-.window-name{font-weight:500}
-.window-name,.usage-limit strong{font-size:var(--fs-12);line-height:var(--lh-12)}
-/* A single pool shares the two-window grid, with the reset beside its meter. */
-.usage-limit:only-of-type{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:var(--card-gap)}
-.usage-limit:only-of-type .window-name{grid-area:1/1;padding-right:5ch}
-.usage-limit:only-of-type strong{grid-area:1/1;justify-self:end}
-.usage-limit:only-of-type .bar{grid-area:2/1;align-self:center}
-.usage-limit:only-of-type .window-reset{grid-area:2/2;align-self:center;margin-block:-5px}
-@container (max-width:420px){
- .usage-limit:only-of-type{column-gap:12px}
- .usage-limit:only-of-type .reset-extra{display:none}
-}
-@container (max-width:210px){.reset-extra{display:none}}
+.window-name{color:var(--muted)}
 
 .shell.is-offline .antigravity .usage-windows{display:none}
-@container (max-width:540px){
- .usage-item{grid-template-columns:minmax(0,1fr);gap:8px}
- .usage-windows{column-gap:12px}
+@container (max-width:600px){
+ .usage-item{grid-template-columns:minmax(0,1fr);gap:10px;padding:12px 0}
+ .usage-windows{column-gap:20px}
 }
 .bar{height:6px;border-radius:var(--r-pill);background:var(--track);overflow:hidden}
 .bar i{display:block;height:100%;border-radius:inherit;background:var(--run-strong)}
@@ -258,7 +270,7 @@ dialog .list-hint{color:var(--muted);margin-top:12px}
 .task-dialog>header,.approval-dialog header{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:var(--fs-13);line-height:var(--lh-13)}
 .approval-dialog header strong{flex:1;color:var(--ink);font-size:var(--fs-15);line-height:var(--lh-15);font-weight:500}
 .task-dialog header .minor,.approval-dialog header .minor{margin-left:auto}
-.task-dialog h2,.approval-dialog h2{margin:16px 0 8px;font-size:var(--fs-20);line-height:var(--lh-20);font-weight:600;letter-spacing:var(--ls-tight);overflow-wrap:anywhere}
+.task-dialog h2,.approval-dialog h2{margin:16px 0 8px;font-size:var(--fs-15);line-height:var(--lh-15);font-weight:600;letter-spacing:var(--ls-tight);overflow-wrap:anywhere}
 .task-dialog>p,.approval-dialog p{margin-top:8px;color:var(--muted);font-size:var(--fs-13);line-height:var(--lh-13)}
 .approval-dialog p{overflow-wrap:anywhere}
 .approval-dialog pre{max-height:40dvh;margin:12px 0 0;padding:12px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;border:1px solid var(--line);border-radius:var(--r-ctl);background:var(--bg);font-family:var(--mono);font-size:var(--fs-12);line-height:var(--lh-12)}
@@ -267,7 +279,7 @@ dialog .list-hint{color:var(--muted);margin-top:12px}
 .task-dialog>.action{margin-top:16px}
 #connection-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
 #connection-actions .action{height:var(--touch)}
-.minor{flex:none;width:32px;height:32px;padding:0;display:grid;place-items:center;border:0;border-radius:var(--r-ctl);background:transparent;color:var(--muted);font-size:var(--fs-17)}
+.minor{flex:none;width:32px;height:32px;padding:0;display:grid;place-items:center;border:0;border-radius:var(--r-ctl);background:transparent;color:var(--muted);font-size:var(--icon)}
 .minor:hover{background:var(--surface-2);color:var(--ink)}
 .approval-time{font-variant-numeric:tabular-nums}
 .connection-table{width:100%;margin:16px 0 0;border-collapse:collapse;font-size:var(--fs-13);line-height:var(--lh-13)}
@@ -284,117 +296,102 @@ dialog .list-hint{color:var(--muted);margin-top:12px}
    A message too long for the header makes the header taller instead of overlapping. */
 .notice{flex:0 1 auto;min-width:0;margin:0 auto;padding:4px 12px;border:1px solid var(--line);border-radius:var(--r-ctl);background:var(--paper);color:var(--ink);font-size:var(--fs-13);line-height:var(--lh-13);overflow-wrap:anywhere}
 .notice.error{border-color:var(--need-strong)}
+#messages:not(:empty){margin-bottom:12px}
 
-/* Usage first. The compact rail can grow for a batch without clipping an action. */
-.shell{min-height:100%;max-width:1760px;margin:auto;display:flex;flex-direction:column}
-.shell>main{flex:1;display:grid;grid-template-columns:minmax(0,1.86fr) minmax(340px,1fr);grid-template-rows:max-content minmax(max-content,.72fr) minmax(214px,1fr);gap:var(--card-gap)}
-/* Preserve a 297px chart plus its 42px heading on taller displays. */
-@media(min-width:1024px) and (min-height:860px){
- .shell:not(.is-offline)>main{grid-template-rows:max-content minmax(max-content,.72fr) minmax(339px,1fr)}
-}
-.usage-section{grid-area:1/1/4/2}
-.usage-section,.usage-section .hero{min-height:auto}
-
-.need{grid-area:1/2}
-.running{grid-area:2/2}
-.completed{grid-area:3/2}
+/* Usage on the left keeps its place. The right column holds what changes: requests, live work,
+   then today, pull requests and the week. One column below 1024px, in the same order. */
+.shell{min-height:100%;max-width:1160px;margin:auto;display:flex;flex-direction:column}
+.shell>main{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 340px;grid-template-rows:repeat(5,auto) 1fr;column-gap:32px;align-items:start}
+.shell>main>section{grid-column:2;min-width:0;margin-bottom:var(--section-gap)}
+.shell>main>.usage-section{grid-area:1/1/7/2}
 
 #chat-status,#pulse,#today{background:none;border:0;padding:0;min-height:var(--touch);text-align:left}
-.conn{margin:0}
-.hero{gap:var(--card-gap);container-type:inline-size}
-.spend{display:flex;align-items:end;justify-content:space-between;gap:8px}
-#chat-status{flex:none}
+.conn{margin:0;font-size:var(--fs-13);line-height:var(--lh-13)}
+#chat-status{position:absolute;z-index:1;top:10px;right:var(--card-pad);transform:translateY(-50%);border-radius:var(--r-ctl)}
+.hero,.kv-card{padding-block:0}
+.kv{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:44px;color:var(--ink)}
+.kv+.kv{border-top:1px solid var(--line)}
 .mark.source-orca .brand-icon{width:100%;height:100%}
 #orca-memory .memory-fill{display:flex;height:100%;border-radius:inherit;overflow:hidden}
 #orca-memory i{border-radius:0}
-#orca-memory small{display:flex;flex-wrap:wrap;gap:0 4px;font-size:var(--fs-11)}
+#orca-memory small{display:flex;flex-wrap:wrap;gap:0 10px}
+#orca-memory .usage-windows{grid-template-columns:1fr}
 #orca-memory small span{white-space:nowrap}
-#orca-memory small span:not(:last-child):before{content:'';display:inline-block;width:6px;height:6px;border-radius:50%;margin:0 4px 1px 0;background:var(--run-strong)}
-#orca-memory i+i,#orca-memory small span:nth-child(2):before{background:var(--ready-strong)}
-@container usage (max-width:540px){
- #orca-memory .usage-limit{grid-template-columns:1fr}
- #orca-memory small{grid-area:3/1;margin:0}
-}
-.spend>div{min-width:0;overflow-wrap:anywhere;display:flex;flex-wrap:wrap;align-items:end;gap:8px}
-.spend #edit-cost{margin:0;padding:0;text-align:left;font-size:var(--fs-15);line-height:var(--lh-15)}
-#monthly:not([hidden])+#edit-cost:before{content:'·';margin-right:8px;color:var(--muted)}
-#monthly{min-width:0;font-size:var(--fs-12);line-height:var(--lh-12);color:var(--muted)}
-#monthly strong{display:flex;flex-wrap:wrap;align-content:center;column-gap:.25em;min-height:var(--touch)}
+#orca-memory small span:before{content:'';display:inline-block;width:6px;height:6px;border-radius:50%;margin:0 5px 1px 0;background:var(--run-strong)}
+#orca-memory i:nth-child(2),#orca-memory small span:nth-child(2):before{background:var(--ready-strong)}
+#orca-memory i:nth-child(3),#orca-memory small span:nth-child(3):before{background:var(--other)}
+#monthly{flex:1;min-width:0;color:var(--muted);text-align:right}
+#monthly strong{display:flex;flex-wrap:wrap;justify-content:flex-end;column-gap:.25em;font-weight:400}
 #monthly strong span{white-space:nowrap}
-#monthly strong,#today strong{font-size:var(--fs-24);line-height:var(--lh-24);letter-spacing:var(--ls-tight);color:var(--ink)}
-@container (max-width:360px){
- #monthly{flex:1 1 min-content;min-width:min-content}
- .spend #edit-cost{white-space:nowrap}
- #monthly.multi-currency strong{font-size:var(--fs-17);line-height:var(--lh-15)}
- #monthly.multi-currency+#edit-cost{font-size:var(--fs-13)}
- #monthly.multi-currency+#edit-cost:before{display:none}
-}
-@container (max-width:326px){
- #monthly strong{font-size:var(--fs-20);line-height:var(--lh-20)}
- .spend #edit-cost{font-size:var(--fs-13)}
- #monthly:not([hidden])+#edit-cost:before{display:none}
-}
-@container (max-width:285px){
- #monthly strong{font-size:var(--fs-17);line-height:var(--lh-17)}
-}
-@container (max-width:270px){
- .spend>div{gap:6px}
- #monthly strong,#monthly.multi-currency strong{font-size:var(--fs-15);line-height:var(--lh-15)}
-}
-.usage{display:flex;container:usage / inline-size;flex-direction:column;flex:auto;justify-content:space-evenly;gap:12px}
-#tip{margin-inline:calc(8px - var(--card-pad));margin-bottom:calc(8px - var(--card-pad));padding:12px calc(var(--card-pad) - 8px);background:var(--run-bg);color:var(--ink);border-radius:var(--r-ctl)}
+#monthly[hidden]+#edit-cost{margin-left:auto}
+#edit-cost{flex:none;white-space:nowrap;padding:0}
+#today{min-height:44px}
+.usage{display:flex;container:usage / inline-size;flex-direction:column}
+#tip{margin:10px var(--card-pad) 0;color:var(--muted);font-size:var(--fs-12);line-height:var(--lh-12)}
 .shell.is-offline #tip{display:none}
-#pulse,#today{width:100%;font-size:var(--fs-15);line-height:var(--lh-15)}
-#pulse{display:flex;flex-direction:column;gap:var(--card-pad)}
-#pulse strong{color:var(--ink);width:100%;display:flex;align-items:center;gap:8px}
-#pulse strong:before{content:'';width:8px;height:8px;background:var(--muted);border-radius:var(--r-pill)}
+/* Live work: one row per agent. The whole card opens the task list. */
+#pulse{display:block;width:100%}
+#pulse strong{display:flex;align-items:center;min-height:44px;font-weight:400;color:var(--muted)}
+/* The rows already say this while connected; keep it for screen readers. */
+.shell:not(.is-offline) #pulse:has(.agent-row) strong{position:absolute;width:1px;height:1px;min-height:0;overflow:hidden;clip-path:inset(50%)}
+#pulse .agent-row{position:relative;display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:0 12px;align-items:start;padding:12px 0}
+#pulse .agent-row+.agent-row:before{content:'';position:absolute;top:0;right:0;left:38px;height:1px;background:var(--line)}
+#pulse .agent-row .mark{grid-row:1/3;margin-top:4px}
+#pulse .agent-row>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#pulse .agent-name{font-weight:500}
+#pulse .agent-name small,.agent-time,.agent-detail{color:var(--muted);font-size:var(--fs-12);line-height:var(--lh-12);font-weight:400}
+#pulse .agent-name small{margin-left:8px}
+#pulse .agent-title,#pulse .agent-detail{grid-column:2/4}
+#pulse .agent-title{color:var(--muted)}
+#pulse .agent-time{align-self:center}
+/* 3 or more agents: drop the detail line. */
+#pulse[data-rows="many"] .agent-detail{display:none}
+.running .section-body,.kv-card,.waiting .section-body{padding-block:0}
+#today:after{content:'\ea6e';font-family:remixicon;font-size:15px;line-height:1;color:var(--muted);margin:0 -4px 0 -8px}
+#today strong{margin-left:auto;font-weight:400;color:var(--muted)}
 
-.shell:not(.is-offline) #pulse.working strong:before{background:var(--ready)}
-#pulse .agent-row{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:4px 8px;margin:0;align-items:start;color:var(--muted);font-size:var(--fs-12);line-height:var(--lh-12)}
-#pulse .agent-row .mark{grid-row:1/3}
-#pulse .agent-row>span{display:block;margin:0;color:inherit;font-size:inherit;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#pulse .agent-row .agent-name{min-height:22px;color:var(--ink);font-size:var(--fs-15);line-height:var(--lh-15);font-weight:500}
-#pulse .agent-name small{line-height:var(--lh-12);margin-left:8px;color:var(--muted);font-size:var(--fs-12);font-weight:400}
-#pulse .agent-row .agent-title{grid-column:2/4;color:var(--ink);font-size:var(--fs-13);line-height:var(--lh-13)}
-#pulse .agent-row .agent-detail{grid-column:2/4}
-#pulse .agent-row .agent-time{align-self:center}
-/* 3+ agents, or a short window: drop the detail line. 4+: one line per agent. */
-#pulse[data-rows="many"] .agent-detail,#pulse[data-rows="dense"] .agent-detail{display:none}
-#pulse[data-rows="many"]{gap:8px}
-#pulse[data-rows="dense"]{gap:4px}
-#pulse[data-rows="dense"] .agent-row{grid-template-columns:28px max-content minmax(0,1fr) auto;align-items:center}
-#pulse[data-rows="dense"] .agent-row .mark{grid-row:1}
-#pulse[data-rows="dense"] .agent-row .agent-title{grid-column:3}
-#pulse[data-rows="dense"] .agent-row .agent-time{grid-column:4;grid-row:1}
-@media(min-width:1024px) and (max-height:820px){#pulse .agent-row .agent-detail{display:none}#pulse{gap:12px}}
-@media(min-width:1024px) and (max-height:806px){#pulse[data-rows="many"]{gap:5px}}
+/* Pull requests. A row links to GitHub; state lines stay in the same 13px gray. */
+.pr-list{list-style:none;padding:0}
+.pr-list li+li{border-top:1px solid var(--line)}
+.pr{display:block;padding:10px 0;color:inherit;text-decoration:none;min-height:var(--touch)}
+.pr-title{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pr small,.module-note{display:block;color:var(--muted);font-size:var(--fs-12);line-height:var(--lh-12);overflow-wrap:anywhere}
+.pr:hover .pr-title,.section-link:hover{text-decoration:underline}
+.pr:focus-visible,.section-link:focus-visible{outline:2px solid var(--focus);outline-offset:2px;border-radius:var(--r-ctl)}
+.pr-note{padding:13px 0;color:var(--muted);overflow-wrap:anywhere}
+.pr-list:not(:empty)+.pr-note{padding:10px 0;border-top:1px solid var(--line);font-size:var(--fs-12);line-height:var(--lh-12)}
+.section-link{display:inline-flex;align-items:center;min-height:var(--touch);margin-block:calc((20px - var(--touch))/2);margin-left:auto;color:var(--link);text-decoration:none;white-space:nowrap}
 
-#pulse strong:after,#today:after{content:'\ea6e';font-family:remixicon;margin-left:auto;color:var(--muted)}
-.running .section-body{justify-content:flex-start;flex-shrink:0}
-#today{display:flex;align-items:center;gap:8px;color:var(--muted)}
-#week-bars{container-type:size;min-height:0;display:flex;justify-content:space-between;gap:8px;flex:1;align-items:stretch;margin-top:12px}
-#week-bars span{flex:0 1 36px;min-width:0;display:flex;flex-direction:column;justify-content:end;align-items:center;gap:4px;font-size:var(--fs-12);line-height:var(--lh-12);color:var(--muted)}
-/* Leave room for the count, weekday and both gaps before scaling every bar. */
-#week-bars i{height:calc(var(--fraction) * (100cqh - 2 * var(--lh-12) - 8px));width:100%;background:var(--track);border-radius:var(--r-ctl)}
-#week-bars span:last-child i{background:var(--link)}
+/* One thin bar for the week. Colours belong to an agent, so they do not move with its rank. */
+.week .section-body{gap:10px}
+.week-bar{display:flex;gap:2px;height:6px;border-radius:var(--r-pill);overflow:hidden}
+.week-bar i{min-width:3px;background:var(--c)}
+.week-legend{list-style:none;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 16px}
+.week-legend li{min-width:0;display:flex;align-items:center;white-space:pre}
+.week-legend b{min-width:0;overflow:hidden;text-overflow:ellipsis;font-weight:400}
+#week-total{margin-left:auto;color:var(--muted);font-size:var(--fs-12);line-height:var(--lh-12)}
+.week-legend li:before{content:'';display:inline-block;width:6px;height:6px;flex:none;margin-right:6px;border-radius:50%;background:var(--c)}
+.week-legend span{color:var(--muted)}
 #activity-dialog,#review-dialog{width:min(780px,94vw);height:min(580px,84dvh);padding:var(--card-pad)}
 #activity-dialog[open],#review-dialog[open]{display:flex;flex-direction:column}
 #review-dialog .ready{flex:1}
 dialog .section-head h2{margin:0}
 dialog .section-head .minor{margin-left:auto;width:var(--touch);height:var(--touch)}
-@media(max-width:1200px){:root{--page-x:16px}}
-@media(max-width:1023px){
- .shell>main{display:flex;flex-direction:column;flex:none}
-
- .completed{height:220px}
-
+/* iPad and phone: every control is at least 44px tall. */
+@media(max-width:1200px),(pointer:coarse){
+ :root{--touch:44px;--page-x:24px;--page-top:max(32px,env(safe-area-inset-top))}
  button,.batch-pick{min-height:var(--touch);min-width:var(--touch)}
+ .batch-bar .action{height:var(--touch)}
 }
-@media(width < 768px){.need.has-deadline{order:-1}}
+@media(min-width:1024px) and (max-width:1200px){
+ .shell>main{grid-template-columns:minmax(0,1fr) 300px;column-gap:24px}
+ .usage-item{grid-template-columns:174px minmax(0,1fr);gap:12px}
+ .usage-windows{column-gap:16px}
+}
+@media(max-width:1023px){.shell>main{display:block}}
 @media(max-width:600px){
- :root{--page-x:12px;--touch:44px}
- .section-head h2,.running-head h2{font-size:var(--fs-17);line-height:var(--lh-17)}
- .section-head{flex-wrap:wrap}
+ :root{--page-x:16px;--page-top:max(24px,env(safe-area-inset-top));--section-gap:24px}
+ dialog .section-head{flex-wrap:wrap}
  dialog .section-head .pager{order:1;flex-basis:100%}
  .row-actions .action{flex:1}
 }
@@ -438,7 +435,7 @@ button.trouble-pill:hover{filter:brightness(1.08)}
 .shell.is-offline #pulse strong,.shell.is-offline .usage-name{color:var(--muted)}
 .shell.is-offline .usage .bar i{opacity:.45;background:var(--muted)}
 .live-row.is-quiet .live-status{height:24px;padding:0 8px;border-radius:var(--r-pill);background:var(--estimate-bg);color:var(--ink);font-weight:500}
-.ask-row .status-chip-inline{display:inline-flex;align-items:center;height:20px;padding:0 8px;margin-left:8px;border-radius:var(--r-pill);background:var(--need-bg);color:var(--ink);font-size:var(--fs-11);line-height:var(--lh-11);font-weight:500;vertical-align:middle}
+.ask-row .status-chip-inline{display:inline-flex;align-items:center;height:20px;padding:0 8px;margin-left:8px;border-radius:var(--r-pill);background:var(--need-bg);color:var(--ink);font-size:var(--fs-12);line-height:var(--lh-12);font-weight:500;vertical-align:middle}
 .bar.warn i{background:var(--estimate)}
 .bar.high i{background:var(--need)}
 
@@ -451,13 +448,15 @@ button.trouble-pill:hover{filter:brightness(1.08)}
 <div id="messages"></div>
 <div class="status-strip" id="status-strip" role="status" aria-live="polite" hidden></div>
 <main id="main">
+<button id="chat-status" aria-haspopup="dialog"><span class="conn" id="conn"><i></i><span>Connecting</span></span></button>
+<section class="pane need" hidden><div class="section-head"><h2>Needs your action</h2><span class="badge" id="need-count">0</span></div><div class="section-body"><p class="sub">Requests waiting for your decision.</p><div class="batch-bar" id="batch-bar" role="group" aria-label="Approve several requests" hidden></div><div class="need-list" id="need-list"></div></div></section>
+<section class="running" hidden>
+ <div class="running-head"><h2>Running</h2></div>
+ <div class="section-body"><button id="pulse" aria-haspopup="dialog"></button></div>
+</section>
 <section class="usage-section">
  <div class="running-head usage-heading"><h2>Usage &amp; limits</h2></div>
  <div class="section-body hero">
-  <div class="spend">
-   <div><div id="monthly" hidden>Monthly spend<strong></strong></div><button id="edit-cost" disabled aria-haspopup="dialog">Set monthly costs</button><span id="cost-description" hidden></span></div>
-   <button id="chat-status" aria-haspopup="dialog"><span class="conn" id="conn"><i></i><span>Connecting</span></span></button>
-  </div>
   <div class="usage" id="usage">
    <div class="usage-item orca" id="orca-memory">
     <div class="usage-account"><div class="usage-label">
@@ -468,17 +467,23 @@ button.trouble-pill:hover{filter:brightness(1.08)}
     <div class="usage-windows"><div class="usage-limit"><span class="window-name">Memory</span><strong>—</strong></div></div>
    </div>
   </div>
-  <p id="tip" hidden></p>
  </div>
-</section>
-<section class="pane need"><div class="section-head"><h2>Needs your action</h2><span class="badge" id="need-count">0</span></div><div class="section-body"><p class="sub">Requests waiting for your decision.</p><div class="batch-bar" id="batch-bar" role="group" aria-label="Approve several requests" hidden></div><div class="need-list" id="need-list"></div></div></section>
-<section class="running">
- <div class="running-head"><h2>Live activity</h2></div>
- <div class="section-body"><button id="pulse" aria-haspopup="dialog"></button></div>
+ <p id="tip" hidden></p>
 </section>
 <section class="pane completed">
- <div class="section-head"><h2>Completed</h2></div>
- <div class="section-body"><button id="today" aria-haspopup="dialog" title="Review recent completions"></button><div id="week-bars" role="group" aria-label="Reported completions over seven days"></div></div>
+ <div class="section-head"><h2>Today</h2></div>
+ <div class="section-body kv-card">
+  <button class="kv" id="today" aria-haspopup="dialog" title="Review recent completions"><span>Completed</span><strong>–</strong></button>
+  <div class="kv spend"><span>Monthly spend</span><div id="monthly" hidden><strong></strong></div><button id="edit-cost" disabled aria-haspopup="dialog">Set monthly costs</button><span id="cost-description" hidden></span></div>
+ </div>
+</section>
+<section class="waiting" id="waiting">
+ <div class="section-head"><h2>Waiting on you</h2><a class="section-link" id="pr-all" href="https://github.com/pulls" target="_blank" rel="noopener noreferrer" hidden></a></div>
+ <div class="section-body"><ul class="pr-list" id="pr-list"></ul><p class="pr-note" id="pr-note" role="status">Checking pull requests…</p></div>
+</section>
+<section class="week" id="week" hidden>
+ <div class="section-head"><h2>This week by agent</h2><span id="week-total"></span></div>
+ <div class="section-body"><div class="week-bar" id="week-bar" aria-hidden="true"></div><ul class="week-legend" id="week-legend"></ul><p class="module-note" id="week-note" hidden></p></div>
 </section>
 </main></div>
 <dialog id="activity-dialog" class="task-dialog" aria-label="Live tasks">
@@ -599,7 +604,7 @@ function openAgentApp(s){if(s.source==='codex'&&/^codex:[0-9a-f-]{36}$/.test(s.p
 // Claude ended the turn on an API error or usage limit (its StopFailure hook).
 function stoppedByError(s){return s.status==='needs_action'&&!s.approval&&!!s.errorType}
 const errorLabels={rate_limit:'Rate limit',authentication_failed:'Auth error',oauth_org_not_allowed:'Access blocked',account_on_hold:'Account on hold',billing_error:'Billing error',invalid_request:'Invalid request',model_not_found:'Model not found',max_output_tokens:'Max output',cloud_credential_error:'Cloud login error'};
-function needRow(s,now){const estimate=estimatedNotification(s),stopFail=stoppedByError(s),row=el('li','live-row task-row ask-row'+(estimate?' notification-estimate':'')+(stopFail?' stop-failure':''));row.dataset.taskId=s.id;const titleEl=el('h4','live-title',taskTitle(s,s.approval?'Approval required':stopFail?agentName(s)+' task':'Action needed'));if(stopFail)titleEl.appendChild(el('span','status-chip-inline',errorLabels[s.errorType]||'API error'));row.append(titleEl,el('p','live-detail',taskDetail(s,s.approval?'Review the exact request before approving.':stopFail?'Retry or continue in '+agentName(s)+'.':'This agent needs your decision.')),((p,t)=>{String(t).split(' · ').forEach((x,i)=>{if(i)p.append(' · ');p.append(el('span',null,x))});return p})(el('p','live-meta'),(s.approval?'Tool · '+(s.approval.tool||'Permission request')+' · '+ago(now-s.updatedAt):estimate?'Estimated from a macOS notification · '+ago(now-s.updatedAt):stopFail?ago(now-s.updatedAt):'Waiting for your reply · '+ago(now-s.updatedAt))));const status=el('span','live-status'+(stopFail?' stopped':''));status.append(el('i','dot'));if(s.approval){const time=el('span','approval-time');time.dataset.expires=s.approval.expiresAt;time.dataset.short='1';status.append(time)}else status.append(document.createTextNode(estimate?'Estimated':stopFail?'Stopped':'Waiting'));const actions=el('div','row-actions');if(s.approval&&batchMode&&!estimate){row.classList.add('batch-row');const detail=row.querySelector('.live-detail'),title=row.querySelector('.live-title');detail.classList.add('live-command');detail.textContent=s.approval.command||'No tool arguments supplied.';detail.title=s.approval.command||'';const pick=el('label','batch-pick'),box=el('input');box.type='checkbox';box.checked=!batchSkip.has(s.approval.aid);box.disabled=batchSending;box.setAttribute('aria-label','Include in Approve selected: '+taskTitle(s,'Approval required'));box.onchange=()=>{if(box.checked)batchSkip.delete(s.approval.aid);else batchSkip.add(s.approval.aid);renderBatch(latest?.needAll||[])};pick.append(box,el('span',null,title.textContent));title.replaceChildren(pick)}if(s.approval){const review=el('button','action primary','Review & approve');review.type='button';review.onclick=()=>reviewApproval(s);actions.append(review)}else{const open=el('button','action','Open agent app'),clear=el('button','action quiet','Dismiss');open.type=clear.type='button';open.onclick=()=>openAgentApp(s);clear.title='Remove this reminder. This does not answer the agent.';clear.setAttribute('aria-label','Dismiss reminder: '+taskTitle(s,'Action needed'));clear.onclick=()=>dismiss(s.id);actions.append(open,clear)}row.append(status,actions);return row}
+function needRow(s,now){const estimate=estimatedNotification(s),stopFail=stoppedByError(s),row=el('li','live-row task-row ask-row'+(estimate?' notification-estimate':'')+(stopFail?' stop-failure':''));row.dataset.taskId=s.id;const titleEl=el('h4','live-title',taskTitle(s,s.approval?'Approval required':stopFail?agentName(s)+' task':'Action needed'));if(stopFail)titleEl.appendChild(el('span','status-chip-inline',errorLabels[s.errorType]||'API error'));row.append(titleEl,el('p','live-detail',taskDetail(s,s.approval?'':stopFail?'Retry or continue in '+agentName(s)+'.':'This agent needs your decision.')),((p,t)=>{String(t).split(' · ').forEach((x,i)=>{if(i)p.append(' · ');p.append(el('span',null,x))});return p})(el('p','live-meta'),(s.approval?(s.approval.tool||'Permission request')+' · '+ago(now-s.updatedAt):estimate?'Estimated from a macOS notification · '+ago(now-s.updatedAt):stopFail?ago(now-s.updatedAt):'Waiting for your reply · '+ago(now-s.updatedAt))));const status=el('span','live-status'+(stopFail?' stopped':''));status.append(el('i','dot'));if(s.approval){const time=el('span','approval-time');time.dataset.expires=s.approval.expiresAt;time.dataset.short='1';status.append(time)}else status.append(document.createTextNode(estimate?'Estimated':stopFail?'Stopped':'Waiting'));const actions=el('div','row-actions');if(s.approval&&batchMode&&!estimate){row.classList.add('batch-row');const detail=row.querySelector('.live-detail'),title=row.querySelector('.live-title');detail.classList.add('live-command');detail.textContent=s.approval.command||'No tool arguments supplied.';detail.title=s.approval.command||'';const pick=el('label','batch-pick'),box=el('input');box.type='checkbox';box.checked=!batchSkip.has(s.approval.aid);box.disabled=batchSending;box.setAttribute('aria-label','Include in Approve selected: '+taskTitle(s,'Approval required'));box.onchange=()=>{if(box.checked)batchSkip.delete(s.approval.aid);else batchSkip.add(s.approval.aid);renderBatch(latest?.needAll||[])};pick.append(box,el('span',null,title.textContent));title.replaceChildren(pick)}if(s.approval){const review=el('button','action primary','Review & approve');review.type='button';review.onclick=()=>reviewApproval(s);actions.append(review)}else{const open=el('button','action','Open agent app'),clear=el('button','action quiet','Dismiss');open.type=clear.type='button';open.onclick=()=>openAgentApp(s);clear.title='Remove this reminder. This does not answer the agent.';clear.setAttribute('aria-label','Dismiss reminder: '+taskTitle(s,'Action needed'));clear.onclick=()=>dismiss(s.id);actions.append(open,clear)}row.append(status,actions);return row}
 function drawNeed(list){drawStacked('need',list,needRow)}
 
 const completionVia={'grok-state':'Grok background state',hook:'hook report','local-lifecycle':'Codex local log','observed-ready':'window observer'};
@@ -607,7 +612,8 @@ function readyRow(s,now){const estimate=estimatedNotification(s),row=el('li','li
 function drawReady(list){drawStacked('ready',list,readyRow)}
 function drawStacked(kind,list,rowFor){const box=$(kind+'-list'),now=latest?.now||Date.now(),grouped=orderedGroups(list),cls=kind==='need'?'ask':'done';box.replaceChildren();if(!list.length)return;const totals=new Map(groups(latest?.[kind+'All']||list).map(g=>[g.source,g.items.length]));for(const g of grouped)box.append(taskGroup(cls,g,g.items.map(s=>rowFor(s,now)),totals.get(g.source)||g.items.length).card);updateCountdowns()}
 function stackedPages(kind,list,rowFor){const box=$(kind+'-list'),now=latest?.now||Date.now(),grouped=orderedGroups(list),ordered=grouped.flatMap(g=>g.items),cls=kind==='need'?'ask':'done';if(!ordered.length)return[[]];box.classList.add('measuring');box.replaceChildren();const head=new Map(),row=new Map();for(const g of grouped){const built=taskGroup(cls,g,g.items.map(s=>rowFor(s,now)),g.items.length);box.append(built.card);head.set(g.source,built.card.getBoundingClientRect().height-built.body.getBoundingClientRect().height);[...built.body.children].forEach((r,i)=>row.set(g.items[i].id,r.getBoundingClientRect().height))}box.classList.remove('measuring');box.replaceChildren();const gap=parseFloat(getComputedStyle(box).rowGap)||10;return partition(ordered,box.clientHeight,(s,page)=>{const last=page[page.length-1];return(row.get(s.id)||0)+(last&&last.source===s.source?0:(head.get(s.source)||0)+(page.length?gap:0))})}
-function liveGroups(list,now=Date.now()){const isQ=s=>s.status==='running'&&Number.isFinite(s.updatedAt)&&now-s.updatedAt>600000;return groups(list).sort((a,b)=>{const order=['codex','claude','cursor','gpt','grok'];return (order.indexOf(a.source)<0?99:order.indexOf(a.source))-(order.indexOf(b.source)<0?99:order.indexOf(b.source))||a.source.localeCompare(b.source)}).map(g=>({...g,items:g.items.slice().sort((a,b)=>(isQ(b)?1:0)-(isQ(a)?1:0)||(b.startedAt||0)-(a.startedAt||0)||a.id.localeCompare(b.id))}))}
+function isQuietTask(s,now){return s.status==='running'&&Number.isFinite(s.updatedAt)&&now-s.updatedAt>600000}
+function liveGroups(list,now=Date.now()){return groups(list).sort((a,b)=>{const order=['codex','claude','cursor','gpt','grok'];return (order.indexOf(a.source)<0?99:order.indexOf(a.source))-(order.indexOf(b.source)<0?99:order.indexOf(b.source))||a.source.localeCompare(b.source)}).map(g=>({...g,items:g.items.slice().sort((a,b)=>(isQuietTask(b,now)?1:0)-(isQuietTask(a,now)?1:0)||(b.startedAt||0)-(a.startedAt||0)||a.id.localeCompare(b.id))}))}
 function trackedSessions(d){return (d.sessions||[]).filter(s=>!((s.source==='claude'&&(s.taskKind==='chat'||s.stateSource==='chat-observer'))||(s.source==='grok'&&d.grokActivity&&s.stateSource==='chat-observer')))}
 function sourceReport(d,source,channel=''){
  if(d.reports?.sources){const r=d.reports.sources[source+(channel?':'+channel:'')];return r?.at?'Last report '+ago(Math.max(0,(d.now||Date.now())-r.at)):'No report since '+new Date(d.reports.since||d.now||Date.now()).toLocaleDateString('en-US',{month:'short',day:'numeric'})}
@@ -644,7 +650,7 @@ function activityCopy(s){
  return s.taskKind==='chat'?'Responding · live chat':'';
 }
 function liveRow(s,now){
- const quiet=s.status==='running'&&Number.isFinite(s.updatedAt)&&now-s.updatedAt>600000;
+ const quiet=isQuietTask(s,now);
  const quietMin=quiet?Math.max(10,Math.round((now-s.updatedAt)/60000)):0;
  const row=el('li','live-row'+(quiet?' is-quiet':'')),copy=el('div','live-copy'),title=el('h3','live-title',taskTitle(s,'Working…'));
  row.dataset.taskId=s.id;
@@ -709,27 +715,29 @@ function connectionRows(d,permission,soundOn){
 // Claude states its reset as a clock time, so show the same: 24h, in this device's time zone.
 function claudeReset(resetsAt,now,stale){const at=new Date(resetsAt*1000),time=at.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}),clock=at.toDateString()===new Date(now).toDateString()?time:at.toLocaleDateString('en-GB',{weekday:'short'})+' '+time;return resetsAt*1000<=now?'Reset '+clock+(stale?'':' · updating'):'Resets in '+until(resetsAt)+' · '+clock}
 // Subscription totals include only the current plan.
-function monthlyPrice(cents,currency){
- return new Intl.NumberFormat('en-US',{style:'currency',currency,minimumFractionDigits:cents%100?2:0}).format(cents/100)+'/mo';
+function price(cents,currency){
+ return new Intl.NumberFormat('en-US',{style:'currency',currency,minimumFractionDigits:cents%100?2:0}).format(cents/100);
 }
+function monthlyPrice(cents,currency){return price(cents,currency)+'/mo'}
 function monthlyTotal(billing){
  const totals=new Map();
  for(const [src,{currency,cents}] of Object.entries(billing)){
   if(src!=='grok')totals.set(currency,(totals.get(currency)||0)+cents);
  }
- return [...totals].map(([currency,cents])=>monthlyPrice(cents,currency)).join(' + ');
+ return [...totals].map(([currency,cents])=>price(cents,currency)).join(' + ');
 }
 function showSubscription(lab,sub,now){
  const line=el('span','cost-info');
- line.append(el('strong',null,monthlyPrice(sub.cents,sub.currency)));
+ line.append(sub.plan+' · ',el('strong',null,price(sub.cents,sub.currency)));
  if(sub.renewal){
   const date=new Date(sub.renewal+'T00:00:00');
   const day=date.toLocaleDateString('en-US',{month:'short',day:'numeric',...(date.getFullYear()!==new Date(now).getFullYear()&&(date<now||date-now>90*86400000)?{year:'numeric'}:{})});
   const next=sub.next;
-  if(next)line.append(' · ',el('span','renewal-date',day),' → '+next.plan+' '+monthlyPrice(next.cents,sub.currency));
-  else line.append(' · Renews '+day);
+  line.append(el('br'));
+  if(next)line.append(el('span','renewal-date',day),' → '+next.plan+' '+monthlyPrice(next.cents,sub.currency));
+  else line.append('Renews '+day);
  }
- line.title=line.textContent;
+ line.title=sub.plan+' · '+monthlyPrice(sub.cents,sub.currency);
  lab.append(line);
 }
 function toCents(text){
@@ -793,12 +801,7 @@ function setupBilling(){
 }
 function usageHeading(lab,d,rec,src,name){
  lab.append(mark(src,true),el('span','usage-name',name));
- if(src!=='grok'&&d.billing?.[src]){
-  const plan=el('span','window-status','· '+d.billing[src].plan);
-  plan.title=d.billing[src].plan;
-  lab.append(plan);
-  return;
- }
+ if(src!=='grok'&&d.billing?.[src])return; // The billing line names the plan.
  if(usageFreshness(d,src,rec)!=='fresh')return;
  const grok=d.usage?.grok;
  const plan=src==='cursor'&&usageFreshness(d,'grok',grok)==='fresh'?grok.cursorPlan:rec.plan;
@@ -824,6 +827,8 @@ function usageBar(d,rec,w,src,name,stale){
 function multiUsage(d,rec,src,name){
  const cursor=src==='cursor',shared=cursor&&rec.windows.every(w=>w.resetsAt===rec.windows[0].resetsAt);
  const list=el('div','usage-windows'),stale=usageProblem(d,src)||(usageFreshness(d,src,rec)==='cached'?'Cached · '+ago(d.now-rec.updatedAt):'');
+ // The reset matters once a limit is close. Below that the row stays short.
+ const near=rec.windows.filter(w=>Math.round(w.usedPercent)>=80);
  for(const w of rec.windows){
   const label=windowLabel(w.label,true),pct=Math.round(w.usedPercent),bar=usageBar(d,rec,w,src,name,stale);
   const short=label.replace(/^5 hours$/i,'5h').replace(/^Weekly Sonnet$/i,'Sonnet').replace(' · ',' ');
@@ -831,21 +836,17 @@ function multiUsage(d,rec,src,name){
   rowName.title=label;
   const row=el('div','usage-limit');
   row.append(rowName,bar,el('strong',null,pct+'%'));list.append(row);
-  if(!shared||w===rec.windows.at(-1)){
-   let reset='No reset time';
-   if(!w.resetsAt&&src==='antigravity')continue;
-   if(w.resetsAt)reset=src!=='claude'?(w.resetsAt*1000<=d.now?'Reset due':'Resets in '+until(w.resetsAt)):claudeReset(w.resetsAt,d.now,stale);
-   if(w.resetsAt&&src!=='claude'){
-    const at=new Date(w.resetsAt*1000).toLocaleString('en-US',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
-    reset+=' · '+at;
-   }
-   const line=el('span','window-reset');
-   const [main,extra]=reset.split(' · ');
-   line.append(main);
-   if(extra)line.append(el('span',extra==='updating'?null:'reset-extra',' · '+extra));
-   line.title=reset;
-   row.append(line);
+  if(!near.includes(w)||(shared&&w!==near.at(-1)))continue;
+  let reset='No reset time';
+  if(!w.resetsAt&&src==='antigravity')continue;
+  if(w.resetsAt)reset=src!=='claude'?(w.resetsAt*1000<=d.now?'Reset due':'Resets in '+until(w.resetsAt)):claudeReset(w.resetsAt,d.now,stale);
+  if(w.resetsAt&&src!=='claude'){
+   const at=new Date(w.resetsAt*1000).toLocaleString('en-US',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+   reset+=' · '+at;
   }
+  const line=el('span','window-reset',reset.split(' · ')[0]+(reset.endsWith(' · updating')?' · updating':''));
+  line.title=reset;
+  row.append(line);
  }
  if(stale)list.append(el('span','window-status',stale));
  return list;
@@ -872,15 +873,16 @@ function renderMemory(sample){
  if(!sample)return;
  const {orca,agents,used,total}=sample,bar=el('div','bar'),legend=el('small','window-reset');
  const fill=el('div','memory-fill');
- fill.style.width=Math.min(100,(orca+agents)/total*100)+'%';
- for(const n of [orca,agents]){
+ const parts=[orca,agents,Math.max(0,used-orca-agents)],sum=parts.reduce((a,b)=>a+b);
+ fill.style.width=Math.min(100,sum/total*100)+'%';
+ for(const n of parts){
   const segment=el('i');
-  segment.style.width=n/(orca+agents)*100+'%';
+  segment.style.width=n/sum*100+'%';
   fill.append(segment);
  }
  bar.append(fill);
- legend.append(el('span',null,'Orca '+size(orca)),' · ',el('span',null,'Agents '+size(agents)),
-  ' · ',el('span',null,'Other '+size(Math.max(0,used-orca-agents))));
+ legend.append(el('span',null,'Orca '+size(orca)),' ',el('span',null,'Agents '+size(agents)),' ',
+  el('span',null,'Other '+size(Math.max(0,used-orca-agents))));
  limit.append(bar,legend);
 }
 function watchMemory(){
@@ -918,10 +920,9 @@ function renderUsage(d){
   }
   edit.textContent=total?'Edit costs':'Set monthly costs';
   edit.setAttribute('aria-label',edit.textContent);
-  $('cost-description').textContent=total?'total '+total:'';
+  $('cost-description').textContent=total?'total '+total+' per month':'';
   if(total)edit.setAttribute('aria-describedby','cost-description');
   else edit.removeAttribute('aria-describedby');
-  $('monthly').classList.toggle('multi-currency',total.includes(' + '));
  }
  const box=$('usage'),top=box.scrollTop,pageTop=box.ownerDocument.body.scrollTop;
  const providers=[['claude','Claude'],['antigravity','Antigravity'],['codex','Codex'],['cursor','Cursor'],['grok','Grok Bot']];
@@ -935,29 +936,26 @@ function renderUsage(d){
  if(pageTop)box.ownerDocument.body.scrollTop=pageTop;
 }
 let latest=null,pendingReadySource=null,lastSyncAt=0,offlineReason='';
-const pageIndex={need:0,ready:0},panelCache={};
+const pageIndex={ready:0},panelCache={};
 
 function partition(list,budget,cost){const pages=[];let page=[],used=0;for(const item of list){let size=cost(item,page);if(page.length&&used+size>budget){pages.push(page);page=[];used=0;size=cost(item,page)}page.push(item);used+=size}if(page.length)pages.push(page);return pages.length?pages:[[]]}
 function pager(kind,count){const box=$(kind+'-pager');box.replaceChildren();if(count<2)return;const previous=el('button'),next=el('button');previous.innerHTML='<i class="ri-arrow-right-s-line previous-arrow"></i>';next.innerHTML='<i class="ri-arrow-right-s-line"></i>';previous.disabled=pageIndex[kind]===0;next.disabled=pageIndex[kind]===count-1;previous.setAttribute('aria-label','Previous '+kind+' page');next.setAttribute('aria-label','Next '+kind+' page');previous.onclick=()=>{pageIndex[kind]--;render(latest)};next.onclick=()=>{pageIndex[kind]++;render(latest)};const position=el('span',null,(pageIndex[kind]+1)+' / '+count);position.setAttribute('aria-label','Page '+(pageIndex[kind]+1)+' of '+count);box.append(previous,position,next)}
 function renderNeed(list){
- const box=$('need-list'),now=latest?.now||Date.now(),signature=JSON.stringify([list.map(s=>[s.id,s.title,s.project,s.message,s.status,s.errorType||'',s.approval,ago(now-s.updatedAt)]),batchMode,batchSending,pageIndex.need,box.clientWidth,box.clientHeight]);
+ const box=$('need-list'),now=latest?.now||Date.now(),signature=JSON.stringify([list.map(s=>[s.id,s.title,s.project,s.message,s.status,s.errorType||'',s.approval,ago(now-s.updatedAt)]),batchMode,batchSending,box.clientWidth,box.clientHeight]);
  if(panelCache.need===signature)return;
  // WebKit can clamp the page offset while the approval list is temporarily empty.
  const y=document.body.scrollTop;
- const pages=stackedPages('need',list,needRow);
- pageIndex.need=Math.min(pageIndex.need,pages.length-1);
- drawNeed(pages[pageIndex.need]);
- pager('need',pages.length);
+ // Every request stays on the page: a timed approval must not hide behind a page arrow.
+ drawNeed(orderedGroups(list).flatMap(g=>g.items));
  if(document.body.scrollTop!==y)document.body.scrollTop=y;
  panelCache.need=signature;
 }
 function renderReady(list){const box=$('ready-list');if(!box.clientHeight)return;const now=latest?.now||Date.now(),signature=JSON.stringify([list.map(s=>[s.id,s.title,s.project,s.message,s.completionReason,ago(now-s.updatedAt)]),pageIndex.ready,box.clientWidth,box.clientHeight]);if(panelCache.ready===signature)return;const pages=stackedPages('ready',list,readyRow);pageIndex.ready=Math.min(pageIndex.ready,pages.length-1);drawReady(pages[pageIndex.ready]);pager('ready',pages.length);panelCache.ready=signature}
 function renderRun(list,now){
  const grouped=liveGroups(list,now);
- const isQ=s=>s.status==='running'&&Number.isFinite(s.updatedAt)&&now-s.updatedAt>600000;
  const signature=JSON.stringify(grouped.map(g=>[g.source,g.items.map(s=>[
   s.id,s.title,s.project,s.workspace,s.detail,s.status,s.taskKind,s.stateSource,s.message,s.startedAt,s.progress,
-  isQ(s),ago(now-s.updatedAt),Math.floor((now-(s.progress?.startedAt||s.startedAt||now))/60000)
+  isQuietTask(s,now),ago(now-s.updatedAt),Math.floor((now-(s.progress?.startedAt||s.startedAt||now))/60000)
  ])]));
  if(panelCache.run!==signature){drawRun(grouped,now);panelCache.run=signature}
  // Prefer the most recently updated task, regardless of the detail dialog's sort order.
@@ -966,7 +964,7 @@ function renderRun(list,now){
   const running=g.items.filter(s=>s.status==='running');
   if(!running.length)continue;
   const s=running.reduce((a,b)=>(b.updatedAt||0)>(a.updatedAt||0)?b:a);
-  const quiet=isQ(s),p=s.progress,start=p?.startedAt||s.startedAt;
+  const quiet=isQuietTask(s,now),p=s.progress,start=p?.startedAt||s.startedAt;
   const minutes=Math.floor((now-start)/60000);
   const elapsed=minutes<1?'Just started':minutes<60?minutes+'m':Math.floor(minutes/60)+'h'+(minutes%60?' '+minutes%60+'m':'');
   const time=quiet?'Active '+ago(now-s.updatedAt):Number.isFinite(start)&&start>0&&start<=now?elapsed:'';
@@ -981,7 +979,7 @@ function renderRun(list,now){
  const pulse=$('pulse'),pulseKey=JSON.stringify(rows);
  if(pulse.dataset.key===pulseKey)return;
  pulse.dataset.key=pulseKey;
- pulse.dataset.rows=rows.length>3?'dense':rows.length===3?'many':'normal';
+ pulse.dataset.rows=rows.length>2?'many':'normal';
  const active=rows.filter(r=>!r.quiet).length;
  pulse.classList.toggle('working',active>0);
  const heading=el('strong');
@@ -999,11 +997,11 @@ function renderRun(list,now){
   pulse.append(row);
  }
 }
+// Only an expiring plan that is barely used gets a line. A full bar already speaks for itself.
 function optimizationTip(d){
- if(!Object.keys(d.billing||{}).some(src=>src!=='grok'))return 'Add your monthly costs to see plan upgrade & downgrade suggestions.';
  const plans=[];
  for(const [src,name] of [['claude','Claude'],['antigravity','Antigravity'],['codex','Codex'],['cursor','Cursor']]){
-  const rec=d.usage?.[src],bill=d.billing[src];
+  const rec=d.usage?.[src],bill=d.billing?.[src];
   if(!(bill?.cents>0)||usageFreshness(d,src,rec)!=='fresh')continue;
   const windows=rec.windows.filter(w=>Number.isFinite(w.usedPercent)&&d.now-(w.updatedAt??rec.updatedAt)<=900000&&(!w.resetsAt||w.resetsAt*1000>d.now));
   if(!windows.length)continue;
@@ -1018,16 +1016,6 @@ function optimizationTip(d){
   }
   plans.push({src,name:src==='cursor'?'Cursor / Grok Bot':name,bill,windows,complete});
  }
- for(const plan of plans){
-  const full=plan.windows.find(w=>w.usedPercent>=100&&w.resetsAt*1000-d.now>=3600000);
-  if(!full)continue;
-  const others=plans.filter(p=>p!==plan&&p.complete);
-  const pool=others.find(p=>p.src==='antigravity')?.windows.filter(w=>/^Claude\/GPT/i.test(w.label));
-  const spare=pool?.length&&pool.every(w=>w.usedPercent<50)?'Antigravity’s Claude/GPT pool':
-    others.find(p=>p.windows.every(w=>w.usedPercent<50))?.name;
-  if(spare)return plan.name+' hit 100% early. Try '+spare+' before upgrading.';
-  return plan.name+' hit 100% with '+until(full.resetsAt)+' left. Consider a higher plan if this repeats.';
- }
  for(const {name,bill,windows,complete} of plans){
   if(!complete||!bill.renewal||bill.next)continue;
   const date=new Date(bill.renewal+'T00:00:00'),left=date-d.now;
@@ -1041,23 +1029,77 @@ function renderHistory(d){
  renderUsage(d);
  const tip=optimizationTip(d);
  $('tip').hidden=!tip;
- $('tip').textContent=tip?'Tip · '+tip:'';
- const days=d.history?.days||[],chart=$('week-bars');
- const key=JSON.stringify(days);
- if(chart.dataset.days===key)return;
- chart.dataset.days=key;
- const today=days.at(-1)?.count,prior=days.at(-8)?.count;
- $('today').replaceChildren(el('strong',null,today==null?'No data':today+' today'));
- if(prior!=null&&today!=null)$('today').append((today>prior?'+':'')+(today-prior)+' vs last week');
- const week=days.slice(-7),max=Math.max(1,...week.map(d=>d.count||0));
- chart.replaceChildren(...week.map(({date,count})=>{
-  const day=el('span'),bar=el('i'),label=new Date(date+'T12:00:00').toLocaleDateString('en-US',{weekday:'short'});
-  day.title=date+' · '+(count==null?'No reading':count+' completed');
-  day.setAttribute('aria-label',day.title);
-  bar.style.setProperty('--fraction',String(count/max));
-  day.append(count==null?'–':String(count),bar,label);
-  return day;
+ $('tip').textContent=tip;
+ const today=d.history?.days?.at(-1)?.count;
+ $('today').querySelector('strong').textContent=today==null?'No data':String(today);
+ renderWeek(d.history?.week);
+}
+// Share of completed tasks. It counts tasks, not tokens or cost.
+function renderWeek(week){
+ const rows=Object.entries(week?.sources||{}).filter(([,n])=>Number.isSafeInteger(n)&&n>0).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));
+ const total=rows.reduce((sum,[,n])=>sum+n,0),box=$('week'),key=JSON.stringify([rows,week?.since]);
+ box.hidden=!total;
+ if(!total||box.dataset.key===key)return;
+ box.dataset.key=key;
+ const known=['claude','codex','cursor','grok','gpt'],color=(node,src)=>{node.style.setProperty('--c','var(--agent-'+(known.includes(src)?src:'other')+')');return node};
+ $('week-bar').replaceChildren(...rows.map(([src,n])=>{const part=color(el('i'),src);part.style.flex=n+' 0 0px';return part}));
+ $('week-legend').replaceChildren(...rows.map(([src,n])=>{
+  const pct=Math.round(n/total*100),item=color(el('li'),src);
+  item.append(el('b',null,textOr(N[src]||src,'Agent')),' '+(pct||'<1')+'% ',el('span',null,'· '+n));
+  return item;
  }));
+ $('week-total').textContent=total+(total===1?' task':' tasks')+' completed';
+ const note=$('week-note');
+ note.hidden=!week.since;
+ note.textContent=week.since?'Counted since '+new Date(week.since+'T12:00:00').toLocaleDateString('en-US',{weekday:'long'})+'.':'';
+}
+// Pull requests load on their own, after the page, and never hold up /state.
+function renderPulls(p){
+ const list=$('pr-list'),note=$('pr-note'),all=$('pr-all');
+ const items=(p.items||[]).filter(x=>/^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/pull\/\d+$/.test(x.url));
+ const message=p.status==='ok'?(items.length?'':'No open pull requests.'):
+  p.status==='signed_out'?'Run gh auth login on your Mac to list pull requests.':
+  p.status==='missing'?'Install GitHub CLI on your Mac to list pull requests.':
+  p.status==='key'?'Not signed in':
+  items.length?'GitHub unavailable · checked '+ago(Date.now()+offset-p.updatedAt):'GitHub unavailable. Retrying.';
+ $('waiting').hidden=p.status==='disabled';
+ const total=p.total||items.length,key=JSON.stringify([items,total]);
+ if(list.dataset.key!==key){
+  list.dataset.key=key;
+  list.replaceChildren(...items.map(x=>{
+   const row=el('li'),link=el('a','pr');
+   link.href=x.url;link.target='_blank';link.rel='noopener noreferrer';link.title=x.title;
+   link.append(el('span','pr-title',textOr(x.title,'Untitled')),el('small',null,x.repo+' #'+x.number));
+   row.append(link);return row;
+  }));
+ }
+ all.hidden=total<=items.length;
+ all.textContent=all.hidden?'':'All '+total;
+ all.setAttribute('aria-label','All '+total+' open pull requests on GitHub');
+ note.hidden=!message;
+ if(note.textContent!==message)note.textContent=message;
+}
+function watchPulls(){
+ let timer,request,last={status:'unavailable',items:[]};
+ async function refresh(){
+  clearTimeout(timer);
+  if(document.hidden)return;
+  request?.abort();
+  const controller=request=new AbortController(),timeout=setTimeout(()=>controller.abort(),12000);
+  let next;
+  try{
+   const response=await api('/pull-requests',undefined,controller.signal);
+   if(response.ok)next=await response.json();
+   else next=response.status===401?{status:'key',items:[]}:{...last,status:'unavailable'};
+  }catch{next={...last,status:'unavailable'}}
+  finally{clearTimeout(timeout)}
+  if(request!==controller)return;
+  last=next;renderPulls(last);
+  timer=setTimeout(refresh,last.status==='ok'?300000:60000);
+ }
+ document.addEventListener('visibilitychange',refresh);
+ refresh();
+ return refresh;
 }
 function setupView(){
  $('pulse').onclick=()=>$('activity-dialog').showModal();
@@ -1065,7 +1107,7 @@ function setupView(){
   $('review-dialog').showModal();
   if(latest)renderReady(latest.readyAll);
  };
-for(const kind of ['need','ready']){const p=el('div','pager');p.id=kind+'-pager';p.setAttribute('aria-label',kind+' pagination');const head=$(kind+'-list').closest('.pane').querySelector('.section-head');head.insertBefore(p,head.querySelector('.minor'))}let resizeTimer;window.addEventListener('resize',()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{Object.keys(panelCache).forEach(k=>delete panelCache[k]);if(latest)render(latest)},80)});setInterval(()=>{if(offlineReason)renderHealthStrip()},15000)}
+for(const kind of ['ready']){const p=el('div','pager');p.id=kind+'-pager';p.setAttribute('aria-label',kind+' pagination');const head=$(kind+'-list').closest('.pane').querySelector('.section-head');head.insertBefore(p,head.querySelector('.minor'))}let resizeTimer;window.addEventListener('resize',()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{Object.keys(panelCache).forEach(k=>delete panelCache[k]);if(latest)render(latest)},80)});setInterval(()=>{if(offlineReason)renderHealthStrip()},15000)}
 function reviewSessions(d,all){const start=d.reviewWindow?.start;return all.filter(s=>s.status==='done'&&(!Number.isFinite(start)||Number(s.updatedAt)>=start))}
 // Several approval requests at once: each gets a checkbox (checked by default) and one button
 // approves every checked request. Each one is still sent and confirmed separately.
@@ -1121,14 +1163,14 @@ function renderHealthStrip(){
  }
  if(!chips.length)return;
  const put=(node,text)=>{if(node&&node.textContent!==text)node.textContent=text},parts=[];
- const stopped=(d.sessions||[]).filter(stoppedByError).length,quiet=(d.sessions||[]).filter(s=>s.status==='running'&&Number.isFinite(s.updatedAt)&&refNow-s.updatedAt>600000).length;
+ const stopped=(d.sessions||[]).filter(stoppedByError).length,quiet=(d.sessions||[]).filter(s=>isQuietTask(s,refNow)).length;
  if(stopped)parts.push(stopped+' stopped');
  if(quiet)parts.push(quiet+' quiet');
  if(offlineReason&&lastSyncAt)parts.push('last sync '+new Date(lastSyncAt).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}));
  put(strip.querySelector('.strip-age'),lastSyncAt?'· '+ago(now-lastSyncAt):'');
  put(strip.querySelector('.status-meta'),parts.join(' · '));
 }
-function render(d){if(latest?.reviewWindow?.start!==d.reviewWindow?.start)pageIndex.ready=0;latest=d;syncDeviceButton(d);offset=d.now-Date.now();const all=trackedSessions(d),sort=(a,b)=>b.updatedAt-a.updatedAt,need=all.filter(x=>x.status==='needs_action').sort(sort),run=all.filter(x=>x.status==='running').sort(sort),unobserved=all.filter(x=>x.status==='unobserved').sort(sort),ready=reviewSessions(d,all).sort(sort),live=new Set(run.map(x=>x.source)).size,keys=new Set(need.map(x=>x.approval?.aid||x.id)),fresh=need.filter(x=>!/^Dashboard (approval ended|restarted)/.test(x.message||'')&&!seen?.has(x.approval?.aid||x.id));if(fresh.length){chime();if(seen)notice(fresh.length===1?'A task needs your attention.':'New tasks need your attention.');pageIndex.need=0;if(sound&&typeof Notification!=='undefined'&&Notification.permission==='granted'){try{const n=new Notification('Agent Monitor · Action needed',{body:fresh.length+' request'+(fresh.length===1?'':'s')+' waiting in your dashboard.',tag:'agent-monitor-approval'});n.onclick=()=>{window.focus();$('need-list').scrollIntoView();n.close()}}catch(_){}}}seen=keys;document.title=need.length?'('+need.length+') Action needed · Agent Monitor':'Agent Monitor';if(hold)return;$('need-count').textContent=need.length;$('ready-count').textContent=ready.length;d.needAll=need;d.readyAll=ready;syncApprovalDialog(need);batchMode=batchSending||batchApprovals(need).length>=2;renderHistory(d);renderBatch(need);renderNeed(need);renderReady(ready);renderRun([...run,...unobserved],d.now);renderHealthStrip()}
+function render(d){if(latest?.reviewWindow?.start!==d.reviewWindow?.start)pageIndex.ready=0;latest=d;syncDeviceButton(d);offset=d.now-Date.now();const all=trackedSessions(d),sort=(a,b)=>b.updatedAt-a.updatedAt,need=all.filter(x=>x.status==='needs_action').sort(sort),run=all.filter(x=>x.status==='running').sort(sort),unobserved=all.filter(x=>x.status==='unobserved').sort(sort),ready=reviewSessions(d,all).sort(sort),live=new Set(run.map(x=>x.source)).size,keys=new Set(need.map(x=>x.approval?.aid||x.id)),fresh=need.filter(x=>!/^Dashboard (approval ended|restarted)/.test(x.message||'')&&!seen?.has(x.approval?.aid||x.id));if(fresh.length){chime();if(seen)notice(fresh.length===1?'A task needs your attention.':'New tasks need your attention.');if(sound&&typeof Notification!=='undefined'&&Notification.permission==='granted'){try{const n=new Notification('Agent Monitor · Action needed',{body:fresh.length+' request'+(fresh.length===1?'':'s')+' waiting in your dashboard.',tag:'agent-monitor-approval'});n.onclick=()=>{window.focus();$('need-list').scrollIntoView();n.close()}}catch(_){}}}seen=keys;document.title=need.length?'('+need.length+') Action needed · Agent Monitor':'Agent Monitor';if(hold)return;$('need-count').textContent=need.length;$('ready-count').textContent=ready.length;d.needAll=need;d.readyAll=ready;syncApprovalDialog(need);batchMode=batchSending||batchApprovals(need).length>=2;$('need-list').closest('.need').hidden=!need.length&&!batchSending;$('pulse').closest('.running').hidden=!run.length&&!unobserved.length;renderHistory(d);renderBatch(need);renderNeed(need);renderReady(ready);renderRun([...run,...unobserved],d.now);renderHealthStrip()}
 function syncApprovalDialog(need){
  const d=document.querySelector('.approval-dialog[open]');
  if(!d?.dataset.aid||approvalsInFlight.has(d.dataset.aid))return;
@@ -1167,7 +1209,7 @@ function conn(ok,text){$('conn').className='conn'+(ok?'':' off');$('conn').lastC
  }
 }
 const POLL_TIMEOUT_MS=5000;
-let pollInFlight=null,pollController=null;
+let pollInFlight=null,pollController=null,refreshPulls=null;
 // After an action, a request already under way may hold the old state: cancel it and ask again.
 function poll(afterAction=false){
  if(pollInFlight&&!afterAction)return pollInFlight;
@@ -1175,7 +1217,7 @@ function poll(afterAction=false){
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),POLL_TIMEOUT_MS),current=()=>pollController===controller;
  pollController=controller;
  pollInFlight=(async()=>{
-  try{const r=await api('/state',undefined,controller.signal);if(!r.ok)throw r.status;const d=await r.json();if(!current())return pollInFlight;setOffline('');render(d);conn(true,'Monitor online')}
+  try{const r=await api('/state',undefined,controller.signal);if(!r.ok)throw r.status;const d=await r.json();if(!current())return pollInFlight;const back=!!offlineReason;setOffline('');render(d);conn(true,'Online');if(back)refreshPulls?.()}
   catch(e){if(!current())return pollInFlight;setOffline(e===401?'key':'offline');conn(false,e===401?'Not signed in':'Monitor offline')}
   finally{clearTimeout(timer);if(current())pollInFlight=pollController=null}
  })();
@@ -1184,5 +1226,5 @@ function poll(afterAction=false){
 $('sound').onclick=async()=>{if(!audio)audio=new(window.AudioContext||window.webkitAudioContext)();audio.resume();sound=!sound;$('sound').classList.toggle('on',sound);$('sound').setAttribute('aria-pressed',String(sound));$('sound').setAttribute('aria-label',sound?'Mute sound':'Enable sound');$('sound').title=sound?'Mute sound':'Enable sound';$('sound').textContent=sound?'Mute sound':'Enable sound';if(sound){chime();if(typeof Notification!=='undefined'&&isSecureContext){let permission=Notification.permission;if(permission==='default')permission=await Notification.requestPermission();notice(permission==='granted'?'Sound and browser notifications enabled.':'Sound enabled. Browser notifications are blocked.')}else notice('Sound enabled. Keep this dashboard open for alerts.')}};setInterval(()=>{
  updateCountdowns();
  if(latest?.needAll)prioritizeApproval(batchApprovals(latest.needAll));
-},1000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll()});setupView();poll();watchMemory();setInterval(poll,1500)})();
+},1000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll()});setupView();poll();watchMemory();refreshPulls=watchPulls();setInterval(poll,1500)})();
 </script></body></html>
