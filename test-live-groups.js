@@ -5,7 +5,7 @@ for(const m of html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g))new vm
 const dom=new JSDOM('<div id="running-list"></div><div id="pulse"></div>'),w=dom.window;
 const box=w.document.getElementById('running-list');Object.defineProperties(box,{clientHeight:{value:216,configurable:true},clientWidth:{value:1200,configurable:true}});
 w.HTMLElement.prototype.getBoundingClientRect=function(){return {height:this.classList.contains('live-group-head')?44:this.classList.contains('live-row')?60:0}};
-const c={document:w.document,Map,JSON,Math,Date,console,groups:a=>Object.values(a.reduce((o,s)=>{(o[s.source]??={source:s.source,items:[]}).items.push(s);return o},{})),agentName:s=>s.source,taskTitle:s=>s.title,english:(s,f)=>s||f,ago:n=>Math.floor(n/60000)+'m ago',panelCache:{},$:id=>w.document.getElementById(id)};
+const c={offlineReason:"",document:w.document,Map,JSON,Math,Date,console,groups:a=>Object.values(a.reduce((o,s)=>{(o[s.source]??={source:s.source,items:[]}).items.push(s);return o},{})),agentName:s=>s.source,taskTitle:s=>s.title,english:(s,f)=>s||f,ago:n=>Math.floor(n/60000)+'m ago',panelCache:{},$:id=>w.document.getElementById(id)};
 c.el=(t,cls,text)=>{const e=w.document.createElement(t);if(cls)e.className=cls;if(text)e.textContent=text;return e};c.mark=s=>c.el('div','mark',s);vm.createContext(c);
 function load(name){const start=html.indexOf('function '+name+'(');assert(start>=0,'Missing '+name);let end=html.indexOf('\nfunction ',start+1);if(end<0)end=html.length;vm.runInContext(html.slice(start,end),c)}
 ['activityCopy','liveGroups','liveRow','drawRun','partition','renderRun'].forEach(load);
@@ -120,3 +120,26 @@ page.scrollTop=344;
 refresh(tasks.map(t=>({...t,project:'Portrait update'})));
 assert.equal(page.scrollTop,344,'A live update must not jump the portrait page to the top');
 assert.equal(box.scrollTop,0,'The expanded list has no independent offset');
+
+// The compact card follows the latest running task, including progress-only changes.
+const pulse=c.$('pulse'),current={...tasks[0],project:'dashboard',startedAt:now-600000};
+const older={...tasks[1],updatedAt:now-30000};
+c.renderRun([older,current],now);
+assert.equal(pulse.querySelector('.agent-title').textContent,current.title);
+assert.equal(pulse.querySelector('.agent-time').textContent,'10m');
+assert.match(pulse.textContent,/2 tasks/);
+const changed={...current,title:'Verify charts',progress:{startedAt:now-60000,completedActions:2,lastActivity:'Testing'}};
+c.renderRun([older,changed],now);
+assert.equal(pulse.querySelector('.agent-title').textContent,changed.title);
+assert.equal(pulse.querySelector('.agent-detail').textContent,'dashboard · 2 actions completed · Testing');
+changed.progress.completedActions=3;
+c.renderRun([older,changed],now+60000);
+assert.equal(pulse.querySelector('.agent-time').textContent,'2m');
+assert.match(pulse.textContent,/3 actions completed/);
+c.renderRun([{...current,title:'',startedAt:null},{...older,source:'claude',updatedAt:now-720000}],now);
+assert.equal(pulse.querySelector('strong').textContent,'1 agent working');
+assert.equal(pulse.querySelector('.agent-title').textContent,'dashboard · Working…');
+assert(!pulse.querySelector('.agent-row').querySelector('.agent-time,.agent-detail'));
+assert.match(pulse.textContent,/Active 12m ago/);
+c.renderRun([],now);
+assert.equal(pulse.textContent,'0 agents working');
