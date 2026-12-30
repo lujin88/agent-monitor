@@ -293,8 +293,6 @@ dialog .list-hint{color:var(--muted);margin-top:12px}
  .shell:not(.is-offline)>main{grid-template-rows:max-content minmax(max-content,.72fr) minmax(339px,1fr)}
 }
 .usage-section{grid-area:1/1/4/2}
-/* Let the shared inset shrink so billing controls still fit at 320px. */
-.usage-section>:is(.hero,#tip){margin-inline:clamp(0px,calc((100vw - 320px)/2),var(--card-pad))}
 .usage-section,.usage-section .hero{min-height:auto}
 
 .need{grid-area:1/2}
@@ -344,7 +342,7 @@ dialog .list-hint{color:var(--muted);margin-top:12px}
  #monthly strong,#monthly.multi-currency strong{font-size:var(--fs-15);line-height:var(--lh-15)}
 }
 .usage{display:flex;container:usage / inline-size;flex-direction:column;flex:auto;justify-content:space-evenly;gap:12px}
-#tip{margin-top:var(--card-gap);padding:var(--card-pad);background:var(--run-bg);color:var(--ink);border-radius:var(--r-ctl)}
+#tip{margin-top:var(--card-gap);padding:var(--card-pad);background:var(--paper);color:var(--ink);border-radius:var(--r-ctl)}
 .shell.is-offline #tip{display:none}
 #pulse,#today{width:100%;font-size:var(--fs-15);line-height:var(--lh-15)}
 #pulse{display:flex;flex-direction:column;gap:var(--card-pad)}

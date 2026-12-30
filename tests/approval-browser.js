@@ -27,6 +27,11 @@ async function check(engine) {
     page.setDefaultTimeout(6000);
     const now = Date.UTC(2026,11,30,12);
     const billing = {claude:{plan:'Pro',currency:'USD',cents:19950}};
+    const usage = Object.fromEntries(['claude','antigravity','codex','cursor','grok'].map((provider,i) =>
+      [provider,{updatedAt:now,windows:[
+        {label:'5 hours',usedPercent:23+i},
+        {label:'Weekly',usedPercent:65+i}
+      ]}]));
     const request = {
       id:'claude:demo', source:'claude', status:'needs_action', updatedAt:now,
       title:'检查构建文件', message:'Agent says (unverified): 请检查' + 'A'.repeat(120),
@@ -41,7 +46,7 @@ async function check(engine) {
         return route.fulfill({json:{billing}});
       }
       if (url.pathname === '/state') return route.fulfill({json:{
-        now, sessions:[request], billing, usage:{},
+        now, sessions:[request], billing, usage,
         reports:{sources:{}}, history:{days:[]}
       }});
       return route.abort();
@@ -132,7 +137,7 @@ async function check(engine) {
     for (const provider of Object.keys(billing)) delete billing[provider];
     await page.reload();
     await page.getByRole('button',{name:'Set monthly costs'}).waitFor();
-    for (const width of [390,1440]) {
+    for (const width of [320,390,1440]) {
       await page.setViewportSize({width,height:844});
       const bounds = await page.evaluate(() => {
         const rect = selector => document.querySelector(selector).getBoundingClientRect();
@@ -144,12 +149,17 @@ async function check(engine) {
           pad:parseFloat(getComputedStyle(document.querySelector('.hero')).paddingLeft),
           edges:[tip.left-card.left,tip.right-card.right],
           tipRight:parseFloat(getComputedStyle(document.querySelector('#tip')).paddingRight),
+          title:card.left-rect('.usage-heading h2').left,
+          percentages:[...document.querySelectorAll('.usage-windows:not(#orca-memory .usage-windows)')]
+            .map(row => card.right-row.querySelector('.usage-limit:last-child strong').getBoundingClientRect().right),
           inset:[card.left-rect('.usage-section').left,rect('.usage-section').right-card.right],
           text:text.getClientRects()[0].left-rect('.usage-label').left
         };
       });
       assert.deepEqual([bounds.left,bounds.right,bounds.tipRight],Array(3).fill(bounds.pad));
-      assert.deepEqual(bounds.inset,[bounds.pad,bounds.pad]);
+      assert.deepEqual(bounds.inset,[0,0]);
+      assert.equal(bounds.title,0);
+      assert.deepEqual(bounds.percentages,Array(5).fill(bounds.pad));
       assert.deepEqual([...bounds.edges,bounds.text],[0,0,0]);
     }
     for (const [index,currency] of ['CHF','EUR','USD'].entries()) {
