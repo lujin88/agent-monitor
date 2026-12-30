@@ -73,7 +73,7 @@ function makeHarness(apiImpl) {
   assert.equal(calls[0].aborted, true, 'hung poll aborted by AbortController');
   assert.equal(timers[0].cleared, true, 'timer cleaned up in finally');
   assert.equal(w.$('conn').className, 'conn off', 'disconnected class set after timeout');
-  assert.equal(w.$('conn').lastChild.textContent, 'Disconnected', 'disconnected text shown after timeout');
+  assert.equal(w.$('conn').lastChild.textContent, 'Monitor offline', 'disconnected text shown after timeout');
 
   // Next poll starts a fresh fetch and recovers cleanly.
   const p4 = w.__poll();
@@ -85,21 +85,21 @@ function makeHarness(apiImpl) {
   assert.equal(w.$('conn').className, 'conn', 'online class restored');
   assert.equal(w.$('conn').lastChild.textContent, 'Monitor online', 'online text restored');
 
-  // 2. Non-200 HTTP response marks Disconnected and releases the in-flight lock.
+  // 2. Non-200 HTTP response marks Monitor offline and releases the in-flight lock.
   const p5 = w.__poll();
   resolveFetch({ ok: false, status: 500, json: async () => ({}) });
   await p5;
   assert.equal(w.$('conn').className, 'conn off');
-  assert.equal(w.$('conn').lastChild.textContent, 'Disconnected');
+  assert.equal(w.$('conn').lastChild.textContent, 'Monitor offline');
 
-  // 3. Network error marks Disconnected and releases the in-flight lock.
+  // 3. Network error marks Monitor offline and releases the in-flight lock.
   const p6 = w.__poll();
   rejectFetch(new Error('ECONNREFUSED'));
   await p6;
   assert.equal(w.$('conn').className, 'conn off');
-  assert.equal(w.$('conn').lastChild.textContent, 'Disconnected');
+  assert.equal(w.$('conn').lastChild.textContent, 'Monitor offline');
 
-  assert.equal(w.$('chat-status').getAttribute('aria-label'), 'Disconnected · Connections');
+  assert.equal(w.$('chat-status').getAttribute('aria-label'), 'Monitor offline · Connections');
 
   assert.equal(w.$('pulse').textContent,'Last seen: 2 agents');
   // Subsequent call still works after error.
@@ -126,7 +126,7 @@ function makeHarness(apiImpl) {
   answerStale({ ok: true, json: async () => ({ now: 500, sessions: [{ id: 'dismissed-card' }] }) });
   await new Promise((r) => setImmediate(r));
   assert.equal(w.rendered.length, shownBefore, 'the outdated answer is never shown');
-  assert.equal(w.$('conn').className, 'conn', 'cancelling does not show Disconnected');
+  assert.equal(w.$('conn').className, 'conn', 'cancelling does not show Monitor offline');
   answerFresh({ ok: true, json: async () => ({ now: 600, sessions: [] }) });
   await Promise.all([stalePoll, afterAction]);
   assert.equal(w.rendered.length, shownBefore + 1);
@@ -145,7 +145,7 @@ function makeHarness(apiImpl) {
   // The new request still has its own time limit, and polling recovers afterwards.
   timers.at(-1).fn();
   await Promise.all([parsing, afterParse]);
-  assert.equal(w.$('conn').className, 'conn off', 'a hung follow-up shows Disconnected');
+  assert.equal(w.$('conn').className, 'conn off', 'a hung follow-up shows Monitor offline');
   const recovered = w.__poll();
   resolveFetch({ ok: true, json: async () => ({ now: 700, sessions: [] }) });
   await recovered;
@@ -163,6 +163,9 @@ function makeHarness(apiImpl) {
     resolveFetch(answer);
     await p;
     assert.equal(w.offline.at(-1), reason);
+    const status = reason === 'key' ? 'Not signed in' : reason ? 'Monitor offline' : 'Monitor online';
+    assert.equal(w.$('conn').lastChild.textContent, status);
+    assert.equal(w.$('chat-status').getAttribute('aria-label'), status + ' · Connections');
   }
 
   w.close();

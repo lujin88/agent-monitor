@@ -15,7 +15,7 @@ w.HTMLElement.prototype.getBoundingClientRect = function () {
 };
 for (const id of ['need-list', 'ready-list']) Object.defineProperty(w.document.getElementById(id), 'clientHeight', {value: 330, configurable: true});
 const c = {document: w.document, getComputedStyle: w.getComputedStyle.bind(w), location: {}, Map, Set, JSON, Math, Date, Number, String, console,
-  N: {claude: 'Claude', cursor: 'Cursor', codex: 'Codex'}, titleTranslations: {}, hasCJK: t => /[㐀-鿿豈-﫿]/u.test(String(t || '')),
+  N: {claude: 'Claude', cursor: 'Cursor', codex: 'Codex'},
   ago: n => Math.round(n / 60000) + 'm ago', offset: 0, pageIndex: {need: 0, ready: 0}, panelCache: {}, pages: {},
   pager: (kind, n) => { c.pages[kind] = n; }, $: id => w.document.getElementById(id), mark: s => c.el('div', 'mark', ''),
   groups: a => Object.values(a.reduce((o, s) => { (o[s.source] ??= {source: s.source, items: []}).items.push(s); return o; }, {})),
@@ -25,7 +25,7 @@ c.batchMode = false; c.batchSending = false; c.batchSkip = new Set(); // batch a
 vm.createContext(c);
 const load = name => { const a = html.indexOf('function ' + name + '('); assert(a >= 0, 'Missing ' + name); let b = html.indexOf('\nfunction ', a + 1); if (b < 0) b = html.length; vm.runInContext(html.slice(a, b), c); };
 // completionVia is loaded together with drawNeed by the extractor.
-['english', 'agentName', 'taskTitle', 'taskDetail', 'estimatedNotification', 'updateCountdowns', 'partition', 'sourceRank', 'orderedGroups', 'taskGroup', 'openAgentApp',
+['textOr', 'agentName', 'taskTitle', 'taskDetail', 'estimatedNotification', 'updateCountdowns', 'partition', 'sourceRank', 'orderedGroups', 'taskGroup', 'openAgentApp',
   'stoppedByError', 'needRow', 'drawNeed', 'readyRow', 'drawReady', 'drawStacked', 'stackedPages', 'renderNeed', 'renderReady'].forEach(load);
 
 const now = Date.now(), at = i => now - i * 60000;
@@ -76,9 +76,12 @@ assert(estimate, 'Estimated rows are visibly distinct');
 assert.equal(estimate.querySelector('.live-status').textContent, 'Estimated');
 assert(estimate.querySelector('.live-title').textContent.startsWith('Estimated · '));
 assert(!estimate.querySelector('.action.primary'), 'An estimate never offers approval');
-assert(box.textContent.includes('web-app · Approval required'), 'A non-English prompt falls back to the project, not a generic label');
-assert(!c.hasCJK(box.textContent), 'Dashboard text stays English');
-
+assert(box.textContent.includes('修复登录页'));
+for (const title of ['不能 scroll，修复列表', '设计 AI 工具监控主屏', '修复 agent-monitor 看板']) {
+  assert.equal(c.taskTitle({title},'Working…'),title);
+}
+const description='Agent says (unverified): 删除旧的构建文件夹';
+assert.equal(c.taskDetail({message:description}, 'Review'),description);
 // Ready to review uses the same card, its own completion evidence and a reviewed control.
 const ready = [
   {id: 'codex:r1', source: 'codex', title: 'Ship the settings page', status: 'done', completionReason: 'hook', updatedAt: at(2)},
@@ -100,4 +103,4 @@ readyBox.querySelector('[aria-label="Mark Ship the settings page reviewed"]').cl
 // Empty panels are blank: no card, no placeholder text.
 c.panelCache = {}; c.latest = {now, needAll: [], readyAll: []}; c.renderNeed([]); c.renderReady([]);
 assert.equal(box.childElementCount, 0); assert.equal(readyBox.childElementCount, 0); assert.equal(readyBox.textContent, '');
-console.log('Task group tests passed: one card per app, all requests reachable, per-task status and actions, estimates distinct, English titles, blank empty state.');
+console.log('Task group tests passed: one card per app, all requests reachable, per-task status and actions, estimates distinct, original task titles, blank empty state.');

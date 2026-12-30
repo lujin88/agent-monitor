@@ -10,7 +10,7 @@ function checkText() {
   const box = node(), at = Date.parse('2026-12-26T12:00:00Z') / 1000;
   let now = 0;
   class Clock extends Date { constructor(...a) { super(...(a.length ? a : [now])); } static now() { return now; } }
-  const c = { Date: Clock, offset: 0, $: () => box, el: (tag, cls, text) => Object.assign(node(), { cls, text: text ?? '' }), mark: node, english: s => s };
+  const c = { Date: Clock, offset: 0, $: () => box, el: (tag, cls, text) => Object.assign(node(), { cls, text: text ?? '' }), mark: node, textOr: s => s };
   vm.createContext(c);
   vm.runInContext('const ' + take('ago=ms=>', ',groups=') + ';' + take('function windowLabel(', '\nfunction renderUsage(') + take('\nfunction renderUsage(', '\nlet latest'), c);
   const text = n => typeof n === 'string' ? n : n.text + n.kids.map(text).join('');

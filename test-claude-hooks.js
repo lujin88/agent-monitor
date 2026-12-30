@@ -124,9 +124,9 @@ const rows = ctx.connectionRows({
   grokActivity: { status: 'disabled' },
 }, 'default', false);
 const rowMap = Object.fromEntries(rows);
-assert(rowMap['Claude Code tasks'].includes('Hooks configured'));
-assert(rowMap['Codex tasks'].includes('Hooks not found in config'), 'missing Codex hooks surfaced');
-assert(rowMap['Cursor tasks'].includes('No hook config file'), 'absent Cursor hooks surfaced');
+assert(rowMap['Claude Code tasks'].includes('Setup complete'));
+assert(rowMap['Codex tasks'].includes('Not connected. Run setup on your Mac.'), 'missing Codex hooks surfaced');
+assert(rowMap['Cursor tasks'].includes('Not connected. Run setup on your Mac.'), 'absent Cursor hooks surfaced');
 
 // 3. End-to-end against isolated server: Interrupt, PostToolUseFailure, missing-hook detection in /state and doctor.js.
 let child;
