@@ -46,6 +46,7 @@ async function check(engine) {
         billing[provider] = subscription;
         return route.fulfill({json:{billing}});
       }
+      if (url.pathname === '/state' && offline===401) return route.fulfill({status:401,body:''});
       if (url.pathname === '/state' && offline) return route.abort();
       if (url.pathname === '/state') return route.fulfill({json:{
         now, sessions, billing, usage,
@@ -221,6 +222,25 @@ async function check(engine) {
     offline=true;
     await page.waitForFunction(()=>document.querySelector('#task-summary').textContent==='Monitor offline');
     assert.equal(await page.getByText('Nothing running · No approvals waiting').count(),0);
+    offline=401;
+    await page.waitForFunction(()=>document.querySelector('#task-summary').textContent==='Not signed in');
+    // Record even intermediate writes made in a single JS task.
+    await page.evaluate(()=>{
+      window.statusChanges=[];
+      new MutationObserver(records=>{
+        for(const record of records)for(const node of record.addedNodes)window.statusChanges.push(node.textContent);
+      }).observe(document.querySelector('#task-summary'),{childList:true});
+    });
+    sessions=[{id:'run',source:'codex',status:'running',updatedAt:now-600000,title:'核对对齐'}];
+    offline=false;
+    await page.getByText('1 running',{exact:true}).waitFor();
+    assert.deepEqual(await page.evaluate(()=>window.statusChanges),['1 running']);
+    await page.getByText('1 agent working',{exact:true}).waitFor();
+    assert.equal(await page.evaluate(()=>document.querySelector('.usage-heading h2').getBoundingClientRect().top-
+      document.querySelector('.running h2').getBoundingClientRect().top),0);
+    sessions[0].updatedAt--;
+    await page.getByText('1 quiet',{exact:true}).waitFor();
+    await page.getByText('0 agents working',{exact:true}).waitFor();
     console.log(engine.name(),{hover,zero,edit});
   } finally { await browser.close(); }
 }

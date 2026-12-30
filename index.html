@@ -463,6 +463,7 @@ button.trouble-pill:hover{filter:brightness(1.08)}
 .cost-summary{min-width:0;container-type:inline-size}
 .usage-section{grid-area:2/1/4/2}
 .need{grid-area:2/2}.running{grid-area:3/2}
+main:not(.has-needs)>.running{grid-row:2}
 .need .section-body:has(.need-list:empty){min-height:0}
 main:not(.has-needs)>.need,main:not(.has-live)>.running{display:none}
 main:not(.has-needs):not(.has-live)>.usage-section{grid-column:1/-1}
@@ -636,7 +637,8 @@ function readyRow(s,now){const estimate=estimatedNotification(s),row=el('li','li
 function drawReady(list){drawStacked('ready',list,readyRow)}
 function drawStacked(kind,list,rowFor){const box=$(kind+'-list'),now=latest?.now||Date.now(),grouped=orderedGroups(list),cls=kind==='need'?'ask':'done';box.replaceChildren();if(!list.length)return;const totals=new Map(groups(latest?.[kind+'All']||list).map(g=>[g.source,g.items.length]));for(const g of grouped)box.append(taskGroup(cls,g,g.items.map(s=>rowFor(s,now)),totals.get(g.source)||g.items.length).card);updateCountdowns()}
 function stackedPages(kind,list,rowFor){const box=$(kind+'-list'),now=latest?.now||Date.now(),grouped=orderedGroups(list),ordered=grouped.flatMap(g=>g.items),cls=kind==='need'?'ask':'done';if(!ordered.length)return[[]];box.classList.add('measuring');box.replaceChildren();const head=new Map(),row=new Map();for(const g of grouped){const built=taskGroup(cls,g,g.items.map(s=>rowFor(s,now)),g.items.length);box.append(built.card);head.set(g.source,built.card.getBoundingClientRect().height-built.body.getBoundingClientRect().height);[...built.body.children].forEach((r,i)=>row.set(g.items[i].id,r.getBoundingClientRect().height))}box.classList.remove('measuring');box.replaceChildren();const gap=parseFloat(getComputedStyle(box).rowGap)||10;return partition(ordered,box.clientHeight,(s,page)=>{const last=page[page.length-1];return(row.get(s.id)||0)+(last&&last.source===s.source?0:(head.get(s.source)||0)+(page.length?gap:0))})}
-function liveGroups(list,now=Date.now()){const isQ=s=>s.status==='running'&&Number.isFinite(s.updatedAt)&&now-s.updatedAt>600000;return groups(list).sort((a,b)=>{const order=['codex','claude','cursor','gpt','grok'];return (order.indexOf(a.source)<0?99:order.indexOf(a.source))-(order.indexOf(b.source)<0?99:order.indexOf(b.source))||a.source.localeCompare(b.source)}).map(g=>({...g,items:g.items.slice().sort((a,b)=>(isQ(b)?1:0)-(isQ(a)?1:0)||(b.startedAt||0)-(a.startedAt||0)||a.id.localeCompare(b.id))}))}
+function isQuietTask(s,now){return s.status==='running'&&Number.isFinite(s.updatedAt)&&now-s.updatedAt>600000}
+function liveGroups(list,now=Date.now()){return groups(list).sort((a,b)=>{const order=['codex','claude','cursor','gpt','grok'];return (order.indexOf(a.source)<0?99:order.indexOf(a.source))-(order.indexOf(b.source)<0?99:order.indexOf(b.source))||a.source.localeCompare(b.source)}).map(g=>({...g,items:g.items.slice().sort((a,b)=>(isQuietTask(b,now)?1:0)-(isQuietTask(a,now)?1:0)||(b.startedAt||0)-(a.startedAt||0)||a.id.localeCompare(b.id))}))}
 function trackedSessions(d){return (d.sessions||[]).filter(s=>!((s.source==='claude'&&(s.taskKind==='chat'||s.stateSource==='chat-observer'))||(s.source==='grok'&&d.grokActivity&&s.stateSource==='chat-observer')))}
 function sourceReport(d,source,channel=''){
  if(d.reports?.sources){const r=d.reports.sources[source+(channel?':'+channel:'')];return r?.at?'Last report '+ago(Math.max(0,(d.now||Date.now())-r.at)):'No report since '+new Date(d.reports.since||d.now||Date.now()).toLocaleDateString('en-US',{month:'short',day:'numeric'})}
@@ -673,7 +675,7 @@ function activityCopy(s){
  return s.taskKind==='chat'?'Responding · live chat':'';
 }
 function liveRow(s,now){
- const quiet=s.status==='running'&&Number.isFinite(s.updatedAt)&&now-s.updatedAt>600000;
+ const quiet=isQuietTask(s,now);
  const quietMin=quiet?Math.max(10,Math.round((now-s.updatedAt)/60000)):0;
  const row=el('li','live-row'+(quiet?' is-quiet':'')),copy=el('div','live-copy'),title=el('h3','live-title',taskTitle(s,'Working…'));
  row.dataset.taskId=s.id;
@@ -983,10 +985,9 @@ function renderNeed(list){
 function renderReady(list){const box=$('ready-list');if(!box.clientHeight)return;const now=latest?.now||Date.now(),signature=JSON.stringify([list.map(s=>[s.id,s.title,s.project,s.message,s.completionReason,ago(now-s.updatedAt)]),pageIndex.ready,box.clientWidth,box.clientHeight]);if(panelCache.ready===signature)return;const pages=stackedPages('ready',list,readyRow);pageIndex.ready=Math.min(pageIndex.ready,pages.length-1);drawReady(pages[pageIndex.ready]);pager('ready',pages.length);panelCache.ready=signature}
 function renderRun(list,now){
  const grouped=liveGroups(list,now);
- const isQ=s=>s.status==='running'&&Number.isFinite(s.updatedAt)&&now-s.updatedAt>600000;
  const signature=JSON.stringify(grouped.map(g=>[g.source,g.items.map(s=>[
   s.id,s.title,s.project,s.workspace,s.detail,s.status,s.taskKind,s.stateSource,s.message,s.startedAt,s.progress,
-  isQ(s),ago(now-s.updatedAt),Math.floor((now-(s.progress?.startedAt||s.startedAt||now))/60000)
+  isQuietTask(s,now),ago(now-s.updatedAt),Math.floor((now-(s.progress?.startedAt||s.startedAt||now))/60000)
  ])]));
  if(panelCache.run!==signature){drawRun(grouped,now);panelCache.run=signature}
  // Prefer the most recently updated task, regardless of the detail dialog's sort order.
@@ -995,7 +996,7 @@ function renderRun(list,now){
   const running=g.items.filter(s=>s.status==='running');
   if(!running.length)continue;
   const s=running.reduce((a,b)=>(b.updatedAt||0)>(a.updatedAt||0)?b:a);
-  const quiet=isQ(s),p=s.progress,start=p?.startedAt||s.startedAt;
+  const quiet=isQuietTask(s,now),p=s.progress,start=p?.startedAt||s.startedAt;
   const minutes=Math.floor((now-start)/60000);
   const elapsed=minutes<1?'Just started':minutes<60?minutes+'m':Math.floor(minutes/60)+'h'+(minutes%60?' '+minutes%60+'m':'');
   const time=quiet?'Active '+ago(now-s.updatedAt):Number.isFinite(start)&&start>0&&start<=now?elapsed:'';
@@ -1118,19 +1119,22 @@ async function approveBatch(){if(batchSending)return;const list=batchApprovals(l
 // Trouble strip under the header. offlineReason is set only by poll(): '' (connected), 'offline' or
 // 'key'. Redrawing the page (tabs, pages, resize) must never make old data look live again.
 let stripSignature='';
-function setOffline(reason){offlineReason=reason;if(!reason)lastSyncAt=Date.now();renderHealthStrip()}
+function setOffline(reason){offlineReason=reason;if(!reason)lastSyncAt=Date.now();else renderHealthStrip()}
 function updateTaskSummary(){
  const node=$('task-summary'),main=$('main');
  if(!node||!main)return;
  const d=latest,all=d?trackedSessions(d):[];
  const needs=all.filter(s=>s.status==='needs_action').length;
- const live=all.filter(s=>s.status==='running').length;
+ const running=all.filter(s=>s.status==='running');
+ const quiet=running.filter(s=>isQuietTask(s,d.now)).length;
+ const live=running.length-quiet;
  const unknown=all.filter(s=>s.status==='unobserved').length;
  const reviews=d?reviewSessions(d,all).length:0;
  main.classList.toggle('has-needs',needs>0);
- main.classList.toggle('has-live',live+unknown>0);
+ main.classList.toggle('has-live',live+quiet+unknown>0);
  const parts=[];
  if(live)parts.push(live+' running');
+ if(quiet)parts.push(quiet+' quiet');
  if(needs)parts.push(needs+' awaiting action');
  if(unknown)parts.push(unknown+' with unknown status');
  if(reviews)parts.push(reviews+' to review');
@@ -1171,14 +1175,14 @@ function renderHealthStrip(){
  }
  if(!chips.length)return;
  const put=(node,text)=>{if(node&&node.textContent!==text)node.textContent=text},parts=[];
- const stopped=(d.sessions||[]).filter(stoppedByError).length,quiet=(d.sessions||[]).filter(s=>s.status==='running'&&Number.isFinite(s.updatedAt)&&refNow-s.updatedAt>600000).length;
+ const stopped=(d.sessions||[]).filter(stoppedByError).length,quiet=(d.sessions||[]).filter(s=>isQuietTask(s,refNow)).length;
  if(stopped)parts.push(stopped+' stopped');
  if(quiet)parts.push(quiet+' quiet');
  if(offlineReason&&lastSyncAt)parts.push('last sync '+new Date(lastSyncAt).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}));
  put(strip.querySelector('.strip-age'),lastSyncAt?'· '+ago(now-lastSyncAt):'');
  put(strip.querySelector('.status-meta'),parts.join(' · '));
 }
-function render(d){if(latest?.reviewWindow?.start!==d.reviewWindow?.start)pageIndex.ready=0;latest=d;syncDeviceButton(d);offset=d.now-Date.now();const all=trackedSessions(d),sort=(a,b)=>b.updatedAt-a.updatedAt,need=all.filter(x=>x.status==='needs_action').sort(sort),run=all.filter(x=>x.status==='running').sort(sort),unobserved=all.filter(x=>x.status==='unobserved').sort(sort),ready=reviewSessions(d,all).sort(sort),live=new Set(run.map(x=>x.source)).size,keys=new Set(need.map(x=>x.approval?.aid||x.id)),fresh=need.filter(x=>!/^Dashboard (approval ended|restarted)/.test(x.message||'')&&!seen?.has(x.approval?.aid||x.id));if(fresh.length){chime();if(seen)notice(fresh.length===1?'A task needs your attention.':'New tasks need your attention.');pageIndex.need=0;if(sound&&typeof Notification!=='undefined'&&Notification.permission==='granted'){try{const n=new Notification('Agent Monitor · Action needed',{body:fresh.length+' request'+(fresh.length===1?'':'s')+' waiting in your dashboard.',tag:'agent-monitor-approval'});n.onclick=()=>{window.focus();$('need-list').scrollIntoView();n.close()}}catch(_){}}}seen=keys;document.title=need.length?'('+need.length+') Action needed · Agent Monitor':'Agent Monitor';if(hold)return;$('need-count').textContent=need.length;$('ready-count').textContent=ready.length;d.needAll=need;d.readyAll=ready;syncApprovalDialog(need);batchMode=batchSending||batchApprovals(need).length>=2;renderHistory(d);renderBatch(need);renderNeed(need);renderReady(ready);renderRun([...run,...unobserved],d.now);renderHealthStrip()}
+function render(d){if(latest?.reviewWindow?.start!==d.reviewWindow?.start)pageIndex.ready=0;latest=d;syncDeviceButton(d);offset=d.now-Date.now();const all=trackedSessions(d),sort=(a,b)=>b.updatedAt-a.updatedAt,need=all.filter(x=>x.status==='needs_action').sort(sort),run=all.filter(x=>x.status==='running').sort(sort),unobserved=all.filter(x=>x.status==='unobserved').sort(sort),ready=reviewSessions(d,all).sort(sort),live=new Set(run.map(x=>x.source)).size,keys=new Set(need.map(x=>x.approval?.aid||x.id)),fresh=need.filter(x=>!/^Dashboard (approval ended|restarted)/.test(x.message||'')&&!seen?.has(x.approval?.aid||x.id));if(fresh.length){chime();if(seen)notice(fresh.length===1?'A task needs your attention.':'New tasks need your attention.');pageIndex.need=0;if(sound&&typeof Notification!=='undefined'&&Notification.permission==='granted'){try{const n=new Notification('Agent Monitor · Action needed',{body:fresh.length+' request'+(fresh.length===1?'':'s')+' waiting in your dashboard.',tag:'agent-monitor-approval'});n.onclick=()=>{window.focus();$('need-list').scrollIntoView();n.close()}}catch(_){}}}seen=keys;document.title=need.length?'('+need.length+') Action needed · Agent Monitor':'Agent Monitor';if(hold){renderHealthStrip();return}$('need-count').textContent=need.length;$('ready-count').textContent=ready.length;d.needAll=need;d.readyAll=ready;syncApprovalDialog(need);batchMode=batchSending||batchApprovals(need).length>=2;renderHistory(d);renderBatch(need);renderNeed(need);renderReady(ready);renderRun([...run,...unobserved],d.now);renderHealthStrip()}
 function syncApprovalDialog(need){
  const d=document.querySelector('.approval-dialog[open]');
  if(!d?.dataset.aid||approvalsInFlight.has(d.dataset.aid))return;
