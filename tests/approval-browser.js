@@ -74,8 +74,12 @@ async function check(engine) {
     const zero = await contrast(page.locator('#pulse strong'),'.section-body');
     const edit = await contrast(page.locator('#edit-cost'),'.hero');
     const button = page.getByRole('button',{name:'Edit costs',exact:true});
-    for (const [width,dual] of [[320],[330],[340],[375],[390],[390,true]]) {
-      if(dual){
+    // Sweep every width including the previous 384/385 and 389/390 transitions.
+    const singleWidths = Array.from({length:71},(_,i)=>320+i);
+    const dualWidths = [320,340,375,384,385,389,390];
+    const cases = [...singleWidths.map(width=>[width,false]),...dualWidths.map(width=>[width,true])];
+    for (const [width,dual] of cases) {
+      if(dual && !billing.cursor){
         billing.claude.cents=16000;
         billing.cursor={currency:'EUR',cents:2000};
         await page.reload();
