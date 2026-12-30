@@ -16,7 +16,7 @@ vm.runInContext('agyReading=reading',ctx);
 assert.equal(ctx.currentUsage(now+62000).antigravity.windows.length,1);
 assert(!ctx.currentUsage(now+901000).antigravity);
 const html=fs.readFileSync(__dirname+'/index.html','utf8'),doc=new JSDOM(html).window.document;
-Object.assign(ctx,{$:id=>doc.getElementById(id),mark:()=>doc.createElement('i'),english:x=>x,ago:()=>'',until:()=>'1m',
+Object.assign(ctx,{$:id=>doc.getElementById(id),mark:()=>doc.createElement('i'),textOr:x=>x,ago:()=>'',until:()=>'1m',
  el:(tag,cls,text)=>Object.assign(doc.createElement(tag),{className:cls||'',textContent:text??''})});
 vm.runInContext(html.slice(html.indexOf('function windowLabel('),html.indexOf('\nlet latest')),ctx);
 for(const [elapsed,count] of [[0,2],[62000,1],[901000,0]]){

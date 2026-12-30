@@ -28,12 +28,7 @@
 .ri-cup-line:before{content: "\ec06"}
 .ri-cpu-line:before{content: "\ebf0"}
 .ri-radar-line:before{content: "\f04c"}
-/* Agent Monitor design system.
-   One stylesheet, built from tokens. Values outside the scales below are not allowed:
-   type 11/12/13/15/17/20/24/28 (each with one line height), weights 400/500/600,
-   spacing 4/8/12/16/20/24/32/40, radius 6 (controls) / 10 (controls, dialogs) / 12 (panels) / 999 (pills).
-   Breakpoints: 1200 (compact desktop), 1023 (stacked tablet), 680 (stacked activity), 600 (phone), using CSS grid. */
-
+/* Shared tokens and responsive layout rules are documented in DESIGN.md. */
 :root{
  --card-pad:20px;--card-gap:16px;--radius-card:12px;--group-gap:16px;
  --elevation:0 2px 5px #13274a08;--touch:36px;--primary:#395bc7;--link:var(--primary);
@@ -172,9 +167,11 @@ button:disabled{opacity:.4;cursor:default}
 .ask-row .live-title,.ask-row .live-status{align-self:baseline}
 .ask-row .live-status{grid-column:2;grid-row:1;color:var(--need-strong)}
 .row-actions{grid-column:2;grid-row:2/4;align-self:end;display:flex;flex-direction:column;gap:8px}
-.done-row .live-status{grid-column:2;grid-row:1/4;align-self:center;color:var(--ready-strong)}
-.action{height:32px;padding:0 12px;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--need);border-radius:var(--r-ctl);background:transparent;color:var(--need-strong);font-size:var(--fs-13);line-height:var(--lh-13);white-space:nowrap}
-.action:hover{background:var(--need-bg)}
+.done-row .live-status{grid-column:2;grid-row:1/4;align-self:center;color:var(--ink)}
+.action{height:32px;padding:0 12px;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:var(--r-ctl);background:transparent;color:var(--ink);font-size:var(--fs-13);line-height:var(--lh-13);white-space:nowrap}
+.action:hover{background:var(--surface-2)}
+.action[data-decision="deny"]{border-color:var(--need);color:var(--need-strong)}
+.action[data-decision="deny"]:hover{background:var(--need-bg)}
 .action.primary{background:var(--primary);border-color:var(--primary);color:var(--on-accent)}
 .action.primary:hover{filter:brightness(.92)}
 .action.quiet{border-color:var(--line);color:var(--muted)}
@@ -253,6 +250,8 @@ button:disabled{opacity:.4;cursor:default}
 .bar i{display:block;height:100%;border-radius:inherit;background:var(--run-strong)}
 .bar.old i{opacity:.45}
 /* Dialogs */
+dialog .list-hint{color:var(--muted);margin-top:12px}
+.list-hint:has(+ :not(:empty)){display:none}
 .task-dialog,.approval-dialog{width:min(560px,calc(100vw - 32px));max-height:calc(100dvh - 32px);padding:var(--card-pad);border:1px solid var(--line);border-radius:var(--radius-card);background:var(--paper);color:var(--ink);box-shadow:var(--shadow-pop)}
 .approval-dialog{width:min(720px,calc(100vw - 32px))}
 .task-dialog::backdrop,.approval-dialog::backdrop{background:var(--backdrop);backdrop-filter:blur(3px)}
@@ -266,10 +265,9 @@ button:disabled{opacity:.4;cursor:default}
 .approval-dialog footer .action{flex:1;height:var(--form-height)}
 .task-dialog>.action{margin-top:16px}
 #connection-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
-#connection-actions .action{height:var(--touch);color:var(--ink);border-color:var(--line)}
-#connection-actions .action:hover{background:var(--surface-2)}
+#connection-actions .action{height:var(--touch)}
 .minor{flex:none;width:32px;height:32px;padding:0;display:grid;place-items:center;border:0;border-radius:var(--r-ctl);background:transparent;color:var(--muted);font-size:var(--fs-17)}
-.minor:hover{background:var(--need-bg);color:var(--need-strong)}
+.minor:hover{background:var(--surface-2);color:var(--ink)}
 .approval-time{font-variant-numeric:tabular-nums}
 .connection-table{width:100%;margin:16px 0 0;border-collapse:collapse;font-size:var(--fs-13);line-height:var(--lh-13)}
 .connection-table th,.connection-table td{padding:8px 0;text-align:left;vertical-align:top;border-bottom:0}
@@ -400,8 +398,8 @@ button.trouble-pill:hover{filter:brightness(1.08)}
 .status-strip-inner{max-width:1760px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .status-chips{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
 .status-meta{color:var(--muted);font-size:var(--fs-12);line-height:var(--lh-12);white-space:nowrap}
-.strip-action{height:24px;padding:0 8px;border:1px solid var(--need);border-radius:var(--r-pill);background:transparent;color:var(--need-strong);font-size:var(--fs-12);line-height:var(--lh-12);font-weight:500}
-.strip-action:hover{background:var(--need-bg)}
+.strip-action{height:24px;padding:0 8px;border:1px solid var(--line);border-radius:var(--r-pill);background:transparent;color:var(--ink);font-size:var(--fs-12);line-height:var(--lh-12);font-weight:500}
+.strip-action:hover{background:var(--surface-2)}
 
 .shell.is-offline :is(.running,.need) .section-body{background:var(--surface-2)}
 .shell.is-offline #pulse strong,.shell.is-offline .usage-name{color:var(--muted)}
@@ -443,11 +441,12 @@ button.trouble-pill:hover{filter:brightness(1.08)}
 </main></div>
 <dialog id="activity-dialog" class="task-dialog" aria-label="Live tasks">
  <form method="dialog" class="section-head"><h2>Live activity</h2><button class="minor" aria-label="Close"><i class="ri-close-line" aria-hidden="true"></i></button></form>
+ <p class="list-hint">No agents are working.</p>
  <div class="running-grid" id="running-list" tabindex="0" role="region" aria-label="Live tasks by agent"></div>
 </dialog>
 <div id="connection-actions" hidden><button class="action" id="open-device" hidden>Pair device</button><button class="action" id="sound" aria-pressed="false">Enable sound</button></div>
 <dialog id="review-dialog" class="task-dialog" aria-label="Review recent completions">
-<section class="pane ready"><form method="dialog" class="section-head"><h2>Ready to review</h2><span class="badge" id="ready-count">0</span><button class="minor" aria-label="Close"><i class="ri-close-line" aria-hidden="true"></i></button></form><p>Clears daily at 6:00 AM · Mac time.</p><div class="ready-list" id="ready-list"></div></section>
+<section class="pane ready"><form method="dialog" class="section-head"><h2>Ready to review</h2><span class="badge" id="ready-count">0</span><button class="minor" aria-label="Close"><i class="ri-close-line" aria-hidden="true"></i></button></form><p>Clears daily at 6:00 AM · Mac time.</p><p class="list-hint">Nothing to review.</p><div class="ready-list" id="ready-list"></div></section>
 </dialog>
 <dialog id="cost-dialog" class="task-dialog" aria-labelledby="cost-title">
  <form id="cost-form">
@@ -476,19 +475,10 @@ BRANDS.gpt=BRANDS.codex;
 // Embedded from https://antigravity.google/favicon.svg for offline use.
 const antigravityMark='<svg class="brand-icon" viewBox="0 0 136 136" fill="currentColor"><path transform="translate(12 10)" d="M89.6992 93.695C94.3659 97.195 101.366 94.8617 94.9492 88.445C75.6992 69.7783 79.7825 18.445 55.8659 18.445C31.9492 18.445 36.0325 69.7783 16.7825 88.445C9.78251 95.445 17.3658 97.195 22.0325 93.695C40.1159 81.445 38.9492 59.8617 55.8659 59.8617C72.7825 59.8617 71.6159 81.445 89.6992 93.695Z"/></svg>';
 const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=text;return n},api=(path,body,signal)=>fetch(path,{signal,method:body?'POST':'GET',cache:'no-store',headers:{'x-key':key,...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined}),mark=(src,small=false)=>{const m=el('div','mark source-'+src+(small?' small':''));if(src==='antigravity')m.innerHTML=antigravityMark;else if(BRANDS[src]){const img=el('img','brand-icon');img.src=BRANDS[src];img.alt='';img.width=52;img.height=52;m.appendChild(img)}else m.appendChild(el('i',src==='grok'?'ri-radar-line':'ri-cpu-line'));m.setAttribute('aria-hidden','true');return m},ago=ms=>{const m=Math.round(Math.max(0,ms)/60000);return m<1?'just now':m<60?m+'m ago':m<1440?Math.floor(m/60)+'h ago':Math.floor(m/1440)+'d ago'},until=s=>{const m=Math.max(0,Math.round((s*1000-Date.now()-offset)/60000));return m<60?m+'m':m<1440?Math.floor(m/60)+'h '+m%60+'m':Math.floor(m/1440)+'d '+Math.floor(m%1440/60)+'h'},groups=a=>Object.values(a.reduce((o,x)=>{(o[x.source]??={source:x.source,items:[]}).items.push(x);return o},{}));
-const titleTranslations={
-  '请在 Mac 上确认':'Confirm this request on your Mac.',
-  '请在 Mac 上确认。':'Confirm this request on your Mac.',
-  '设计 AI 工具监控主屏':'Design the AI agent dashboard',
-  '修复 agent-monitor 看板':'Fix the agent monitor dashboard',
-  'Agent Monitor hook 测试，请只回复收到。':'Test the Agent Monitor hook',
-  'Agent Monitor hook 测试':'Test the Agent Monitor hook'
-};
-const hasCJK=text=>/[\u3400-\u9fff\uf900-\ufaff]/u.test(String(text||''));
-function english(text,fallback){const value=String(text||'').trim();return titleTranslations[value]||(!value?fallback:hasCJK(value)?fallback:value)}
-function agentName(s){return english(N[s.source]||s.source,'Agent')+(s.taskKind==='chat'?' · Chat':'')}
-function taskTitle(s,fallback){if(estimatedNotification(s))return 'Estimated · '+(s.status==='needs_action'?'Claude may need input':'Claude reported completion');const raw=String(s.title||s.project||'').trim();if(/^#?\s*Files mentioned by the user:/i.test(raw))return 'Task with attachments';if(raw.includes('不能 scroll')||raw.includes('全英文版本'))return 'Fit the dashboard on one screen';const project=String(s.project||'').trim(),named=project&&!hasCJK(project)?project+' · '+fallback:agentName(s)+' · '+fallback;return english(raw.replace(/^#{1,6}\s+/,''),named)}
-function taskDetail(s,fallback){if(estimatedNotification(s))return 'Notification estimate · Chat or Cowork is not identified. Notifications may be suppressed while viewing a conversation.';return english(s.message,fallback)}
+function textOr(text,fallback){return String(text??'').trim()||fallback}
+function agentName(s){return textOr(N[s.source]||s.source,'Agent')+(s.taskKind==='chat'?' · Chat':'')}
+function taskTitle(s,fallback){if(estimatedNotification(s))return 'Estimated · '+(s.status==='needs_action'?'Claude may need input':'Claude reported completion');const raw=String(s.title||s.project||'').trim();if(/^#?\s*Files mentioned by the user:/i.test(raw))return 'Task with attachments';return raw||fallback}
+function taskDetail(s,fallback){if(estimatedNotification(s))return 'Notification estimate · Chat or Cowork is not identified. Notifications may be suppressed while viewing a conversation.';return textOr(s.message,fallback)}
 let noticeTimer;const approvalsInFlight=new Set();
 function notice(message,error=false){let n=$('notice');if(!n){n=el('div','notice');n.id='notice';n.setAttribute('role','status');n.setAttribute('aria-live','polite');$('messages').append(n)}n.textContent=message;n.className='notice'+(error?' error':'');n.hidden=false;clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>{n.hidden=true},6000)}
 async function dismiss(id){try{const r=await api('/dismiss',{id});if(!r.ok)throw Error();}catch(_){notice('Could not update the request. Please try again.',true)}poll(true)}
@@ -522,7 +512,7 @@ function reviewApproval(s){
  const footer=el('footer'),buttons=[];let sending=false;
  const submit=async decision=>{
   if(sending||approvalsInFlight.has(s.approval.aid))return;
-  if(Number(s.approval.expiresAt)<=Date.now()+offset){feedback.textContent='This request has expired. Continue in the agent app.';feedback.style.color='var(--need)';buttons.forEach(b=>b.disabled=true);return}
+  if(Number(s.approval.expiresAt)<=Date.now()+offset){feedback.textContent='This request has expired. Continue in the agent app.';feedback.style.color='var(--need-strong)';buttons.forEach(b=>b.disabled=true);return}
   sending=true;approvalsInFlight.add(s.approval.aid);buttons.forEach(b=>b.disabled=true);feedback.style.color='';feedback.textContent='Sending your decision…';
   let result;try{result=await decide(s.approval.aid,decision)}finally{approvalsInFlight.delete(s.approval.aid)}
   const current=document.querySelector('.approval-dialog');
@@ -532,7 +522,7 @@ function reviewApproval(s){
  d.finishSubmission=result=>{
   sending=false;
   if(result.ok){feedback.textContent=result.message;d.close();notice(result.message,!!result.warn);return}
-  feedback.textContent=result.message;feedback.style.color='var(--need)';buttons.forEach(b=>b.disabled=!!result.expired||Number(s.approval.expiresAt)<=Date.now()+offset);
+  feedback.textContent=result.message;feedback.style.color='var(--need-strong)';buttons.forEach(b=>b.disabled=!!result.expired||Number(s.approval.expiresAt)<=Date.now()+offset);
  };
  for(const [label,decision] of [['Approve','allow'],['Deny','deny'],['Handle in app','mac']]){const b=el('button','action'+(decision==='allow'?' primary':''),label);b.type='button';b.dataset.decision=decision;b.onclick=()=>submit(decision);buttons.push(b);footer.append(b)}
  d.append(footer);d.addEventListener('close',()=>d.remove());document.body.appendChild(d);if(approvalsInFlight.has(s.approval.aid)){sending=true;buttons.forEach(b=>b.disabled=true);feedback.textContent='Sending your decision…'}updateCountdowns();d.showModal();close.focus();
@@ -560,8 +550,8 @@ function sourceReport(d,source,channel=''){
  const time=Math.max(0,...events.map(s=>Number(s.updatedAt)||0));
  return time?'Last report '+ago(Math.max(0,(d.now||Date.now())-time)):'No report in current records';
 }
-function hookLabel(d,source){return ({configured:'Hooks configured',missing:'Hooks not found in config',absent:'No hook config file',unreadable:'Hook config unreadable'})[d.hookConfig?.[source]]||'Hook config not checked'}
-function readerLabel(d){const r=d.notificationReader;if(!r)return 'Reader status not reported';if(!r.present)return 'Reader not running';const age=(d.now||Date.now())-(Number(r.checkedAt)||0);if(r.mode==='watch'&&age>30000)return 'Reader stopped · last check '+ago(age);if(r.status==='full_disk_access_required')return r.openErrno?'Database access denied (errno '+r.openErrno+')':'Database unavailable · diagnostic update needed';if(['ready','readable'].includes(r.status)){if(!Number.isFinite(r.observedSinceLaunch))return 'Readable · notification counts unavailable';const sent=(Number(r.completedSinceLaunch)||0)+(Number(r.waitingSinceLaunch)||0),ignored=Number(r.ignoredSinceLaunch)||0;return 'Readable · '+r.observedSinceLaunch+' detected · '+sent+' sent to Dashboard'+(ignored?' · '+ignored+' unrecognized':'')}return ({no_claude_notifications:'Readable · no Claude notifications yet',database_open_failed:'Database could not be opened'+(r.openError?' · '+r.openError:''),unsupported_schema:'Unsupported database format',dashboard_unreachable:'Readable · Dashboard unreachable',database_unavailable:'Database unavailable'})[r.status]||'Status unknown'}
+function hookLabel(d,source){return ({configured:'Setup complete',missing:'Not connected. Run setup on your Mac.',absent:'Not connected. Run setup on your Mac.',unreadable:'Cannot read settings'})[d.hookConfig?.[source]]||'Setup not checked'}
+function readerLabel(d){const r=d.notificationReader;if(!r)return 'Reader status not reported';if(!r.present)return 'Reader not running';const age=(d.now||Date.now())-(Number(r.checkedAt)||0);if(r.mode==='watch'&&age>30000)return 'Reader stopped · last check '+ago(age);if(r.status==='full_disk_access_required')return 'Allow Full Disk Access on your Mac';if(['ready','readable'].includes(r.status)){if(!Number.isFinite(r.observedSinceLaunch))return 'Readable · notification counts unavailable';const sent=(Number(r.completedSinceLaunch)||0)+(Number(r.waitingSinceLaunch)||0),ignored=Number(r.ignoredSinceLaunch)||0;return 'Readable · '+r.observedSinceLaunch+' detected · '+sent+' sent to dashboard'+(ignored?' · '+ignored+' unrecognized':'')}return ({no_claude_notifications:'Readable · no Claude notifications yet',database_open_failed:'Cannot read notifications',unsupported_schema:'Unsupported notification format',dashboard_unreachable:'Cannot reach Agent Monitor',database_unavailable:'Notifications unavailable'})[r.status]||'Status unknown'}
 function renderCoverage(d){
  const box=$('source-coverage');box.replaceChildren();
  for(const [source,name] of [['codex','Codex'],['claude','Claude'],['cursor','Cursor']]){
@@ -576,7 +566,7 @@ function renderCoverage(d){
 function estimatedNotification(s){return s.stateSource==='macos-notification'||s.taskKind==='notification'}
 function activityCopy(s){
  const p=s.progress;
- if(s.stateSource==='grok-stream')return s.status==='unobserved'?'Background status unavailable · reconnecting':english(p?.lastActivity,'Working');
+ if(s.stateSource==='grok-stream')return s.status==='unobserved'?'Background status unavailable · reconnecting':textOr(p?.lastActivity,'Working');
  if(s.status==='unobserved'){
   const reason=s.message||'';
   if(/^Dashboard decision sent · /.test(reason))return 'Decision '+reason.slice(19);
@@ -585,7 +575,7 @@ function activityCopy(s){
   if(s.taskKind==='chat')return 'Open this chat in '+agentName(s)+' to resume tracking';
   return 'No recent activity · open '+agentName(s)+' to check';
  }
- if(p?.source==='local-events' && Number.isFinite(p.completedActions))return p.completedActions>0?p.completedActions+' action'+(p.completedActions===1?'':'s')+' completed · '+english(p.lastActivity,'Working'):'Starting work';
+ if(p?.source==='local-events' && Number.isFinite(p.completedActions))return p.completedActions>0?p.completedActions+' action'+(p.completedActions===1?'':'s')+' completed · '+textOr(p.lastActivity,'Working'):'Starting work';
  return s.taskKind==='chat'?'Responding · live chat':'';
 }
 function liveRow(s,now){
@@ -608,13 +598,13 @@ function liveRow(s,now){
   dot.setAttribute('role','progressbar');dot.setAttribute('aria-label','Task active; completion percentage unavailable');
  }
  const project=String(s.project||'').trim()||String(s.workspace||'').trim();
- const baseCopy=[...new Set([project,english(s.detail,''),activityCopy(s)])].filter(value=>value&&value!==title.textContent).join(' · ');
+ const baseCopy=[...new Set([project,textOr(s.detail,''),activityCopy(s)])].filter(value=>value&&value!==title.textContent).join(' · ');
  progress.append(el('span','live-progress-copy',baseCopy));
  row.append(copy,status,progress);
  if(s.status==='unobserved'){
   const clear=el('button','live-dismiss','Dismiss');clear.type='button';
   clear.setAttribute('aria-label','Dismiss untracked task '+taskTitle(s,'Working…'));
-  clear.title='Remove this record from Monitor. This does not stop the task.';
+  clear.title='Remove this record from Agent Monitor. This does not stop the task.';
   clear.onclick=()=>dismiss(s.id);row.append(clear);
  }
  return row;
@@ -638,7 +628,7 @@ function drawRun(grouped,now){
  if(scrollTop)box.scrollTop=Math.min(scrollTop,Math.max(0,box.scrollHeight-box.clientHeight));
  if(pageTop>0)document.body.scrollTop=pageTop;
 }
-function windowLabel(s,secondary=false){if(s==='每周')return secondary?'Weekly':'Week';if(s==='每月')return secondary?'Monthly':'Month';const hours=String(s||'').match(/^(\d+)\s*小时$/);if(hours)return hours[1]+' hours';return english(s,'Limit')}
+function windowLabel(s,secondary=false){if(s==='每周')return secondary?'Weekly':'Week';if(s==='每月')return secondary?'Monthly':'Month';const hours=String(s||'').match(/^(\d+)\s*小时$/);if(hours)return hours[1]+' hours';return textOr(s,'Limit')}
 function usageProblem(d,source){if(source==='grok'){const status=d.usageStatus?.grok;if(status==='account_mismatch')return 'Accounts do not match';if(status==='missing')return 'Login unavailable';}return ({auth_required:'Sign in to Claude Code',token_expired:'Expired · open Claude Code to refresh',access_denied:'Account access denied',keychain:'Allow Keychain access for Cursor on this Mac',rate_limited:'Rate limited · retrying',timeout:'Refresh timed out',error:'Refresh failed',nodata:'Quota unavailable'})[d.usageStatus?.[source]]||''}
 function usageFreshness(d,source,rec){if(!rec?.windows?.length)return 'missing';const status=d.usageStatus?.[source];return !rec.updatedAt||d.now-rec.updatedAt>900000||(status&&status!=='ok')?'cached':'fresh'}
 function connectionRows(d,permission,soundOn){
@@ -649,7 +639,7 @@ function connectionRows(d,permission,soundOn){
   rows.push([(source==='claude'?'Claude':name)+' usage',usageProblem(d,source)||(state==='missing'?'Not connected':state==='cached'?'Cached · '+ago(d.now-rec.updatedAt):'Updated '+ago(d.now-rec.updatedAt))]);
  }
  rows.push(['Grok Bot tasks',({connected:'Connected · background status',connecting:'Connecting',disconnected:'Disconnected · retrying',auth_required:'Login unavailable',account_mismatch:'Accounts do not match',disabled:'Not tracked',unavailable:'Status unavailable'})[d.grokActivity?.status]||'Not tracked']);
- rows.push(['Claude Chat','Untracked · no reliable background task feed'],['Claude Cowork','Untracked · no reliable background task feed'],['Claude notifications','Estimated only · '+readerLabel(d)+' · '+sourceReport(d,'claude','notification')+'. Chat and Cowork are not distinguished.'],['Browser alerts',permission==='granted'?(soundOn?'Enabled while Dashboard is open':'Paused · enable sound'):permission==='unsupported'?'Not supported in this browser':'Permission '+permission],['Grok Bot usage',usageProblem(d,'grok')||(usageFreshness(d,'grok',d.usage?.grok)==='missing'?'Not connected':(usageFreshness(d,'grok',d.usage?.grok)==='cached'?'Cached · ':'Updated ')+ago(d.now-d.usage.grok.updatedAt))]);return rows;
+ rows.push(['Claude Chat','Untracked'],['Claude Cowork','Untracked'],['Claude notifications','Estimated only · '+readerLabel(d)+' · '+sourceReport(d,'claude','notification')],['Browser alerts',permission==='granted'?(soundOn?'Enabled while the dashboard is open':'Paused · enable sound'):permission==='unsupported'?'Not supported in this browser':'Permission '+permission],['Grok Bot usage',usageProblem(d,'grok')||(usageFreshness(d,'grok',d.usage?.grok)==='missing'?'Not connected':(usageFreshness(d,'grok',d.usage?.grok)==='cached'?'Cached · ':'Updated ')+ago(d.now-d.usage.grok.updatedAt))]);return rows;
 }
 // Claude states its reset as a clock time, so show the same: 24h, in this device's time zone.
 function claudeReset(resetsAt,now,stale){const at=new Date(resetsAt*1000),time=at.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}),clock=at.toDateString()===new Date(now).toDateString()?time:at.toLocaleDateString('en-GB',{weekday:'short'})+' '+time;return resetsAt*1000<=now?'Reset '+clock+(stale?'':' · updating'):'Resets in '+until(resetsAt)+' · '+clock}
@@ -708,12 +698,16 @@ function setupBilling(){
   buttons.forEach(b=>b.disabled=true);
   try{
    const response=await api('/billing',{provider,subscription},AbortSignal.timeout(8000));
+   if(response.status===400){
+    error.textContent='Could not save. Check the amount and date, then try again.';
+    return;
+   }
    if(!response.ok)throw Error();
    latest.billing=(await response.json()).billing;
    renderHistory(latest);
    dialog.close();
    poll(true);
-  }catch{error.textContent='Could not save. Check the amount and date, then try again.'}
+  }catch{error.textContent='Could not save. Check that Agent Monitor is online, then try again.'}
   finally{buttons.forEach(b=>b.disabled=false)}
  }
  $('edit-cost').onclick=()=>{fill();dialog.showModal()};
@@ -861,11 +855,11 @@ function renderRun(list,now){
   const minutes=Math.floor((now-start)/60000);
   const elapsed=minutes<1?'Just started':minutes<60?minutes+'m':Math.floor(minutes/60)+'h'+(minutes%60?' '+minutes%60+'m':'');
   const time=quiet?'Active '+ago(now-s.updatedAt):Number.isFinite(start)&&start>0&&start<=now?elapsed:'';
-  const project=english(s.project,''),hasTitle=!!String(s.title||'').trim();
+  const project=textOr(s.project,''),hasTitle=!!String(s.title||'').trim();
   const title=hasTitle?taskTitle(s,'Working…'):(project?project+' · ':'')+'Working…';
   const count=p?.completedActions;
   const actions=Number.isFinite(count)?count+' action'+(count===1?'':'s')+' completed':'';
-  const detail=[hasTitle&&project!==title&&project,actions,english(p?.lastActivity,'')].filter(Boolean).join(' · ');
+  const detail=[hasTitle&&project!==title&&project,actions,textOr(p?.lastActivity,'')].filter(Boolean).join(' · ');
   rows.push({source:g.source,name:agentName(s),count:running.length,title,time,detail,quiet});
  }
  rows.sort((a,b)=>Number(a.quiet)-Number(b.quiet));
@@ -986,7 +980,7 @@ function renderHealthStrip(){
  const d=latest||{},now=Date.now(),refNow=d.now||now,chips=[],openConnections=()=>$('chat-status').click();
  if(offlineReason==='key')chips.push({tone:'need',text:key?'Access key changed · open the new link':'Access key missing · open the link with the key'});
  else if(offlineReason)chips.push({tone:'need',text:'Monitor offline',age:true},{action:'Retry'});
- if(d.saveError)chips.push({tone:'need',text:'Not saving',title:d.saveError+'. New activity may be lost if the monitor restarts.',open:true});
+ if(d.saveError)chips.push({tone:'need',text:'Not saving',title:d.saveError+'. New activity may be lost if Agent Monitor restarts.',open:true});
  for(const [src,name] of [['cursor','Cursor'],['codex','Codex'],['claude','Claude']]){
   if(!['missing','absent','unreadable'].includes(d.hookConfig?.[src]))continue;
   const logOnly=src==='codex'&&(!!d.reports?.sources?.['codex:local-log']||(d.sessions||[]).some(s=>s.source==='codex'&&s.status==='running'));
@@ -1019,11 +1013,11 @@ function renderHealthStrip(){
  put(strip.querySelector('.strip-age'),lastSyncAt?'· '+ago(now-lastSyncAt):'');
  put(strip.querySelector('.status-meta'),parts.join(' · '));
 }
-function render(d){if(latest?.reviewWindow?.start!==d.reviewWindow?.start)pageIndex.ready=0;latest=d;syncDeviceButton(d);offset=d.now-Date.now();const all=trackedSessions(d),sort=(a,b)=>b.updatedAt-a.updatedAt,need=all.filter(x=>x.status==='needs_action').sort(sort),run=all.filter(x=>x.status==='running').sort(sort),unobserved=all.filter(x=>x.status==='unobserved').sort(sort),ready=reviewSessions(d,all).sort(sort),live=new Set(run.map(x=>x.source)).size,keys=new Set(need.map(x=>x.approval?.aid||x.id)),fresh=need.filter(x=>!/^Dashboard (approval ended|restarted)/.test(x.message||'')&&!seen?.has(x.approval?.aid||x.id));if(fresh.length){chime();if(seen)notice(fresh.length===1?'A task needs your attention.':'New tasks need your attention.');pageIndex.need=0;if(sound&&typeof Notification!=='undefined'&&Notification.permission==='granted'){try{const n=new Notification('Agent Monitor · Action needed',{body:fresh.length+' request'+(fresh.length===1?'':'s')+' waiting in your Dashboard.',tag:'agent-monitor-approval'});n.onclick=()=>{window.focus();$('need-list').scrollIntoView();n.close()}}catch(_){}}}seen=keys;document.title=need.length?'('+need.length+') Action needed · Agent Monitor':'Agent Monitor';if(hold)return;$('need-count').textContent=need.length;$('ready-count').textContent=ready.length;d.needAll=need;d.readyAll=ready;syncApprovalDialog(need);batchMode=batchSending||batchApprovals(need).length>=2;renderHistory(d);renderBatch(need);renderNeed(need);renderReady(ready);renderRun([...run,...unobserved],d.now);renderHealthStrip()}
-function syncApprovalDialog(need){const d=document.querySelector('.approval-dialog[open]');if(!d||!d.dataset.aid||approvalsInFlight.has(d.dataset.aid)||need.some(s=>s.approval?.aid===d.dataset.aid))return;d.querySelectorAll('[data-decision]').forEach(b=>b.disabled=true);const f=d.querySelector('.approval-result');if(f){f.textContent='This request is no longer waiting. It was answered in the agent app or expired.';f.style.color='var(--need)'}}
+function render(d){if(latest?.reviewWindow?.start!==d.reviewWindow?.start)pageIndex.ready=0;latest=d;syncDeviceButton(d);offset=d.now-Date.now();const all=trackedSessions(d),sort=(a,b)=>b.updatedAt-a.updatedAt,need=all.filter(x=>x.status==='needs_action').sort(sort),run=all.filter(x=>x.status==='running').sort(sort),unobserved=all.filter(x=>x.status==='unobserved').sort(sort),ready=reviewSessions(d,all).sort(sort),live=new Set(run.map(x=>x.source)).size,keys=new Set(need.map(x=>x.approval?.aid||x.id)),fresh=need.filter(x=>!/^Dashboard (approval ended|restarted)/.test(x.message||'')&&!seen?.has(x.approval?.aid||x.id));if(fresh.length){chime();if(seen)notice(fresh.length===1?'A task needs your attention.':'New tasks need your attention.');pageIndex.need=0;if(sound&&typeof Notification!=='undefined'&&Notification.permission==='granted'){try{const n=new Notification('Agent Monitor · Action needed',{body:fresh.length+' request'+(fresh.length===1?'':'s')+' waiting in your dashboard.',tag:'agent-monitor-approval'});n.onclick=()=>{window.focus();$('need-list').scrollIntoView();n.close()}}catch(_){}}}seen=keys;document.title=need.length?'('+need.length+') Action needed · Agent Monitor':'Agent Monitor';if(hold)return;$('need-count').textContent=need.length;$('ready-count').textContent=ready.length;d.needAll=need;d.readyAll=ready;syncApprovalDialog(need);batchMode=batchSending||batchApprovals(need).length>=2;renderHistory(d);renderBatch(need);renderNeed(need);renderReady(ready);renderRun([...run,...unobserved],d.now);renderHealthStrip()}
+function syncApprovalDialog(need){const d=document.querySelector('.approval-dialog[open]');if(!d||!d.dataset.aid||approvalsInFlight.has(d.dataset.aid)||need.some(s=>s.approval?.aid===d.dataset.aid))return;d.querySelectorAll('[data-decision]').forEach(b=>b.disabled=true);const f=d.querySelector('.approval-result');if(f){f.textContent='This request is no longer waiting. It was answered in the agent app or expired.';f.style.color='var(--need-strong)'}}
 
 setupBilling();
-$('chat-status').onclick=()=>{const health=latest?.chatTracking,status=health?.status||'unavailable';document.querySelector('.chat-settings')?.remove();const d=el('dialog','task-dialog chat-settings'),head=el('header',null,'Connections'),close=el('button','minor');d.setAttribute('aria-label','Connections');close.innerHTML='<i class="ri-close-line"></i>';close.ariaLabel='Close connections';close.onclick=()=>d.close();head.append(close);d.append(head,el('h2',null,'Activity sources'),el('p',null,'Configured means the hook is present in the app config. A report time is the only evidence that events actually arrive. Claude Code reports through hooks. Claude Chat and Cowork are untracked: no data does not mean no tasks. A notification is an estimate, not a confirmed task state; viewing a conversation may suppress notifications.'));const table=el('table','connection-table');table.setAttribute('aria-label','Connection status');for(const [name,value] of connectionRows(latest||{},typeof Notification==='undefined'?'unsupported':Notification.permission,sound)){const row=el('tr');row.append(el('th',null,name),el('td',null,value));table.append(row)}d.append(table,el('p',null,'Dashboard approval is available for Codex and Claude Code hook requests. Ordinary chat permissions must be handled in the original app.'));const usageHelp=el('p',null,'Claude usage refreshes every 5 minutes using the Claude Code login on this Mac. To connect, run claude auth login --claudeai in Terminal and sign in to the same Claude account. Accessibility is not needed for usage.');d.append(usageHelp);const refresh=el('button','action','Refresh Claude usage');refresh.onclick=async()=>{refresh.disabled=true;refresh.textContent='Refreshing…';try{const response=await api('/usage/claude/refresh',{});const result=await response.json();await poll(true);const message=result.ok?'Claude usage updated.':result.status==='too_soon'?'Claude usage was checked recently. Try again in '+result.retryAfterSec+'s.':result.status==='disabled'?'Claude usage is turned off on this Mac.':usageProblem({usageStatus:{claude:result.status}},'claude')||'Could not refresh Claude usage.';usageHelp.textContent=message;notice(message,!result.ok)}catch{usageHelp.textContent='Could not reach the monitor.'}finally{refresh.disabled=false;refresh.textContent='Refresh Claude usage'}};const controls=$('connection-actions');controls.hidden=false;d.append(refresh,controls);document.body.append(d);d.addEventListener('close',()=>{controls.hidden=true;document.body.append(controls);d.remove()});d.showModal()};
+$('chat-status').onclick=()=>{document.querySelector('.chat-settings')?.remove();const d=el('dialog','task-dialog chat-settings'),head=el('header',null,'Connections'),close=el('button','minor');d.setAttribute('aria-label','Connections');close.innerHTML='<i class="ri-close-line"></i>';close.ariaLabel='Close connections';close.onclick=()=>d.close();head.append(close);d.append(head,el('h2',null,'Activity sources'),el('p',null,'Last report shows when a task update arrived. Claude Chat and Cowork share notification estimates, which can miss activity.'));const table=el('table','connection-table');table.setAttribute('aria-label','Connection status');for(const [name,value] of connectionRows(latest||{},typeof Notification==='undefined'?'unsupported':Notification.permission,sound)){const row=el('tr');row.append(el('th',null,name),el('td',null,value));table.append(row)}d.append(table,el('p',null,'Approve Codex and Claude Code requests here. Handle chat permissions in the original app.'));const usageHelp=el('p',null,'Claude usage updates every 5 minutes. To connect, run claude auth login --claudeai in Terminal on your Mac.');d.append(usageHelp);const refresh=el('button','action','Refresh Claude usage');refresh.onclick=async()=>{refresh.disabled=true;refresh.textContent='Refreshing…';try{const response=await api('/usage/claude/refresh',{});const result=await response.json();await poll(true);const message=result.ok?'Claude usage updated.':result.status==='too_soon'?'Claude usage was checked recently. Try again in '+result.retryAfterSec+'s.':result.status==='disabled'?'Claude usage is turned off on this Mac.':usageProblem({usageStatus:{claude:result.status}},'claude')||'Could not refresh Claude usage.';usageHelp.textContent=message;notice(message,!result.ok)}catch{usageHelp.textContent='Could not reach Agent Monitor.'}finally{refresh.disabled=false;refresh.textContent='Refresh Claude usage'}};const controls=$('connection-actions');controls.hidden=false;d.append(refresh,controls);document.body.append(d);d.addEventListener('close',()=>{controls.hidden=true;document.body.append(controls);d.remove()});d.showModal()};
 // "Open on iPad or phone": only on this Mac's own dashboard. The QR code carries the key, so
 // it is built here from the key this page already has; the server only lists LAN addresses.
 // It stays covered until "Show code", and closing the dialog removes it.
@@ -1058,12 +1052,12 @@ function poll(afterAction=false){
  pollController=controller;
  pollInFlight=(async()=>{
   try{const r=await api('/state',undefined,controller.signal);if(!r.ok)throw r.status;const d=await r.json();if(!current())return pollInFlight;setOffline('');render(d);conn(true,'Monitor online')}
-  catch(e){if(!current())return pollInFlight;setOffline(e===401?'key':'offline');conn(false,'Disconnected')}
+  catch(e){if(!current())return pollInFlight;setOffline(e===401?'key':'offline');conn(false,'Monitor offline')}
   finally{clearTimeout(timer);if(current())pollInFlight=pollController=null}
  })();
  return pollInFlight;
 }
-$('sound').onclick=async()=>{if(!audio)audio=new(window.AudioContext||window.webkitAudioContext)();audio.resume();sound=!sound;$('sound').classList.toggle('on',sound);$('sound').setAttribute('aria-pressed',String(sound));$('sound').setAttribute('aria-label',sound?'Mute sound':'Enable sound');$('sound').title=sound?'Mute sound':'Enable sound';$('sound').textContent=sound?'Mute sound':'Enable sound';if(sound){chime();if(typeof Notification!=='undefined'&&isSecureContext){let permission=Notification.permission;if(permission==='default')permission=await Notification.requestPermission();notice(permission==='granted'?'Sound and browser notifications enabled.':'Sound enabled. Browser notifications are blocked.')}else notice('Sound enabled. Keep this Dashboard open for alerts.')}};setInterval(()=>{
+$('sound').onclick=async()=>{if(!audio)audio=new(window.AudioContext||window.webkitAudioContext)();audio.resume();sound=!sound;$('sound').classList.toggle('on',sound);$('sound').setAttribute('aria-pressed',String(sound));$('sound').setAttribute('aria-label',sound?'Mute sound':'Enable sound');$('sound').title=sound?'Mute sound':'Enable sound';$('sound').textContent=sound?'Mute sound':'Enable sound';if(sound){chime();if(typeof Notification!=='undefined'&&isSecureContext){let permission=Notification.permission;if(permission==='default')permission=await Notification.requestPermission();notice(permission==='granted'?'Sound and browser notifications enabled.':'Sound enabled. Browser notifications are blocked.')}else notice('Sound enabled. Keep this dashboard open for alerts.')}};setInterval(()=>{
  updateCountdowns();
  if(latest?.needAll)prioritizeApproval(batchApprovals(latest.needAll));
 },1000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll()});setupView();poll();setInterval(poll,1500)})();
