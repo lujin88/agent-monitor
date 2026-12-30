@@ -49,7 +49,7 @@ assert.equal(box.querySelectorAll('dialog').length,0);
 c.renderRun([{...tasks[0],progress:{source:'local-events',startedAt:now-60000,completedActions:4,lastActivity:'Files updated'}}],now);
 assert(box.textContent.includes('4 actions completed · Files updated'));
 assert(box.querySelector('[role=progressbar]'));assert(!box.querySelector('[aria-valuenow]'),'Do not invent a percentage');
-assert(html.includes('width:100vw'));assert(!/el\([^)]*'empty'/.test(html),'Empty panels stay blank: no boxed empty-state element');
+assert(!html.includes('width:100vw'));assert(!/el\([^)]*'empty'/.test(html),'Empty panels stay blank: no boxed empty-state element');
 assert(!html.includes('function showTask('),'Remove duplicate task detail modal');
 console.log('Grouped activity checks passed: 20 tasks reachable, one header per agent, full text, unknown state, stable updates, simultaneous tasks, per-task context and elapsed times, empty state; scripts parse.');
 

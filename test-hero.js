@@ -11,7 +11,7 @@ for(const name of ['usageFreshness','optimizationTip','renderHistory']){
 assert(!doc.querySelector('.mast,#running-pill'));
 for(const dialog of ['activity-dialog','review-dialog']){
  const close=$(dialog).querySelector('form[method=dialog] button[aria-label="Close"]');
- assert.equal(close.textContent,'×');
+ assert(close.querySelector('.ri-close-line'));
 }
 assert(doc.querySelector('.hero .spend #chat-status'));
 assert(!doc.querySelector('.weeks,#previous-week,#current-week'));

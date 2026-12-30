@@ -14,7 +14,7 @@ assert(start >= 0 && end > start, 'poll and conn definitions found in index.html
 const snippet = html.slice(start, end);
 
 function makeHarness(apiImpl) {
-  const dom = new JSDOM('<div class="conn" id="conn"><i></i><span>Monitor online</span></div>', { runScripts: 'outside-only' });
+  const dom = new JSDOM('<button id="chat-status"><span class="conn" id="conn"><i></i><span>Monitor online</span></span></button>', { runScripts: 'outside-only' });
   const w = dom.window;
   const timers = [];
   let nextTimerId = 1;
@@ -99,11 +99,14 @@ function makeHarness(apiImpl) {
   assert.equal(w.$('conn').className, 'conn off');
   assert.equal(w.$('conn').lastChild.textContent, 'Disconnected');
 
+  assert.equal(w.$('chat-status').getAttribute('aria-label'), 'Disconnected · Connections');
+
   // Subsequent call still works after error.
   const p7 = w.__poll();
   assert.equal(calls.length, 5, 'poll lock always released after errors');
   resolveFetch({ ok: true, json: async () => ({ now: 456, sessions: [] }) });
   await p7;
+  assert.equal(w.$('chat-status').getAttribute('aria-label'), 'Monitor online · Connections');
   assert.equal(w.$('conn').className, 'conn');
 
   // 4. An action (Dismiss / Approve / Refresh) while a poll is in flight cancels that poll, whose
