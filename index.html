@@ -198,6 +198,7 @@ button:disabled{opacity:.4;cursor:default}
 #edit-cost{margin:0;min-height:var(--touch);padding:0 4px;border:0;border-radius:var(--r-ctl);background:transparent;font-size:var(--fs-13);color:var(--link);text-align:right;overflow-wrap:anywhere}
 #edit-cost:hover{background:var(--surface-2)}
 #cost-dialog{width:min(440px,calc(100vw - 32px));border-radius:var(--radius-card);padding:var(--card-pad)}
+#cost-dialog header{display:flex;align-items:center;justify-content:space-between}
 #cost-title,#cost-form p{margin:0}
 #cost-form{display:grid;gap:16px}
 #cost-form .minor{width:var(--touch);height:var(--touch)}
@@ -236,7 +237,7 @@ button:disabled{opacity:.4;cursor:default}
 .usage-limit:only-of-type .window-name{grid-area:1/1;padding-right:5ch}
 .usage-limit:only-of-type strong{grid-area:1/1;justify-self:end}
 .usage-limit:only-of-type .bar{grid-area:2/1;align-self:center}
-.usage-limit:only-of-type .window-reset{grid-area:2/2;align-self:center}
+.usage-limit:only-of-type .window-reset{grid-area:2/2;align-self:center;margin-block:-5px}
 @container (max-width:420px){
  .usage-limit:only-of-type{column-gap:12px}
  .usage-limit:only-of-type .reset-extra{display:none}
@@ -343,7 +344,7 @@ button:disabled{opacity:.4;cursor:default}
 #week-bars{container-type:size;min-height:0;display:flex;justify-content:space-between;gap:8px;flex:1;align-items:stretch;margin-top:12px}
 #week-bars span{flex:0 1 36px;min-width:0;display:flex;flex-direction:column;justify-content:end;align-items:center;gap:4px;font-size:var(--fs-12);line-height:var(--lh-12);color:var(--muted)}
 /* Leave room for the count, weekday and both gaps before scaling every bar. */
-#week-bars i{height:calc(var(--fraction) * (100cqh - 2 * var(--lh-12) - 8px));width:100%;background:var(--muted);border-radius:var(--r-ctl)}
+#week-bars i{height:calc(var(--fraction) * (100cqh - 2 * var(--lh-12) - 8px));width:100%;background:var(--track);border-radius:var(--r-ctl)}
 #week-bars span:last-child i{background:var(--link)}
 #activity-dialog,#review-dialog{width:min(780px,94vw);height:min(580px,84dvh);padding:var(--card-pad)}
 #activity-dialog[open],#review-dialog[open]{display:flex;flex-direction:column}
@@ -354,7 +355,7 @@ dialog .section-head .minor{margin-left:auto;width:var(--touch);height:var(--tou
 @media(max-width:1023px){
  .shell>main{display:flex;flex-direction:column;flex:none}
 
- .completed{min-height:220px}
+ .completed{height:220px}
 
  button,.batch-pick{min-height:var(--touch);min-width:var(--touch)}
 }
@@ -829,7 +830,18 @@ const pageIndex={need:0,ready:0},panelCache={};
 
 function partition(list,budget,cost){const pages=[];let page=[],used=0;for(const item of list){let size=cost(item,page);if(page.length&&used+size>budget){pages.push(page);page=[];used=0;size=cost(item,page)}page.push(item);used+=size}if(page.length)pages.push(page);return pages.length?pages:[[]]}
 function pager(kind,count){const box=$(kind+'-pager');box.replaceChildren();if(count<2)return;const previous=el('button'),next=el('button');previous.innerHTML='<i class="ri-arrow-right-s-line previous-arrow"></i>';next.innerHTML='<i class="ri-arrow-right-s-line"></i>';previous.disabled=pageIndex[kind]===0;next.disabled=pageIndex[kind]===count-1;previous.setAttribute('aria-label','Previous '+kind+' page');next.setAttribute('aria-label','Next '+kind+' page');previous.onclick=()=>{pageIndex[kind]--;render(latest)};next.onclick=()=>{pageIndex[kind]++;render(latest)};const position=el('span',null,(pageIndex[kind]+1)+' / '+count);position.setAttribute('aria-label','Page '+(pageIndex[kind]+1)+' of '+count);box.append(previous,position,next)}
-function renderNeed(list){const box=$('need-list');const now=latest?.now||Date.now(),signature=JSON.stringify([list.map(s=>[s.id,s.title,s.project,s.message,s.status,s.errorType||'',s.approval?.aid,ago(now-s.updatedAt)]),batchMode,batchSending,pageIndex.need,box.clientWidth,box.clientHeight]);if(panelCache.need===signature)return;const pages=stackedPages('need',list,needRow);pageIndex.need=Math.min(pageIndex.need,pages.length-1);drawNeed(pages[pageIndex.need]);pager('need',pages.length);panelCache.need=signature}
+function renderNeed(list){
+ const box=$('need-list'),now=latest?.now||Date.now(),signature=JSON.stringify([list.map(s=>[s.id,s.title,s.project,s.message,s.status,s.errorType||'',s.approval?.aid,ago(now-s.updatedAt)]),batchMode,batchSending,pageIndex.need,box.clientWidth,box.clientHeight]);
+ if(panelCache.need===signature)return;
+ // WebKit can clamp the page offset while the approval list is temporarily empty.
+ const y=document.body.scrollTop;
+ const pages=stackedPages('need',list,needRow);
+ pageIndex.need=Math.min(pageIndex.need,pages.length-1);
+ drawNeed(pages[pageIndex.need]);
+ pager('need',pages.length);
+ if(document.body.scrollTop!==y)document.body.scrollTop=y;
+ panelCache.need=signature;
+}
 function renderReady(list){const box=$('ready-list');if(!box.clientHeight)return;const now=latest?.now||Date.now(),signature=JSON.stringify([list.map(s=>[s.id,s.title,s.project,s.message,s.completionReason,ago(now-s.updatedAt)]),pageIndex.ready,box.clientWidth,box.clientHeight]);if(panelCache.ready===signature)return;const pages=stackedPages('ready',list,readyRow);pageIndex.ready=Math.min(pageIndex.ready,pages.length-1);drawReady(pages[pageIndex.ready]);pager('ready',pages.length);panelCache.ready=signature}
 function renderRun(list,now){
  const grouped=liveGroups(list,now);

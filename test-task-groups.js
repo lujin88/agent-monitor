@@ -42,7 +42,13 @@ c.latest = {now, needAll: need, readyAll: []};
 
 // Walk every page and check grouping and reachability.
 const box = w.document.getElementById('need-list'), seen = new Set();
+// Simulate WebKit clamping the page offset during a pending approval rebuild.
+const replace = box.replaceChildren.bind(box);
+box.replaceChildren = (...nodes) => { replace(...nodes); w.document.body.scrollTop = 0; };
+w.document.body.scrollTop = 450;
 c.renderNeed(need);
+assert.equal(w.document.body.scrollTop, 450);
+delete box.replaceChildren;
 assert(c.pages.need > 1, 'Seven tall requests in 330px need several pages');
 for (let p = 0; p < c.pages.need; p++) {
   c.pageIndex.need = p; c.renderNeed(need);
