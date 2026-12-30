@@ -163,6 +163,9 @@ function makeHarness(apiImpl) {
     resolveFetch(answer);
     await p;
     assert.equal(w.offline.at(-1), reason);
+    const status = reason === 'key' ? 'Not signed in' : reason ? 'Monitor offline' : 'Monitor online';
+    assert.equal(w.$('conn').lastChild.textContent, status);
+    assert.equal(w.$('chat-status').getAttribute('aria-label'), status + ' · Connections');
   }
 
   w.close();
