@@ -329,11 +329,19 @@ function dayKey(now, offset = 0) {
   d.setDate(d.getDate() + offset);
   return [d.getFullYear(), String(d.getMonth()+1).padStart(2,'0'), String(d.getDate()).padStart(2,'0')].join('-');
 }
-function recordHistory(now, completed = false) {
+function recordHistory(now, completed = false, source = '') {
   const key = dayKey(now), cutoff = dayKey(now, -13);
   for (const date of Object.keys(history)) if (date < cutoff) delete history[date];
   const day = history[key] ??= { completed: 0 };
-  if (completed) day.completed++;
+  if (completed) {
+    day.completed++;
+    // Per-agent counts start with this version. Older days keep only their total.
+    if (source) {
+      // No prototype: an agent may report any name, including __proto__.
+      day.sources = Object.assign(Object.create(null), isRecord(day.sources) ? day.sources : null);
+      day.sources[source] = (Number.isSafeInteger(day.sources[source]) ? day.sources[source] : 0) + 1;
+    }
+  }
   else {
     // Save a coherent reading, never fill missing accounts from a different day.
     const snapshot = {};
@@ -348,17 +356,36 @@ function recordHistory(now, completed = false) {
   }
   writeJson(HISTORY_FILE, JSON.stringify(history));
 }
+// Completed tasks by agent, Monday to today. `since` is set when earlier tasks this week were
+// recorded without an agent, so the dashboard can say what the split covers.
+function weekByAgent(now) {
+  const sources = Object.create(null), today = (new Date(now).getDay() + 6) % 7;
+  let first = null, missing = false;
+  for (let i = -today; i <= 0; i++) {
+    const date = dayKey(now, i), day = history[date];
+    if (!day) continue;
+    let counted = 0;
+    for (const [src, n] of Object.entries(isRecord(day.sources) ? day.sources : {})) {
+      if (!Number.isSafeInteger(n) || n <= 0) continue;
+      sources[src] = (sources[src] || 0) + n;
+      counted += n;
+    }
+    if (counted) first ??= date;
+    if (day.completed > counted) missing = true;
+  }
+  return { sources, since: missing ? first : null };
+}
 function dashboardHistory(now) {
   const days = Array.from({length: 8}, (_, i) => {
     const date = dayKey(now, i - 7);
     return {date, count: history[date]?.completed ?? null};
   });
-  const monday = -((new Date(now).getDay() + 6) % 7);
+  const monday = -((new Date(now).getDay() + 6) % 7), week = weekByAgent(now);
   for (let i = 1; i <= 7; i++) {
     const date = dayKey(now, monday - i);
-    if (history[date]?.snapshot) return {days, lastWeek: {date, ...history[date].snapshot}};
+    if (history[date]?.snapshot) return {days, week, lastWeek: {date, ...history[date].snapshot}};
   }
-  return {days, lastWeek: null};
+  return {days, week, lastWeek: null};
 }
 
 // Read just quota buckets from the CLI. Never store the command response or account data.
@@ -774,7 +801,7 @@ function applyEvent(e) {
   if (status === 'needs_action' && !rec.errorType && prev && prev.approval) rec.approval = prev.approval;
   sessions[id] = rec;
   if (status === 'done' && prev?.status !== 'done' && !['SessionEnd','Interrupt','StopFailure'].includes(e.event) &&
-      rec.stateSource !== 'macos-notification') recordHistory(now, true);
+      rec.stateSource !== 'macos-notification') recordHistory(now, true, source);
   if (status === 'needs_action' && prev?.status !== 'needs_action') notifyAttention(source, false);
   save();
   return id;
@@ -830,6 +857,10 @@ async function handleRequest(req, res) {
 
   if (req.method === 'GET' && url === '/orca-memory') {
     return send(res, 200, await require('./orca-memory').read());
+  }
+
+  if (req.method === 'GET' && url === '/pull-requests') {
+    return send(res, 200, await require('./github-prs').read());
   }
 
   if (req.method === 'GET' && url === '/state') {

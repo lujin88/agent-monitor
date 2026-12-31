@@ -14,7 +14,7 @@ assert(start >= 0 && end > start, 'poll and conn definitions found in index.html
 const snippet = html.slice(start, end);
 
 function makeHarness(apiImpl) {
-  const dom = new JSDOM('<button id="chat-status"><span class="conn" id="conn"><i></i><span>Monitor online</span></span></button><button id="pulse"><strong data-live="2 agents working" data-last="Last seen: 2 agents"></strong></button>', { runScripts: 'outside-only' });
+  const dom = new JSDOM('<button id="chat-status"><span class="conn" id="conn"><i></i><span>Online</span></span></button><button id="pulse"><strong data-live="2 agents working" data-last="Last seen: 2 agents"></strong></button>', { runScripts: 'outside-only' });
   const w = dom.window;
   const timers = [];
   let nextTimerId = 1;
@@ -23,7 +23,8 @@ function makeHarness(apiImpl) {
   w.render = (data) => { w.rendered.push(data); };
   w.api = apiImpl;
   w.offline = [];
-  w.setOffline = (reason) => { w.offline.push(reason); };
+  w.offlineReason = '';
+  w.setOffline = (reason) => { w.offlineReason = reason; w.offline.push(reason); };
   w.setTimeout = (fn, ms) => {
     const t = { id: nextTimerId++, fn, ms, cleared: false };
     timers.push(t);
@@ -83,7 +84,7 @@ function makeHarness(apiImpl) {
   assert.equal(timers[1].cleared, true, 'timer cleared on success');
   assert.equal(w.rendered.length, 1);
   assert.equal(w.$('conn').className, 'conn', 'online class restored');
-  assert.equal(w.$('conn').lastChild.textContent, 'Monitor online', 'online text restored');
+  assert.equal(w.$('conn').lastChild.textContent, 'Online', 'online text restored');
 
   // 2. Non-200 HTTP response marks Monitor offline and releases the in-flight lock.
   const p5 = w.__poll();
@@ -108,7 +109,7 @@ function makeHarness(apiImpl) {
   resolveFetch({ ok: true, json: async () => ({ now: 456, sessions: [] }) });
   await p7;
   assert.equal(w.$('pulse').textContent,'2 agents working');
-  assert.equal(w.$('chat-status').getAttribute('aria-label'), 'Monitor online · Connections');
+  assert.equal(w.$('chat-status').getAttribute('aria-label'), 'Online · Connections');
   assert.equal(w.$('conn').className, 'conn');
 
   // 4. An action (Dismiss / Approve / Refresh) while a poll is in flight cancels that poll, whose
@@ -163,7 +164,7 @@ function makeHarness(apiImpl) {
     resolveFetch(answer);
     await p;
     assert.equal(w.offline.at(-1), reason);
-    const status = reason === 'key' ? 'Not signed in' : reason ? 'Monitor offline' : 'Monitor online';
+    const status = reason === 'key' ? 'Not signed in' : reason ? 'Monitor offline' : 'Online';
     assert.equal(w.$('conn').lastChild.textContent, status);
     assert.equal(w.$('chat-status').getAttribute('aria-label'), status + ' · Connections');
   }

@@ -27,7 +27,7 @@ node server.js
 
 需要 Node 16 以上（`node -v` 检查）。终端只打印 `http://localhost:7777/`，**不打印访问密钥**（日志会留在磁盘上）。在 Mac 上第一次打开时，在地址后面加 `?key=<token.txt 里的内容>`，密钥会被记住，地址栏里的 key 随即被去掉。
 
-**iPad 怎么打开**：默认只有这台 Mac 能打开看板。要在 iPad 上审批，先按下面「监听地址」打开局域网，然后在 Mac 上打开看板，点 Usage & limits 里的 Monitor online 打开 Connections，再点 Pair device 和 Show code，用 iPad 相机扫一下。iPad 和 Mac 要在同一个 Wi-Fi。二维码里带着密钥，别拍照、别分享。**只在家里或可信 Wi-Fi 下用 iPad 审批。**
+**iPad 怎么打开**：默认只有这台 Mac 能打开看板。要在 iPad 上审批，先按下面「监听地址」打开局域网，然后在 Mac 上打开看板，点右上角的 Online 打开 Connections，再点 Pair device 和 Show code，用 iPad 相机扫一下。iPad 和 Mac 要在同一个 Wi-Fi。二维码里带着密钥，别拍照、别分享。**只在家里或可信 Wi-Fi 下用 iPad 审批。**
 
 **监听地址**：默认只监听本机（`127.0.0.1` 和 `::1`）。要让同一个 Wi-Fi 里的 iPad 连上，设 `MONITOR_HOST=0.0.0.0`。用 LaunchAgent 跑的话，在 plist 里加：
 
@@ -271,6 +271,12 @@ Claude Code 和 Codex 在要弹批准窗口时，会先问 `approve.js`。Needs 
   3. 也可以找出已有的：`find /Applications ~/Applications -name codex -type f 2>/dev/null`，找到路径后用 `CODEX_BIN=/路径/codex node server.js` 启动。
   4. 重启服务，等约 10 秒，刷新看板。
 - 想关掉这个功能：`CODEX_USAGE=off node server.js`。
+
+### 待合并 PR 和本周占比
+
+- `PRs to merge` 列出你名下未合并、非草稿的 GitHub PR，最多三条，按最近更新排序，排在待批准之后、运行中之前，没有时整块收起。由 Mac 上的 `gh` 读取，沿用它自己的登录，看板不接触 GitHub 密钥。只有打开看板时才查，结果缓存 5 分钟，断网时保留上次的列表并注明时间。
+- 没登录时在 Mac 上运行 `gh auth login`。不想要这个功能：`MONITOR_GITHUB=off node server.js`。
+- `This week by agent` 按来源统计周一到今天完成的任务数，存在本机 `history.json`。它数的是任务，不是 token 或费用。
 - 这一部分我只在沙盒里用一个模拟的 app-server 测过，没有用真正的 Codex 测。它读的是第三方工具和文档里描述的 `account/rateLimits/read`，不是 OpenAI 官方文档里的接口。如果 Codex 版本变了，这里可能失效，失效时只会显示“没读到”，不会影响其他功能。
 
 **Cursor**：服务启动后自动读取本机 Cursor 登录状态，并每 5 分钟查询 Cursor 设置页使用的 `GetCurrentPeriodUsage` 接口。显示 Cursor models 和 Other models 额度池，沿用界面的当前额度池切换规则。无需手工复制凭据；凭据只在内存中使用，只向固定的 Cursor 官方 HTTPS 地址发送，不写进看板或用量缓存。依赖 macOS 自带的 `/usr/bin/sqlite3`。用 `CURSOR_USAGE=off` 可关闭。接口来自已安装的 Cursor 客户端，未来版本可能调整；读取失败会保留最近一次成功数据，`/state` 的 `usageStatus.cursor` 记录状态。
@@ -279,7 +285,7 @@ Grok、以及 ChatGPT/Claude 的聊天用量尚未接入。
 
 ## 8. iPad 设置
 
-1. Safari 打开带密钥的链接，点 Monitor online 打开 Connections，再点 Enable sound（iPad 必须点一下才允许发声，点完同时会让屏幕保持常亮）
+1. Safari 打开带密钥的链接，点右上角的 Online 打开 Connections，再点 Enable sound（iPad 必须点一下才允许发声，点完同时会让屏幕保持常亮）
 2. 分享 → 添加到主屏幕，之后全屏打开
 3. 设置 → 显示与亮度 → 自动锁定 → 永不（如果你想一直挂着）
 
