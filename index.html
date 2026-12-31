@@ -299,7 +299,7 @@ dialog .list-hint{color:var(--muted);margin-top:12px}
 #messages:not(:empty){margin-bottom:12px}
 
 /* Usage on the left keeps its place, with the week below it. The right column holds what changes:
-   requests, live work, then today and pull requests. Below 1024px it is one column, week last. */
+   requests, pull requests, live work, then today. Below 1024px it is one column, week last. */
 .shell{min-height:100%;max-width:1160px;margin:auto;display:flex;flex-direction:column}
 .shell>main{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 340px;grid-template-rows:repeat(4,auto) 1fr;column-gap:32px;align-items:start}
 .shell>main>section,.left>section{min-width:0;margin-bottom:var(--section-gap)}
@@ -361,7 +361,8 @@ dialog .list-hint{color:var(--muted);margin-top:12px}
 .pr:focus-visible,.section-link:focus-visible{outline:2px solid var(--focus);outline-offset:2px;border-radius:var(--r-ctl)}
 .pr-note{padding:13px 0;color:var(--muted);overflow-wrap:anywhere}
 .pr-list:not(:empty)+.pr-note{padding:10px 0;border-top:1px solid var(--line);font-size:var(--fs-12);line-height:var(--lh-12)}
-.section-link{display:inline-flex;align-items:center;min-height:var(--touch);margin-block:calc((20px - var(--touch))/2);margin-left:auto;color:var(--link);text-decoration:none;white-space:nowrap}
+/* Beside the title: the connection button owns the right end when this panel comes first. */
+.section-link{display:inline-flex;align-items:center;min-height:var(--touch);margin-block:calc((20px - var(--touch))/2);color:var(--link);text-decoration:none;white-space:nowrap}
 
 /* One thin bar for the week. Colours belong to an agent, so they do not move with its rank. */
 .week .section-body{gap:10px}
@@ -394,6 +395,7 @@ dialog .section-head .minor{margin-left:auto;width:var(--touch);height:var(--tou
  .left{display:contents}
  .week{order:1}
 }
+@media(max-width:360px){.shell.is-offline .section-link{display:none}}
 @media(max-width:600px){
  :root{--page-x:16px;--page-top:max(24px,env(safe-area-inset-top));--section-gap:24px}
  dialog .section-head{flex-wrap:wrap}
@@ -455,6 +457,10 @@ button.trouble-pill:hover{filter:brightness(1.08)}
 <main id="main">
 <button id="chat-status" aria-haspopup="dialog"><span class="conn" id="conn"><i></i><span>Connecting</span></span></button>
 <section class="pane need" hidden><div class="section-head"><h2>Needs your action</h2><span class="badge" id="need-count">0</span></div><div class="section-body"><p class="sub">Requests waiting for your decision.</p><div class="batch-bar" id="batch-bar" role="group" aria-label="Approve several requests" hidden></div><div class="need-list" id="need-list"></div></div></section>
+<section class="waiting" id="waiting">
+ <div class="section-head"><h2>PRs to merge</h2><a class="section-link" id="pr-all" href="https://github.com/pulls" target="_blank" rel="noopener noreferrer" hidden></a></div>
+ <div class="section-body"><ul class="pr-list" id="pr-list"></ul><p class="pr-note" id="pr-note" role="status">Checking pull requests…</p></div>
+</section>
 <section class="running" hidden>
  <div class="running-head"><h2>Running</h2></div>
  <div class="section-body"><button id="pulse" aria-haspopup="dialog"></button></div>
@@ -487,10 +493,6 @@ button.trouble-pill:hover{filter:brightness(1.08)}
   <button class="kv" id="today" aria-haspopup="dialog" title="Review recent completions"><span>Completed</span><strong>–</strong></button>
   <div class="kv spend"><span>Monthly spend</span><div id="monthly" hidden><strong></strong></div><button id="edit-cost" disabled aria-haspopup="dialog">Set monthly costs</button><span id="cost-description" hidden></span></div>
  </div>
-</section>
-<section class="waiting" id="waiting">
- <div class="section-head"><h2>PRs to merge</h2><a class="section-link" id="pr-all" href="https://github.com/pulls" target="_blank" rel="noopener noreferrer" hidden></a></div>
- <div class="section-body"><ul class="pr-list" id="pr-list"></ul><p class="pr-note" id="pr-note" role="status">Checking pull requests…</p></div>
 </section>
 </main></div>
 <dialog id="activity-dialog" class="task-dialog" aria-label="Live tasks">
@@ -1064,12 +1066,13 @@ function renderWeek(week){
 function renderPulls(p){
  const list=$('pr-list'),note=$('pr-note'),all=$('pr-all');
  const items=(p.items||[]).filter(x=>/^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/pull\/\d+$/.test(x.url));
- const message=p.status==='ok'?(items.length?'':'No open pull requests.'):
+ const message=p.status==='ok'?'':
   p.status==='signed_out'?'Run gh auth login on your Mac to list pull requests.':
   p.status==='missing'?'Install GitHub CLI on your Mac to list pull requests.':
   p.status==='key'?'Not signed in':
   items.length?'GitHub unavailable · checked '+ago(Date.now()+offset-p.updatedAt):'GitHub unavailable. Retrying.';
- $('waiting').hidden=p.status==='disabled';
+ // Nothing to merge takes no space: this panel sits near the top.
+ $('waiting').hidden=p.status==='disabled'||p.status==='ok'&&!items.length;
  const total=p.total||items.length,key=JSON.stringify([items,total]);
  if(list.dataset.key!==key){
   list.dataset.key=key;

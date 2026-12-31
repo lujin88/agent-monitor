@@ -104,6 +104,14 @@ async function layout(browser, engine) {
       }
       const top = selector => page.locator(selector).evaluate(n => n.getBoundingClientRect().top + document.body.scrollTop);
       assert(width < 1024 ? await top('.week') > await top('.waiting') : await top('.week') > await top('.usage-section') && await page.evaluate(() => document.querySelector('.week').getBoundingClientRect().right <= document.querySelector('.waiting').getBoundingClientRect().left), name + ': week position');
+      const order = width < 1024 ? ['.need', '.waiting', '.running', '.usage-section', '.completed', '.week'] : ['.need', '.waiting', '.running', '.completed'];
+      const shown = await page.evaluate(list => list.filter(s => document.querySelector(s).getClientRects().length), order);
+      assert.deepEqual(shown, kind === 'idle' ? order.filter(s => s !== '.need' && s !== '.running') : order, name + ': visible panels');
+      const tops = await Promise.all(shown.map(top));
+      assert(tops.every((t, i) => !i || t > tops[i - 1]), name + ': panel order ' + shown.map((s, i) => s + ' ' + tops[i]));
+      const link = page.locator('#pr-all');
+      assert.equal(await link.isVisible(), true, name + ': link to all pull requests');
+      assert(await page.evaluate(() => { const a = document.querySelector('#pr-all').getBoundingClientRect(), b = document.querySelector('#chat-status').getBoundingClientRect(); return a.right <= b.left || a.bottom <= b.top || b.bottom <= a.top; }), name + ': connection button does not cover the link');
       if (kind !== 'idle') {
         const first = await top('.need');
         const spare = await page.locator('.need .section-body').evaluate(n => n.getBoundingClientRect().bottom - Math.max(...[...n.querySelectorAll('.action')].map(b => b.getBoundingClientRect().bottom)));
@@ -114,7 +122,7 @@ async function layout(browser, engine) {
         if (kind === 'busy' && width === 1440) assert(await page.evaluate(() => document.body.scrollHeight <= innerHeight), name + ': fits 1440 x 900');
       } else {
         assert(await page.locator('.need, .running').evaluateAll(n => n.every(x => !x.getClientRects().length)), 'Idle hides empty panels');
-        if (width === 390) assert(await page.locator('.completed .section-body').evaluate(n => n.getBoundingClientRect().bottom) <= 844, name + ': usage and Today fit the first screen');
+        if (width === 390) assert(await page.locator('.usage-section').evaluate(n => n.getBoundingClientRect().top) <= 422, name + ': usage starts in the top half of the first screen');
       }
     }
     assert.equal(await page.locator('.waiting h2').innerText(), 'PRs to merge');
@@ -140,9 +148,11 @@ async function modules(browser) {
   await slow.close();
 
   const empty = await open(browser, { prs: { status: 'ok', total: 0, items: [] }, data: { history: { days: [], week: { sources: {}, since: null } } } });
-  await empty.page.getByText('No open pull requests.').waitFor();
+  await empty.page.locator('#waiting').waitFor({ state: 'hidden' });
   assert(await empty.page.locator('#week').isHidden(), 'No data hides the week');
   clean(await audit(empty.page), 'empty modules');
+  await empty.page.setViewportSize({ width: 390, height: 844 });
+  assert(await empty.page.locator('.completed .section-body').evaluate(n => n.getBoundingClientRect().bottom) <= 844, 'Nothing to merge: usage and Today fit the first phone screen');
   await empty.close();
 
   for (const [status, copy] of [['signed_out', 'Run gh auth login on your Mac to list pull requests.'], ['unavailable', 'GitHub unavailable. Retrying.']]) {
@@ -161,6 +171,14 @@ async function modules(browser) {
   await down.page.getByText('GitHub unavailable. Retrying.').waitFor();
   await down.page.waitForFunction(() => window.pullTimers.length === 1);
   await down.close();
+
+  // Offline on the narrowest phone: the long connection text needs the whole heading row.
+  const narrow = await open(browser, { width: 320, height: 700, prs: longPulls });
+  await narrow.page.locator('.pr').first().waitFor();
+  narrow.view.status = 0;
+  await narrow.page.getByText('Monitor offline', { exact: true }).first().waitFor({ timeout: 20000 });
+  clean(await audit(narrow.page), 'offline 320');
+  await narrow.close();
 
   const old = await open(browser, { width: 390, height: 844, prs: { ...pulls, status: 'unavailable', updatedAt: day - 720000 } });
   await old.page.getByText('GitHub unavailable · checked 12m ago').waitFor();

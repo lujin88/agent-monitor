@@ -59,11 +59,14 @@ const fail=(props)=>Object.assign(Error('gh failed'),props);
  ctx.renderPulls({status:'unavailable',items,total:41,updatedAt:Date.now()-720000});
  assert.equal($('pr-list').querySelector('a'),link,'An unchanged list keeps its links and focus');
  assert.equal($('pr-note').textContent,'GitHub unavailable · checked 12m ago');
- for(const [status,text] of [['ok',/No open pull requests/],['signed_out',/gh auth login/],['missing',/GitHub CLI/],['unavailable',/Retrying/],['key',/Not signed in/]]){
+ for(const [status,text] of [['signed_out',/gh auth login/],['missing',/GitHub CLI/],['unavailable',/Retrying/],['key',/Not signed in/]]){
   ctx.renderPulls({status,items:[]});
   assert.match($('pr-note').textContent,text);assert(!$('pr-note').hidden&&$('pr-all').hidden);
   assert.equal($('pr-list').children.length,0);
  }
+ assert(!$('waiting').hidden);
+ ctx.renderPulls({status:'ok',items:[],total:0});assert($('waiting').hidden,'Nothing to merge takes no space');
+ ctx.renderPulls({status:'ok',items,total:41});assert(!$('waiting').hidden,'A new pull request brings the panel back');
  ctx.renderPulls({status:'disabled',items:[]});assert($('waiting').hidden);
  console.log('Pull request checks passed: on demand, shared cache, offline, signed out, safe links and copy.');
 })().catch(err=>{console.error(err);process.exitCode=1});
